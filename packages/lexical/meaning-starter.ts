@@ -3,7 +3,7 @@ import type { RecordedMeaning } from './types.ts'
 type StarterMeaning = Omit<RecordedMeaning, 'match'> & { cues: readonly string[]; family?: string }
 const glosses = 'Nonameclature starter glossary'
 const historicalHindi = 'Hindi Śabdasāgar, vol. 10, p. 5078'
-const hindiScan = 'https://hi.wikisource.org/wiki/Page:हिंदी_शब्दसागर_भाग_10.djvu/२५८'
+const hindiScan = 'https://hi.wikisource.org/wiki/पृष्ठ:हिंदी_शब्दसागर_भाग_10.djvu/२५८'
 const historicalMalayalam = 'Adhyātma Rāmāyaṇam, Ayodhyākāṇḍam, p. 125'
 const malayalamScan = 'https://artifacts.keraladigitalarchive.org/public/1954-adhyathmaramayanam-ayodhyakandam/1954-adhyathmaramayanam-ayodhyakandam.pdf'
 
