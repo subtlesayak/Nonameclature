@@ -7,6 +7,7 @@ import { normalize } from '../../../../packages/core/text.ts'
 import { inCollection, type Collection } from '../store.ts'
 import { Dialog } from './Dialog.tsx'
 import { scoreLabels } from './scoreLabels.ts'
+import { SocialResearch } from './SocialResearch.tsx'
 
 const researchTitles = { domain: 'Domains', github: 'GitHub', username: 'Usernames', trademark: 'Trademark' }
 const fonts = { editorial: 'Editorial', modern: 'Modern', mono: 'Monospace' }
@@ -62,6 +63,10 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
       {copyStatus.startsWith('Select') && <label>Name to copy<input readOnly value={item.name} onFocus={event => event.target.select()} /></label>}
     </div>
     <div className="detail-body stack">
+      {item.method === 'family' && <section>
+        <h3>Family names used</h3>
+        <p>{item.sources.map((name, index) => <span key={name}>{index > 0 ? ' · ' : ''}<bdi>{name}</bdi></span>)}</p>
+      </section>}
       {!!evidence.length && <section>
         <h3>Vocabulary sources</h3>
         <ul className="wordplay-readings">
@@ -121,7 +126,9 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
               {entry.links.map(link => <a key={link.url} href={link.url} rel="noopener noreferrer" target="_blank">{link.label} <ArrowUpRight size={14} aria-hidden="true" /></a>)}
             </div>
           </details>
-        })}</div>
+        })}
+          <SocialResearch name={item.name} />
+        </div>
         <p>These checks are for research. They do not establish ownership, registrability, or trademark clearance.</p>
       </section>
       <button type="button" className="button primary align-start" onClick={mutate}><Shuffle size={17} aria-hidden="true" /> Generate variations</button>

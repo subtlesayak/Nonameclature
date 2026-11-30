@@ -1,6 +1,6 @@
 import type { LexicalMatch, VocabularyScript } from '../lexical/types.ts'
 
-export const methods = ['hybrid', 'markov', 'blend', 'phonetic', 'syllable', 'roots', 'wordplay'] as const
+export const methods = ['hybrid', 'markov', 'blend', 'phonetic', 'syllable', 'roots', 'wordplay', 'family'] as const
 export type Method = typeof methods[number]
 export type Engine = Exclude<Method, 'hybrid'> | 'mutation' | 'ai'
 export type Random = () => number
@@ -42,7 +42,7 @@ export const defaultSettings: Settings = {
 }
 export const engineNames: Record<Engine, string> = {
   markov: 'Markov', blend: 'Portmanteau', phonetic: 'Phonetic', syllable: 'Syllable',
-  roots: 'Linguistic roots', wordplay: 'Wordplay', mutation: 'Variation', ai: 'AI-assisted',
+  roots: 'Linguistic roots', wordplay: 'Wordplay', family: 'Family tree', mutation: 'Variation', ai: 'AI-assisted',
 }
 export function resultMethodName(item: Pick<Candidate, 'method' | 'wordplay'>) {
   return item.wordplay ? wordplayTechniques[item.wordplay.technique] : engineNames[item.method]

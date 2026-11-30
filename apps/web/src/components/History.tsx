@@ -12,7 +12,7 @@ export function History({ entries, close, open, clear }: {
       <ol className="history-list" role="list">
         {entries.map(entry => <li key={entry.id}>
           <button type="button" className="button secondary" onClick={() => open(entry)}>
-            <span>{entry.wordplayMode ? 'Wordplay Lab · ' : ''}{entry.settings.mode} · {entry.results.length} {entry.results.length === 1 ? 'name' : 'names'}</span>
+            <span>{entry.wordplayMode ? 'Wordplay Lab · ' : entry.settings.method === 'family' ? 'Family tree · ' : ''}{entry.settings.mode} · {entry.results.length} {entry.results.length === 1 ? 'name' : 'names'}</span>
             <span>Seed <bdi>{entry.settings.seed || '(empty)'}</bdi></span>
             <time dateTime={new Date(entry.createdAt).toISOString()}>{new Date(entry.createdAt).toLocaleString()}</time>
           </button>

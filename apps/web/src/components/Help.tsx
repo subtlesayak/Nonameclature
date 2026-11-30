@@ -11,6 +11,14 @@ export function Help() {
       <p>Each unlocked run advances the seed if you leave it unchanged. Enter a new seed to start from it. To reproduce a batch, use the same seed, app version, settings, corpora, and lexical packs.</p>
       <p>Choose <strong>History</strong> above the results to reopen one of your last 20 generated batches. History stays on this device.</p>
     </section>
+    <section aria-labelledby="help-family">
+      <h2 id="help-family">Build a name from family names</h2>
+      <ol>
+        <li>In <strong>Studio</strong>, open <strong>Method</strong> and choose <strong>Family tree</strong>.</li>
+        <li>Enter up to 12 family names, one per line or separated by commas. Try <em>Marta, Elena</em> for names such as <em>Marlena</em>.</li>
+        <li>Select <strong>Generate names</strong> and open a result to see which relatives’ names contributed. The source list stays in this browser.</li>
+      </ol>
+    </section>
     <section aria-labelledby="help-wordplay">
       <h2 id="help-wordplay">Try the Wordplay Lab</h2>
       <ol>
@@ -51,6 +59,10 @@ export function Help() {
     <section aria-labelledby="help-offline">
       <h2 id="help-offline">Use it offline</h2>
       <p>Open the app while connected and wait for <strong>Offline ready</strong> in the header. You can then reload, generate names, and access saved collections in the same browser while offline. Export a shortlist as a file to take it to another device.</p>
+    </section>
+    <section aria-labelledby="help-socials">
+      <h2 id="help-socials">Search social profiles</h2>
+      <p>In a result’s details, open <strong>Research this name → Social search</strong>. Select <strong>Search public profiles</strong> to look up the candidate on Bluesky and Mastodon.social. Use the platform links to continue your research. An empty search leaves account availability unverified.</p>
     </section>
   </article>
 }

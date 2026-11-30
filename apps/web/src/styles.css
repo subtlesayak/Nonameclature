@@ -318,6 +318,9 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
 .score-line meter { width: 100%; accent-color: var(--accent); }
 .score-line > :last-child { text-align: end; font-variant-numeric: tabular-nums; }
 .research-status { color: var(--muted); font-weight: 500; }
+.social-search h4 { font-size: .84rem; font-weight: 650; margin: 0 0 .2rem; }
+.social-results { display: grid; gap: .55rem; }
+.social-results:empty { display: none; }
 .research-list a { display: flex; align-items: center; gap: .25rem; font-size: .83rem; width: fit-content; min-height: 28px; overflow-wrap: anywhere; }
 .copy-status { color: var(--muted); font-size: .84rem; }
 .detail-preview .copy-status:not(:empty) { margin-block-start: .5rem; }

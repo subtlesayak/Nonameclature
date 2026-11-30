@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Bookmark, BookOpen, ChevronDown, Circle, CircleHelp, Command, FlaskConical, Layers3, Sparkles, Square, WandSparkles } from 'lucide-react'
-import { methods, type Dataset, type Mode, type Result, type Settings, type WordplayMode } from '../../../packages/core/index.ts'
+import { familyMembersLimit, familyNamesLimit, methods, type Dataset, type Mode, type Result, type Settings, type WordplayMode } from '../../../packages/core/index.ts'
 import { activeDatasets, datasets, modeWeights } from '../../../packages/datasets/index.ts'
 import { nextSeed, type Batch, type HistoryEntry } from './batches.ts'
 import { Advanced } from './components/Advanced.tsx'
@@ -18,7 +18,7 @@ import { useGeneration } from './useGeneration.ts'
 const modes: Mode[] = ['Brand', 'Project', 'Username', 'Fantasy']
 const methodNames = {
   hybrid: 'Hybrid', markov: 'Markov', blend: 'Portmanteau', phonetic: 'Phonetic',
-  syllable: 'Syllable', roots: 'Linguistic roots', wordplay: 'Wordplay',
+  syllable: 'Syllable', roots: 'Linguistic roots', wordplay: 'Wordplay', family: 'Family tree',
 }
 const tones: Settings['tone'][] = ['Clever & playful', 'Clean & direct', 'Elegant & warm', 'Bold & unusual']
 const tabs = [
@@ -68,6 +68,7 @@ export function App() {
   const shown = variation ?? pastBatch ?? (resultView === 'wordplay' ? generator.labBatch : generator.batch)
   const busyHere = generator.runningView === resultView
   const generationDisabled = !ready || generator.busy
+  const familyMethod = studio.settings.method === 'family'
 
   function announceBatch(batch: Batch) {
     setStatus(`${batch.results.length} names found.`)
@@ -75,9 +76,11 @@ export function App() {
   function focusResults() {
     requestAnimationFrame(() => document.getElementById('results-title')?.focus())
   }
-  function generate(settings: Settings, weights: Record<string, number>, custom?: Dataset, record = false) {
+  function generate(settings: Settings, weights: Record<string, number>, custom?: Dataset,
+    { record = false, familyNames }: { record?: boolean; familyNames?: string } = {}) {
     setHistorical(undefined)
-    generator.run({ type: 'generate', settings, datasets: activeDatasets(weights, custom) }, {
+    generator.run({ type: 'generate', settings, datasets: activeDatasets(weights, custom),
+      familyNames: settings.method === 'family' ? familyNames : undefined }, {
       custom,
       onComplete: batch => {
         lastCompletedSeed.current = batch.settings.seed
@@ -157,8 +160,8 @@ export function App() {
   useEffect(() => {
     if (!ready || helpOpen || tab !== 'studio' || initialRun.current || generator.busy) return
     initialRun.current = true
-    const { settings, weights, custom } = useStudio.getState()
-    generate(settings, weights, custom)
+    const { settings, weights, custom, familyNames } = useStudio.getState()
+    generate(settings, weights, custom, { familyNames })
   }, [ready, helpOpen, tab, generator.busy])
 
   useEffect(() => {
@@ -190,7 +193,7 @@ export function App() {
       ? nextSeed(studio.settings.seed) : studio.settings.seed
     studio.setSettings({ seed })
     setSharedNames(undefined)
-    generate({ ...studio.settings, seed }, studio.weights, studio.custom, true)
+    generate({ ...studio.settings, seed }, studio.weights, studio.custom, { record: true, familyNames: studio.familyNames })
   }
   function runWordplay() {
     if (generationDisabled) return
@@ -220,7 +223,7 @@ export function App() {
     const settings = { ...studio.settings, method: 'markov' as const, seed }
     studio.setConfiguration(settings, weights)
     setSharedNames(undefined)
-    generate(settings, weights, studio.custom, true)
+    generate(settings, weights, studio.custom, { record: true })
     setStatus('Selected ' + choice.map(item => item.name).join(' and ') + '.')
   }
   function save(id: string, result: Result) {
@@ -250,7 +253,7 @@ export function App() {
 
   const resultPanel = <Results
     title={variation ? <>Variations of <bdi>{variation.variationOf}</bdi></> : pastBatch ? 'Past results'
-      : resultView === 'wordplay' ? 'Wordplay results' : undefined}
+      : resultView === 'wordplay' ? 'Wordplay results' : shown?.settings.method === 'family' ? 'Family name ideas' : undefined}
     description={pastBatch && !variation
       ? `Seed ${pastBatch.settings.seed || '(empty)'}${pastBatch.usedCustom ? ' · Custom corpus used' : ''}` : undefined}
     items={(busyHere ? generator.preview : undefined) ?? shown?.results ?? []} favorite={studio.collections[0]}
@@ -263,7 +266,8 @@ export function App() {
       else setHistorical(undefined)
       focusResults()
     } : undefined}
-    share={resultView === 'studio' && !pastBatch && !variation ? () => setOverlay('share') : undefined}
+    share={resultView === 'studio' && !pastBatch && !variation && !familyMethod && shown?.settings.method !== 'family'
+      ? () => setOverlay('share') : undefined}
     shareNames={() => setOverlay('shareNames')}
     exportWorkspace={shown ? () => exportResults('json', shown.results, {
       settings: shown.settings, weights: shown.weights, lexicalPacks: shown.lexicalPacks, wordplayMode: shown.wordplayMode,
@@ -318,10 +322,10 @@ export function App() {
                   }}>{mode}</button>)}
                 </div>
               </fieldset>
-              <label>Describe it<textarea rows={3} maxLength={1500} value={studio.settings.brief}
+              {!familyMethod && <><label>Describe it<textarea rows={3} maxLength={1500} value={studio.settings.brief}
                 placeholder="A sentence about what you’re naming" onChange={event => studio.setSettings({ brief: event.target.value })} /></label>
               <label>Inspiration words<textarea className="inspiration" rows={2} maxLength={600} value={studio.settings.words}
-                placeholder="Words separated by commas" onChange={event => studio.setSettings({ words: event.target.value })} /></label>
+                placeholder="Words separated by commas" onChange={event => studio.setSettings({ words: event.target.value })} /></label></>}
               <div className="field-grid basic-options">
                 <div className="input-group"><label htmlFor="generation-method">Method</label><span className="select-wrap">
                   <select id="generation-method" value={studio.settings.method} onChange={event => studio.setSettings({ method: event.target.value as Settings['method'] })}>
@@ -334,6 +338,14 @@ export function App() {
                   </select><ChevronDown size={15} aria-hidden="true" />
                 </span></div>
               </div>
+              {familyMethod && <>
+                <label>Family names<textarea required rows={4} maxLength={familyNamesLimit} value={studio.familyNames}
+                  aria-describedby="family-names-hint" placeholder={'Marta\nElena\nRavi'} autoComplete="off" spellCheck={false}
+                  onChange={event => studio.setFamilyNames(event.target.value)} /></label>
+                <p className="field-hint" id="family-names-hint">
+                  Enter up to {familyMembersLimit} names, one per line or separated by commas. The source list stays in this browser.
+                </p>
+              </>}
               {busyHere ? <button className="button primary generate" type="button" onClick={cancelGeneration}>
                 <Square size={15} aria-hidden="true" /> Stop generation
               </button> : <button className="button primary generate" type="submit" disabled={generationDisabled}><Sparkles size={18} aria-hidden="true" /> Generate names</button>}
@@ -341,7 +353,7 @@ export function App() {
                 seedLocked={studio.seedLocked} lockSeed={studio.setSeedLocked} generationDisabled={generationDisabled} />
               <div className="brief-footer">
                 <button type="button" className="button quiet" onClick={() => navigate('corpora')}><BookOpen size={16} aria-hidden="true" /> Manage corpora</button>
-                <button type="button" className="button quiet" onClick={() => setOverlay('ai')}>AI assist</button>
+                {!familyMethod && <button type="button" className="button quiet" onClick={() => setOverlay('ai')}>AI assist</button>}
               </div>
             </form>
           </section>

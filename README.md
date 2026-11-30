@@ -41,6 +41,10 @@ Open **Wordplay Lab**, choose a technique, and enter a few source words or a phr
 
 Download Open English WordNet for dictionary senses and the CMU Pronouncing Dictionary for homophones and rhymes. Both packs run offline once installed. Open a result’s details for its source words, dictionary definitions, or pronunciation evidence. Lab batches keep their own results and appear in the shared generation history. The Lab follows the Studio’s naming mode and filters. Lower the minimum length for short acronyms and clippings.
 
+### Build a name from family names
+
+Choose **Studio → Method → Family tree** and enter up to 12 given names. Try `Marta, Elena` to get blends such as **Marlena** and **Martena**. Use the details panel to see the source names and fragments. Family tree works offline and uses the Studio’s advanced filters and seed lock.
+
 ### Explore another language or a metaphor
 
 Install **World Loanword Vocabulary** from **Corpora**, choose a vocabulary language, then use **Linguistic roots** with a cue such as `light`. For Japanese, the pack offers **Hikari** in Latin spelling and **光** in original script when the length filter allows it. Candidate details show the paired spelling and any recorded borrowing.
@@ -70,7 +74,11 @@ Open the app once while connected and wait for **Offline ready** in the header. 
 
 The browser stores settings, custom corpora, collections, and generation history in IndexedDB on this device. Names-only links include the displayed names. Configuration links include the seed, controls, and built-in corpus weights, with an option to add the brief and inspiration words. A custom corpus is only included when you explicitly export a current batch with settings. History keeps results and settings without copying custom corpus text. Use **History → Clear history** to remove stored batches.
 
+Family names are kept in a separate local field. Source attributions can appear in saved details, history, and detailed export files. The names-only link contains the selected batch’s generated names.
+
 Optional research checks report records from the .com registry, public GitHub repositories, and GitHub profiles. The app also links to official trademark search tools. A missing record does not establish availability or clearance. Ranking scores are heuristics. Pronounceability and syllable estimates use Latin-script spelling patterns.
+
+From a name’s details, open **Research this name → Social search** for public Bluesky and Mastodon.social results and direct links to X, TikTok, and Instagram. The in-app search sends the candidate’s displayed name when you select **Search public profiles**. Each provider reports its own result or error. Account availability remains unverified. [Bluesky actor search](https://docs.bsky.app/docs/api/app-bsky-actor-search-actors) · [Mastodon account search](https://docs.joinmastodon.org/methods/search/#v2)
 
 **AI assist** supports OpenAI, Gemini, OpenAI-compatible endpoints, and Ollama. It sends the brief, inspiration words, mode, tone, and result count when you submit a request. The API key remains in memory while the dialog is open. Responses go through the studio’s filters and scoring locally.
 
@@ -103,6 +111,8 @@ npm run cli -- --words "lens, sync, camera" --seed camera-11 --method blend --co
 ```
 
 Use `--brief`, `--mode`, or `--corpus` for more control. The CLI and browser share the TypeScript engine in `packages/core`.
+
+`npm run cli -- --method family --family-names "Marta, Elena" --count 8` generates family-name blends locally.
 
 ## Project notes and license
 

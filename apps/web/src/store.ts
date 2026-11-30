@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
-import { defaultSettings, sanitizeSettings, type Dataset, type Result, type Settings } from '../../../packages/core/index.ts'
+import { defaultSettings, familyNamesLimit, sanitizeSettings, type Dataset, type Result, type Settings } from '../../../packages/core/index.ts'
 import { modeWeights } from '../../../packages/datasets/index.ts'
 import type { Batch, HistoryEntry } from './batches.ts'
 
@@ -60,9 +60,10 @@ const storage: StateStorage = {
 
 type Studio = {
   settings: Settings; weights: Record<string, number>; custom?: Dataset; collections: Collection[]
-  seedLocked: boolean; history: HistoryEntry[]
+  seedLocked: boolean; history: HistoryEntry[]; familyNames: string
   setSettings: (settings: Partial<Settings>) => void
   setSeedLocked: (seedLocked: boolean) => void
+  setFamilyNames: (familyNames: string) => void
   recordBatch: (batch: Batch) => void
   clearHistory: () => void
   setWeights: (weights: Record<string, number>) => void
@@ -78,8 +79,10 @@ export const useStudio = create<Studio>()(persist((set, get) => ({
   collections: [favorites],
   seedLocked: false,
   history: [],
+  familyNames: '',
   setSettings: update => set(state => ({ settings: { ...state.settings, ...update } })),
   setSeedLocked: seedLocked => set({ seedLocked }),
+  setFamilyNames: familyNames => set({ familyNames: familyNames.slice(0, familyNamesLimit) }),
   recordBatch: ({ settings, weights, results, lexicalPacks, wordplayMode }) => set(state => ({
     history: [{
       id: crypto.randomUUID(), createdAt: Date.now(), usedCustom: (weights.custom ?? 0) > 0,
@@ -116,6 +119,7 @@ export const useStudio = create<Studio>()(persist((set, get) => ({
       ...current, ...stored,
       settings: stored?.settings ? sanitizeSettings(stored.settings) : current.settings,
       collections: stored?.collections?.length ? stored.collections : current.collections,
+      familyNames: typeof stored?.familyNames === 'string' ? stored.familyNames.slice(0, familyNamesLimit) : current.familyNames,
     }
   },
 }))

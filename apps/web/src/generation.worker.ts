@@ -4,7 +4,7 @@ import type { Batch } from './batches.ts'
 import { loadInstalledIndex } from './lexicalPacks.ts'
 
 export type WorkerTask = { settings: Settings; datasets: WeightedDataset[] } & (
-  { type: 'generate' } | { type: 'mutate'; name: string } | { type: 'external'; names: string[] } | { type: 'wordplay'; mode: WordplayMode }
+  { type: 'generate'; familyNames?: string } | { type: 'mutate'; name: string } | { type: 'external'; names: string[] } | { type: 'wordplay'; mode: WordplayMode }
 )
 export type WorkerRequest = WorkerTask & { id: number }
 export type WorkerResponse = { id: number } & (
@@ -26,7 +26,7 @@ self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
       : task.type === 'external' ? scoreExternal(task.names, settings, datasets, lexical)
       : task.type === 'wordplay' ? generateWordplay(settings, datasets, task.mode, { lexical })
         : generate(settings, datasets, undefined, {
-          lexical, modelCache,
+          lexical, modelCache, familyNames: task.familyNames,
           onProgress: results => self.postMessage({ id, type: 'preview', results } satisfies WorkerResponse),
         })
     self.postMessage({ id, type: 'complete', results, lexicalPacks: installed?.versions ?? [] } satisfies WorkerResponse)

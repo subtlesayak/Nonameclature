@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { defaultSettings } from '../packages/core/index.ts'
 import { suggestNames, providers } from '../packages/integrations/ai.ts'
 import { checkComDomain, checkGitHubProfile, researchLinks, searchGitHub } from '../packages/integrations/research.ts'
+import { searchSocialProfiles } from '../packages/integrations/social.ts'
 
 it('preserves the difference between matches, partial results, and an unavailable GitHub search', async () => {
   const mock = vi.fn<typeof fetch>()
@@ -31,6 +32,34 @@ it('checks response type and exact match for domain and profile lookup', async (
   fetcher.mockResolvedValueOnce(Response.json({ login: 'unrelated' }))
   expect((await checkComDomain('Lensor', fetcher)).status).toBe('Registered')
   expect((await checkGitHubProfile('Lensor', fetcher)).status).toBe('Unknown')
+})
+
+it('distinguishes public social results, empty search indexes, and malformed responses', async () => {
+  const mock = vi.fn<typeof fetch>()
+  mock.mockResolvedValueOnce(Response.json({ actors: [
+    { handle: 'trace.bsky.social', did: 'did:plc:example' },
+    { handle: 'https://untrusted.example/profile', did: 'did:plc:invalid' },
+  ] }))
+  mock.mockResolvedValueOnce(Response.json({ accounts: [] }))
+  const result = await searchSocialProfiles('Trace & Lens', new AbortController().signal, mock)
+  expect(result[0]).toMatchObject({ status: 'Public profiles returned', links: [
+    { label: '@trace.bsky.social', url: 'https://bsky.app/profile/trace.bsky.social' },
+  ] })
+  expect(result[1]).toMatchObject({ status: 'No public profiles returned', links: [] })
+  for (const [url, options] of mock.mock.calls) {
+    expect(new URL(String(url)).searchParams.get('q')).toBe('Trace & Lens')
+    expect(options).toMatchObject({ credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' })
+  }
+  mock.mockResolvedValueOnce(Response.json({ actors: [{ invalid: true }] }))
+  mock.mockResolvedValueOnce(Response.json({ accounts: [
+    { acct: 'optica', id: '101' }, { acct: 'lens@other.social', id: '102', url: 'https://untrusted.example' },
+  ] }))
+  const retry = await searchSocialProfiles('Lens', new AbortController().signal, mock)
+  expect(retry[0].status).toBe('Unavailable')
+  expect(retry[1].links).toEqual([
+    { label: '@optica@mastodon.social', url: 'https://mastodon.social/@optica' },
+    { label: '@lens@other.social', url: 'https://mastodon.social/search?q=lens%40other.social' },
+  ])
 })
 
 it('supports compatible, Gemini, and local providers without sending corpus data', async () => {

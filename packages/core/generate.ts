@@ -1,5 +1,6 @@
 import type { LexicalIndex } from '../lexical/index.ts'
 import { createEngines, inspiration, mutateName } from './engines.ts'
+import { familyProposals } from './family.ts'
 import { markovTrainingRows, trainMarkov, type MarkovModelCache } from './markov.ts'
 import { makeScorer } from './scoring.ts'
 import { estimateSyllables, graphemes, normalize, pick, seededRandom, similarity, titleCase, unique } from './text.ts'
@@ -66,7 +67,7 @@ function constraints(settings: Settings, lexical?: LexicalIndex) {
   }
 }
 
-const hybridMethods: Record<Settings['mode'], Engine[]> = {
+const hybridMethods: Record<Settings['mode'], Exclude<Engine, 'family'>[]> = {
   Brand: ['blend', 'wordplay', 'markov', 'roots', 'phonetic', 'syllable'],
   Project: ['blend', 'wordplay', 'markov', 'roots', 'phonetic', 'blend', 'syllable'],
   Username: ['blend', 'phonetic', 'markov', 'syllable', 'wordplay', 'phonetic'],
@@ -77,13 +78,15 @@ export type GenerateOptions = {
   lexical?: LexicalIndex
   modelCache?: MarkovModelCache
   onProgress?: (preview: Result[]) => void
+  familyNames?: string
 }
 
 export function generate(input: Settings, corpora: readonly WeightedDataset[], shouldCancel = () => false,
-  { lexical, modelCache, onProgress }: GenerateOptions = {}): Result[] {
+  { lexical, modelCache, onProgress, familyNames = '' }: GenerateOptions = {}): Result[] {
   const settings = sanitizeSettings(input)
   const active = corpora.filter(({ weight }) => weight > 0 && Number.isFinite(weight))
   const training = unique(active.flatMap(({ dataset }) => dataset.words))
+  if (settings.method === 'family') return rankFamily(familyNames, settings, training, lexical, shouldCancel)
   const vocabulary = inspiration(settings.brief, settings.words, lexical, settings)
   const topics = unique([...vocabulary.explicit, ...vocabulary.topical])
   const random = seededRandom(settings.seed)
@@ -139,6 +142,36 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
     .slice(0, Math.ceil(settings.count / 4))
   const featured = new Set(images)
   return [...images, ...ranked.filter(item => !featured.has(item))].slice(0, settings.count).sort(compare)
+}
+
+function rankFamily(source: string, settings: Settings, corpus: readonly string[], lexical: LexicalIndex | undefined,
+  shouldCancel: () => boolean): Result[] {
+  if (!source.trim() || shouldCancel()) return []
+  const { proposals, topics } = familyProposals(source, settings)
+  const valid = constraints(settings, lexical)
+  const score = makeScorer(topics, corpus.map(name => canonicalName(name, settings.mode)), settings, { lexical })
+  const target = graphemes(canonicalName(settings.target, settings.mode))
+  const pool: { result: Result; tokens: string[]; merit: number; closeness: number; nearest: number }[] = []
+  for (const { candidate, retention, tie } of proposals
+    .filter(item => valid(item.candidate.name))
+    .sort((a, b) => b.retention - a.retention || b.tie - a.tie)
+    .slice(0, Math.max(96, settings.count * 6))) {
+    if (shouldCancel()) break
+    const result = score({ ...candidate, name: displayName(candidate.name, settings.mode) })
+    if (result.scores.novelty < settings.novelty) continue
+    const tokens = graphemes(candidate.name)
+    const closeness = target.length ? similarity(tokens, target) : 0
+    pool.push({ result, tokens, merit: .68 * result.score + 32 * retention + .2 * tie, closeness, nearest: 0 })
+  }
+  const results: Result[] = []
+  while (pool.length && results.length < settings.count) {
+    const rank = (item: typeof pool[number]) => item.merit - 20 * Math.max(0, item.nearest - .5)
+    pool.sort((a, b) => b.closeness - a.closeness || rank(b) - rank(a))
+    const first = pool.shift()!
+    results.push(first.result)
+    for (const item of pool) item.nearest = Math.max(item.nearest, similarity(item.tokens, first.tokens))
+  }
+  return results
 }
 
 export function generateWordplay(input: Settings, corpora: readonly WeightedDataset[], mode: WordplayMode,
