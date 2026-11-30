@@ -69,10 +69,14 @@ const hybridMethods: Record<Settings['mode'], Engine[]> = {
   Fantasy: ['markov', 'syllable', 'phonetic', 'roots', 'markov', 'blend'],
 }
 
-export type GenerateOptions = { lexical?: LexicalIndex; modelCache?: MarkovModelCache }
+export type GenerateOptions = {
+  lexical?: LexicalIndex
+  modelCache?: MarkovModelCache
+  onProgress?: (preview: Result[]) => void
+}
 
 export function generate(input: Settings, corpora: readonly WeightedDataset[], shouldCancel = () => false,
-  { lexical, modelCache }: GenerateOptions = {}): Result[] {
+  { lexical, modelCache, onProgress }: GenerateOptions = {}): Result[] {
   const settings = sanitizeSettings(input)
   const active = corpora.filter(({ weight }) => weight > 0 && Number.isFinite(weight))
   const training = unique(active.flatMap(({ dataset }) => dataset.words))
@@ -92,6 +96,15 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
     .map(name => canonicalName(name, settings.mode)), settings, scoreContext) : score
   const pool = new Set<string>()
   const results: Result[] = []
+  const target = graphemes(canonicalName(settings.target, settings.mode))
+  function compare(a: Result, b: Result) {
+    if (target.length) {
+      const difference = similarity(graphemes(normalize(b.name)), target) - similarity(graphemes(normalize(a.name)), target)
+      if (difference) return difference
+    }
+    return b.score - a.score
+  }
+  let nextPreview = Math.min(4, settings.count)
   const attempts = Math.min(720, Math.max(100, settings.count * 30))
   for (let attempt = 0; attempt < attempts && results.length < settings.count * 7; attempt++) {
     if (shouldCancel()) break
@@ -109,16 +122,13 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
     if (ranked.scores.novelty >= settings.novelty) {
       pool.add(name)
       results.push(ranked)
+      if (onProgress && results.length === nextPreview) {
+        onProgress(results.slice().sort(compare).slice(0, settings.count))
+        nextPreview += settings.count * 2
+      }
     }
   }
-  const target = graphemes(canonicalName(settings.target, settings.mode))
-  return results.sort((a, b) => {
-    if (target.length) {
-      const difference = similarity(graphemes(normalize(b.name)), target) - similarity(graphemes(normalize(a.name)), target)
-      if (difference) return difference
-    }
-    return b.score - a.score
-  }).slice(0, settings.count)
+  return results.sort(compare).slice(0, settings.count)
 }
 
 export function variants(name: string, input: Settings, corpora: readonly WeightedDataset[], lexical?: LexicalIndex) {

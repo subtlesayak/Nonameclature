@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
 import { defaultSettings, sanitizeSettings, type Dataset, type Result, type Settings } from '../../../packages/core/index.ts'
 import { modeWeights } from '../../../packages/datasets/index.ts'
+import type { Batch, HistoryEntry } from './batches.ts'
 
 export type Collection = { id: string; name: string; items: Result[] }
 const favorites: Collection = { id: 'favorites', name: 'Favorites', items: [] }
@@ -59,7 +60,11 @@ const storage: StateStorage = {
 
 type Studio = {
   settings: Settings; weights: Record<string, number>; custom?: Dataset; collections: Collection[]
+  seedLocked: boolean; history: HistoryEntry[]
   setSettings: (settings: Partial<Settings>) => void
+  setSeedLocked: (seedLocked: boolean) => void
+  recordBatch: (batch: Batch) => void
+  clearHistory: () => void
   setWeights: (weights: Record<string, number>) => void
   setConfiguration: (settings: Settings, weights: Record<string, number>) => void
   setCustom: (custom?: Dataset) => void
@@ -71,7 +76,17 @@ export const useStudio = create<Studio>()(persist((set, get) => ({
   settings: initialSettings,
   weights: modeWeights.Project,
   collections: [favorites],
+  seedLocked: false,
+  history: [],
   setSettings: update => set(state => ({ settings: { ...state.settings, ...update } })),
+  setSeedLocked: seedLocked => set({ seedLocked }),
+  recordBatch: ({ settings, weights, results, lexicalPacks }) => set(state => ({
+    history: [{
+      id: crypto.randomUUID(), createdAt: Date.now(), usedCustom: (weights.custom ?? 0) > 0,
+      settings, weights, results, lexicalPacks,
+    }, ...state.history].slice(0, 20),
+  })),
+  clearHistory: () => set({ history: [] }),
   setWeights: weights => set({ weights }),
   setConfiguration: (settings, weights) => set({ settings, weights }),
   setCustom: custom => set(state => ({ custom, weights: { ...state.weights, custom: custom ? 35 : 0 } })),

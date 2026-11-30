@@ -6,9 +6,10 @@ export function Help() {
         <li>In <strong>Studio</strong>, choose Brand, Project, Username, or Fantasy.</li>
         <li>Describe what you’re naming and add a few comma-separated inspiration words. For a camera app, try <em>Lens, Sync, Together</em>.</li>
         <li>Choose <strong>Hybrid</strong> for a mix of approaches or pick a single method. Select <strong>Generate names</strong>.</li>
-        <li>Open <strong>Advanced controls</strong> to refine the batch. Change the seed for a different batch, or relax a filter if no names match.</li>
+        <li>Open <strong>Advanced controls</strong> to refine the batch. Turn on <strong>Lock seed</strong> to rerun the same seed, or relax a filter if no names match.</li>
       </ol>
-      <p>Keep the same seed, app version, settings, and corpora to reproduce a batch.</p>
+      <p>Each unlocked run advances the seed if you leave it unchanged. Enter a new seed to start from it. To reproduce a batch, use the same seed, app version, settings, corpora, and lexical packs.</p>
+      <p>Choose <strong>History</strong> above the results to reopen one of your last 20 generated batches. History stays on this device.</p>
     </section>
     <section aria-labelledby="help-corpus">
       <h2 id="help-corpus">Generate from your own corpus</h2>
@@ -23,9 +24,10 @@ export function Help() {
       <h2 id="help-shortlist">Save and share a shortlist</h2>
       <ul>
         <li>Bookmark a name to save it to <strong>Favorites</strong>. Create a collection in <strong>Saved names</strong>, then open a name’s details to add it.</li>
-        <li>Use the arrow on a result card to see its scores, preview the typography, or choose <strong>Generate variations</strong>.</li>
+        <li>Use the arrow on a result card to see its scores, preview the typography, or choose <strong>Generate variations</strong>. Select <strong>Back to results</strong> to return to the original batch.</li>
+        <li>In <strong>Saved names</strong>, select two to four names in a collection and choose <strong>Compare names</strong>.</li>
         <li>Use <strong>Export → Share results</strong> for a link to the exact batch. <strong>Share configuration</strong> shares the seed and settings, with the brief and inspiration words optional.</li>
-        <li>Download the results as TXT, CSV, or JSON. Choose <strong>Export results and settings</strong> to include your settings and custom corpus in a file.</li>
+        <li>Download the results as TXT, CSV, or JSON. Choose <strong>Export results and settings</strong> to include the settings used for that batch. A current batch can also include its custom corpus.</li>
       </ul>
     </section>
     <section aria-labelledby="help-offline">

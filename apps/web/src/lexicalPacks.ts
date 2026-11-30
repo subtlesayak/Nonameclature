@@ -1,7 +1,7 @@
 import { LexicalIndex } from '../../../packages/lexical/index.ts'
 import { readPack, type PackManifest } from '../../../packages/lexical/types.ts'
 
-type InstalledIndex = { signature: string; index?: LexicalIndex }
+type InstalledIndex = { signature: string; index?: LexicalIndex; versions: { id: string; version: string }[] }
 
 let database: Promise<IDBDatabase> | undefined
 function openStore() {
@@ -89,5 +89,9 @@ export async function loadInstalledIndex(previous?: InstalledIndex): Promise<Ins
   })
   if (previous?.signature === snapshot.signature) return previous
   const packs = await Promise.all(snapshot.payloads.map(({ manifest, bytes }) => unpack(bytes, manifest)))
-  return { signature: snapshot.signature, index: packs.length ? new LexicalIndex(packs) : undefined }
+  return {
+    signature: snapshot.signature,
+    index: packs.length ? new LexicalIndex(packs) : undefined,
+    versions: snapshot.payloads.map(({ manifest: { id, version } }) => ({ id, version })),
+  }
 }

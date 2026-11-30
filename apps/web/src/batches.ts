@@ -1,0 +1,23 @@
+import type { Dataset, Result, Settings } from '../../../packages/core/index.ts'
+
+export type Batch = {
+  settings: Settings
+  weights: Record<string, number>
+  custom?: Dataset
+  results: Result[]
+  lexicalPacks: { id: string; version: string }[]
+  variationOf?: string
+}
+
+export type HistoryEntry = Omit<Batch, 'custom' | 'variationOf'> & {
+  id: string
+  createdAt: number
+  usedCustom: boolean
+}
+
+export function nextSeed(seed: string) {
+  const previous = /^(.*)~([1-9]\d{0,8})$/su.exec(seed)
+  const root = previous?.[1] ?? seed
+  const suffix = '~' + (Number(previous?.[2] ?? 0) + 1)
+  return root.slice(0, 120 - suffix.length).replace(/[\uD800-\uDBFF]$/u, '') + suffix
+}

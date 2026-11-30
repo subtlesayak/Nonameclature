@@ -272,6 +272,23 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
 .dialog-header h2 { font-size: 1.08rem; margin: 0; font-weight: 660; letter-spacing: -.03em; }
 .dialog-content, .detail-body, .detail-preview { padding: 1rem; }
 .dialog-content p, .detail-preview p, .detail-body p { color: var(--muted); font-size: .86rem; margin: 0; }
+.history-content { display: grid; gap: .65rem; }
+.history-list { display: grid; gap: .4rem; padding: 0; margin: 0; list-style: none; }
+.history-list .button {
+  display: grid; gap: .15rem; width: 100%; padding: .48rem .65rem;
+  text-align: start; white-space: normal; overflow-wrap: anywhere;
+}
+.history-list time { color: var(--muted); font-size: .76rem; font-weight: 400; }
+#results-title, #results-title + p + p { overflow-wrap: anywhere; }
+.compare-instructions { margin: 0 0 .65rem; color: var(--muted); font-size: .85rem; }
+.compare-check { margin-top: .45rem; font-size: .8rem; }
+.comparison-scroll { overflow-x: auto; }
+.comparison-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.comparison-table caption { text-align: start; color: var(--muted); margin-bottom: .35rem; }
+.comparison-table th, .comparison-table td {
+  min-width: 5.5rem; padding: .4rem; border-bottom: 1px solid var(--line);
+  text-align: start; overflow-wrap: anywhere;
+}
 .detail-preview { background: var(--soft); }
 .type-preview { font-size: clamp(2.1rem, 8vw, 4rem); line-height: 1.02; margin: .55rem 0 .3rem; overflow-wrap: anywhere; }
 .font-editorial { font-family: var(--paper-serif); }

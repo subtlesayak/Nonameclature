@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, Copy, Shuffle, Volume2 } from 'lucide-react'
-import { engineNames, type Result, type Scores } from '../../../../packages/core/index.ts'
+import { engineNames, type Result } from '../../../../packages/core/index.ts'
 import { checkComDomain, checkGitHubProfile, researchLinks, searchGitHub } from '../../../../packages/integrations/research.ts'
 import { packCatalog } from '../../../../packages/lexical/catalog.ts'
 import { inCollection, type Collection } from '../store.ts'
 import { Dialog } from './Dialog.tsx'
+import { scoreLabels } from './scoreLabels.ts'
 
-const labels: Record<keyof Scores, string> = {
-  relevance: 'Semantic relevance', pronunciation: 'Pronounceability', novelty: 'Novelty', brevity: 'Brevity', memorability: 'Memorability',
-}
 const researchTitles = { domain: 'Domains', github: 'GitHub', username: 'Usernames', trademark: 'Trademark' }
 const fonts = { editorial: 'Editorial', modern: 'Modern', mono: 'Monospace' }
 
@@ -60,10 +58,10 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
       <section>
         <h3>Heuristic scores <strong>{item.score}/100</strong></h3>
         <div className="score-line-list">
-          {Object.entries(item.scores).map(([key, value]) => <div className="score-line" key={key}>
-            <span>{labels[key as keyof Scores]}</span>
-            <meter min={0} max={100} value={value} aria-label={labels[key as keyof Scores]} />
-            <span>{value}</span>
+          {scoreLabels.map(([key, label]) => <div className="score-line" key={key}>
+            <span>{label}</span>
+            <meter min={0} max={100} value={item.scores[key]} aria-label={label} />
+            <span>{item.scores[key]}</span>
           </div>)}
         </div>
         {item.pronunciations?.length ? <p>CMU Dictionary pronunciation (ARPAbet) <code>{item.pronunciations.join(' · ')}</code></p>

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Bookmark, BookOpen, ChevronDown, Circle, CircleHelp, Command, FlaskConical, Layers3, Sparkles, Square } from 'lucide-react'
-import { methods, type Mode, type Result, type Settings } from '../../../packages/core/index.ts'
+import { methods, type Dataset, type Mode, type Result, type Settings } from '../../../packages/core/index.ts'
 import { activeDatasets, datasets, modeWeights } from '../../../packages/datasets/index.ts'
+import { nextSeed, type Batch, type HistoryEntry } from './batches.ts'
 import { Advanced } from './components/Advanced.tsx'
 import { Corpus } from './components/Corpus.tsx'
 import { Help } from './components/Help.tsx'
+import { History } from './components/History.tsx'
 import { NameDetails } from './components/NameDetails.tsx'
 import { AIDialog, CollectionDialog, ShareDialog } from './components/OptionsDialogs.tsx'
 import { Results, Saved, SharedNames } from './components/Results.tsx'
@@ -26,7 +28,7 @@ const mastheads = {
   help: { title: 'How to use Nonameclature', description: 'Generate names, train on your own words, and share a shortlist.' },
 }
 type View = typeof tabs[number]['key']
-type Overlay = 'share' | 'shareNames' | 'collection' | 'ai' | null
+type Overlay = 'share' | 'shareNames' | 'collection' | 'ai' | 'history' | null
 const helpHref = '?view=help'
 const isHelpLocation = () => new URLSearchParams(window.location.search).get('view') === 'help'
 
@@ -39,6 +41,7 @@ export function App() {
   const [overlay, setOverlay] = useState<Overlay>(null)
   const [details, setDetails] = useState<Result | null>(null)
   const [sharedNames, setSharedNames] = useState<string[]>()
+  const [historical, setHistorical] = useState<HistoryEntry>()
   const [currentCollection, setCurrentCollection] = useState('favorites')
   const [online, setOnline] = useState(navigator.onLine)
   const [status, setStatus] = useState('')
@@ -48,8 +51,29 @@ export function App() {
   const title = useRef<HTMLHeadingElement>(null)
   const moved = useRef(false)
   const initialRun = useRef(false)
+  const lastCompletedSeed = useRef<string | undefined>(undefined)
   const current = studio.collections.find(collection => collection.id === currentCollection) ?? studio.collections[0]
   const masthead = mastheads[helpOpen ? 'help' : tab]
+  const shown = generator.variation ?? historical ?? generator.batch
+  const generationDisabled = !ready || generator.busy
+
+  function announceBatch(batch: Batch) {
+    setStatus(`${batch.results.length} names found.`)
+  }
+  function focusResults() {
+    requestAnimationFrame(() => document.getElementById('results-title')?.focus())
+  }
+  function generate(settings: Settings, weights: Record<string, number>, custom?: Dataset, record = false) {
+    setHistorical(undefined)
+    generator.run({ type: 'generate', settings, datasets: activeDatasets(weights, custom) }, {
+      custom,
+      onComplete: batch => {
+        lastCompletedSeed.current = batch.settings.seed
+        if (record) useStudio.getState().recordBatch(batch)
+        announceBatch(batch)
+      },
+    })
+  }
 
   useEffect(() => {
     let live = true
@@ -73,7 +97,7 @@ export function App() {
         setTab('studio')
         useStudio.getState().setConfiguration(shared.settings, shared.weights)
         setStatus('Shared configuration loaded.')
-        generator.run({ type: 'generate', settings: shared.settings, datasets: activeDatasets(shared.weights) })
+        generate(shared.settings, shared.weights)
         return
       }
       if (hash.startsWith('#config=') || hash.startsWith('#names=')) setStatus('Could not load this share link.')
@@ -117,17 +141,13 @@ export function App() {
     if (!ready || helpOpen || tab !== 'studio' || initialRun.current) return
     initialRun.current = true
     const { settings, weights, custom } = useStudio.getState()
-    generator.run({ type: 'generate', settings, datasets: activeDatasets(weights, custom) })
+    generate(settings, weights, custom)
   }, [ready, helpOpen, tab])
 
   useEffect(() => {
     document.title = helpOpen ? 'Help | Nonameclature' : 'Nonameclature | Naming studio'
     if (moved.current) title.current?.focus()
   }, [helpOpen, tab])
-
-  useEffect(() => {
-    if (generator.runCount) setStatus(`${generator.results.length} names found.`)
-  }, [generator.runCount])
 
   function navigate(next: View) {
     if (helpOpen) {
@@ -147,17 +167,24 @@ export function App() {
     moved.current = true
     setHelpOpen(true)
   }
-  function run(settings = studio.settings, weights = studio.weights) {
+  function run() {
+    if (generationDisabled) return
+    const seed = !studio.seedLocked && studio.settings.seed === lastCompletedSeed.current
+      ? nextSeed(studio.settings.seed) : studio.settings.seed
+    studio.setSettings({ seed })
     setSharedNames(undefined)
-    generator.run({ type: 'generate', settings, datasets: activeDatasets(weights, studio.custom) })
+    generate({ ...studio.settings, seed }, studio.weights, studio.custom, true)
   }
   function randomize(count: number) {
+    if (generationDisabled) return
     const options = [...datasets]
     const choice = Array.from({ length: count }, () => options.splice(crypto.getRandomValues(new Uint32Array(1))[0] % options.length, 1)[0])
     const weights = Object.fromEntries(choice.map(item => [item.id, 100]))
-    const settings = { ...studio.settings, method: 'markov' as const, seed: crypto.randomUUID().slice(0, 8) }
+    const seed = studio.seedLocked ? studio.settings.seed : crypto.randomUUID().slice(0, 8)
+    const settings = { ...studio.settings, method: 'markov' as const, seed }
     studio.setConfiguration(settings, weights)
-    run(settings, weights)
+    setSharedNames(undefined)
+    generate(settings, weights, studio.custom, true)
     setStatus('Selected ' + choice.map(item => item.name).join(' and ') + '.')
   }
   function save(id: string, result: Result) {
@@ -175,7 +202,13 @@ export function App() {
     setDetails(null)
     setSharedNames(undefined)
     navigate('studio')
-    generator.run({ type: 'mutate', name: item.name, settings: studio.settings, datasets: activeDatasets(studio.weights, studio.custom) })
+    generator.run({ type: 'mutate', name: item.name, settings: studio.settings, datasets: activeDatasets(studio.weights, studio.custom) }, {
+      custom: studio.custom,
+      onComplete: batch => {
+        announceBatch(batch)
+        focusResults()
+      },
+    })
   }
 
   return <>
@@ -240,17 +273,32 @@ export function App() {
               {generator.busy ? <button className="button primary generate" type="button" onClick={() => { generator.cancel(); setStatus('Generation canceled.') }}>
                 <Square size={15} aria-hidden="true" /> Stop generation
               </button> : <button className="button primary generate" type="submit" disabled={!ready}><Sparkles size={18} aria-hidden="true" /> Generate names</button>}
-              <Advanced settings={studio.settings} update={studio.setSettings} randomize={randomize} />
+              <Advanced settings={studio.settings} update={studio.setSettings} randomize={randomize}
+                seedLocked={studio.seedLocked} lockSeed={studio.setSeedLocked} generationDisabled={generationDisabled} />
               <div className="brief-footer">
                 <button type="button" className="button quiet" onClick={() => navigate('corpora')}><BookOpen size={16} aria-hidden="true" /> Manage corpora</button>
                 <button type="button" className="button quiet" onClick={() => setOverlay('ai')}>AI assist</button>
               </div>
             </form>
           </section>
-          {sharedNames ? <SharedNames names={sharedNames} /> : <Results items={generator.results} favorite={studio.collections[0]} onToggle={item => save('favorites', item)} onOpen={setDetails}
-            busy={generator.busy} error={generator.error} runs={generator.runCount} view={layout} setView={setLayout}
-            share={() => setOverlay('share')} shareNames={() => setOverlay('shareNames')}
-            exportWorkspace={() => exportResults('json', generator.results, { settings: studio.settings, weights: studio.weights, custom: studio.custom })} />}
+          {sharedNames ? <SharedNames names={sharedNames} /> : <Results
+            title={generator.variation ? <>Variations of <bdi>{generator.variation.variationOf}</bdi></> : historical ? 'Past results' : undefined}
+            description={historical && !generator.variation
+              ? `Seed ${historical.settings.seed || '(empty)'}${historical.usedCustom ? ' · Custom corpus used' : ''}` : undefined}
+            items={generator.preview ?? shown?.results ?? []} favorite={studio.collections[0]} onToggle={item => save('favorites', item)} onOpen={setDetails}
+            busy={generator.busy} error={generator.error} hasBatch={!!shown} view={layout} setView={setLayout}
+            openHistory={() => setOverlay('history')}
+            back={generator.variation || historical ? () => {
+              if (generator.variation) generator.dismissVariation()
+              else setHistorical(undefined)
+              focusResults()
+            } : undefined}
+            share={!historical && !generator.variation ? () => setOverlay('share') : undefined}
+            shareNames={() => setOverlay('shareNames')}
+            exportWorkspace={shown ? () => exportResults('json', shown.results, {
+              settings: shown.settings, weights: shown.weights, lexicalPacks: shown.lexicalPacks,
+              custom: 'custom' in shown ? shown.custom : undefined,
+            }) : undefined} />}
         </div>}
         {tab === 'saved' && <Saved collections={studio.collections} current={current} setCurrent={setCurrentCollection}
           create={() => setOverlay('collection')} open={setDetails} toggleFavorite={item => save('favorites', item)} />}
@@ -262,14 +310,27 @@ export function App() {
     {details && <NameDetails item={details} close={() => setDetails(null)} mutate={() => mutate(details)} copy={copy} notify={setStatus}
       collections={studio.collections} toggle={id => save(id, details)} />}
     {(overlay === 'share' || overlay === 'shareNames') && <ShareDialog close={() => setOverlay(null)} settings={studio.settings}
-      weights={studio.weights} copy={copy} names={overlay === 'shareNames' ? generator.results.map(result => result.name) : undefined} />}
+      weights={studio.weights} copy={copy} names={overlay === 'shareNames' ? shown?.results.map(result => result.name) : undefined} />}
+    {overlay === 'history' && <History entries={studio.history} close={() => setOverlay(null)} clear={() => {
+      studio.clearHistory()
+      setHistorical(undefined)
+      setStatus('Generation history cleared.')
+    }} open={entry => {
+      generator.dismissVariation()
+      setHistorical(entry)
+      setOverlay(null)
+      focusResults()
+    }} />}
     {overlay === 'collection' && <CollectionDialog close={() => setOverlay(null)} create={name => {
       setCurrentCollection(studio.addCollection(name)); setOverlay(null); setStatus(`Opened the ${name} collection.`)
     }} />}
     {overlay === 'ai' && <AIDialog close={() => setOverlay(null)} settings={studio.settings} done={names => {
       setOverlay(null)
       setSharedNames(undefined)
-      generator.run({ type: 'external', names, settings: studio.settings, datasets: activeDatasets(studio.weights, studio.custom) })
+      setHistorical(undefined)
+      generator.run({ type: 'external', names, settings: studio.settings, datasets: activeDatasets(studio.weights, studio.custom) }, {
+        custom: studio.custom, onComplete: announceBatch,
+      })
     }} />}
   </>
 }

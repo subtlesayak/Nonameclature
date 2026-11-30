@@ -29,9 +29,11 @@ Choose **Help** in the app to [open the guide in Nonameclature](https://subtlesa
 1. On **Studio**, choose **Brand**, **Project**, **Username**, or **Fantasy**.
 2. Describe what you’re naming and add inspiration words separated by commas. For example, try `Lens, Sync, Together` for a camera app.
 3. Leave **Method** on **Hybrid** for a mix of approaches, or choose one method. Select **Generate names**.
-4. To refine a batch, open **Advanced controls** and adjust the length, syllables, novelty, or other filters. Change the seed to try a different batch. If nothing matches, relax a filter and generate again.
+4. To refine a batch, open **Advanced controls** and adjust the length, syllables, novelty, or other filters. Enable **Lock seed** to rerun the same seed. If nothing matches, relax a filter and generate again.
 
-A seed reproduces a batch with the same app version, settings, corpora, and compatible Unicode segmentation. The v0.2 changes to multipart generation and novelty sampling can change batches made with older builds.
+The studio advances an unchanged seed after a completed run, using suffixes such as `~1` and `~2`. A manually entered seed is used for the next run. The seed lock and the CLI use the supplied seed on each run. Reproducing a batch also requires the same app version, settings, corpora, lexical pack versions, and compatible Unicode segmentation. The v0.2 changes to multipart generation and novelty sampling can change batches made with older builds.
+
+Open **History** above the results to review up to 20 completed batches in the same browser. Reopening a batch keeps your current brief and controls in place.
 
 ### Generate from your own corpus
 
@@ -43,9 +45,10 @@ A seed reproduces a batch with the same app version, settings, corpora, and comp
 ### Save and share a shortlist
 
 - Bookmark a result to save it to **Favorites**. Create a project collection from **Saved names → New collection**, then open a result’s details to add it to that collection.
-- Use the arrow on a result card to see its scores, preview its typography, or select **Generate variations**.
+- Use the arrow on a result card to see its scores, preview its typography, or select **Generate variations**. Select **Back to results** to return to the original batch.
+- In **Saved names**, select two to four names in a collection and choose **Compare names** to see their methods and scores side by side.
 - Open **Export → Share results** for a link to the exact batch. Choose **Share configuration** to send the seed and settings. The brief and inspiration words are optional.
-- Choose **Download TXT**, **Download CSV**, or **Download JSON** to save the results. **Export results and settings** also includes your settings and custom corpus in the file.
+- Choose **Download TXT**, **Download CSV**, or **Download JSON** to save the results. **Export results and settings** includes the settings and any lexical pack versions used for that batch. Current batches can also include their custom corpus in the file.
 
 ### Use it offline
 
@@ -53,7 +56,7 @@ Open the app once while connected and wait for **Offline ready** in the header. 
 
 ## Privacy and research
 
-The browser stores settings, custom corpora, and collections in IndexedDB on this device. Names-only links include the displayed names. Configuration links include the seed, controls, and built-in corpus weights, with an option to add the brief and inspiration words. Custom corpora are included only when you explicitly export the workspace file.
+The browser stores settings, custom corpora, collections, and generation history in IndexedDB on this device. Names-only links include the displayed names. Configuration links include the seed, controls, and built-in corpus weights, with an option to add the brief and inspiration words. A custom corpus is only included when you explicitly export a current batch with settings. History keeps results and settings without copying custom corpus text. Use **History → Clear history** to remove stored batches.
 
 Optional research checks report records from the .com registry, public GitHub repositories, and GitHub profiles. The app also links to official trademark search tools. A missing record does not establish availability or clearance. Ranking scores are heuristics. Pronounceability and syllable estimates use Latin-script spelling patterns.
 

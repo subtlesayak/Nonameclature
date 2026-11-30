@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultSettings, generate, graphemes, sanitizeSettings, scoreExternal, seededRandom, trainMarkov, variants, type Dataset } from '../packages/core/index.ts'
+import { defaultSettings, generate, graphemes, sanitizeSettings, scoreExternal, seededRandom, trainMarkov, variants, type Dataset, type Result } from '../packages/core/index.ts'
 import { editDistance } from '../packages/core/text.ts'
 import { portmanteau } from '../packages/core/engines.ts'
 import { activeDatasets, datasets, importCorpus, modeWeights } from '../packages/datasets/index.ts'
@@ -62,6 +62,17 @@ describe('generation and corpus handling', () => {
     expect(new Set(first.map(item => item.name)).size).toBe(first.length)
     expect(first.map(item => item.score)).toEqual(first.map(item => item.score).sort((a, b) => b - a))
     expect(generate(camera, inputs, () => true)).toEqual([])
+  })
+  it('emits ranked snapshots without changing the completed seeded batch', () => {
+    const previews: Result[][] = []
+    const complete = generate(camera, inputs, undefined, { onProgress: preview => previews.push(preview) })
+    expect(previews.length).toBeGreaterThan(1)
+    expect(previews[0]).toHaveLength(4)
+    for (const preview of previews) {
+      expect(preview.length).toBeLessThanOrEqual(camera.count)
+      expect(preview.map(item => item.score)).toEqual(preview.map(item => item.score).sort((a, b) => b - a))
+    }
+    expect(complete).toEqual(generate(camera, inputs))
   })
   it('applies case-insensitive filters, novelty, and similarity', () => {
     const known = [{ dataset: corpus(['lensync']), weight: 100 }]

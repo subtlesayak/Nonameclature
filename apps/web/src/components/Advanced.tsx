@@ -1,9 +1,7 @@
 import { ChevronDown, Dices, SlidersHorizontal } from 'lucide-react'
-import type { Scores, Settings } from '../../../../packages/core/index.ts'
+import type { Settings } from '../../../../packages/core/index.ts'
+import { scoreLabels } from './scoreLabels.ts'
 
-const scoreLabels: Record<keyof Scores, string> = {
-  relevance: 'Semantic relevance', pronunciation: 'Pronounceability', novelty: 'Novelty', brevity: 'Brevity', memorability: 'Memorability',
-}
 const numberFields = [
   ['count', 'Result count', 1, 48, 1], ['timeLimit', 'Processing limit (s)', 1, 20, 1],
   ['min', 'Minimum length', 1, 40, 1], ['max', 'Maximum length', 1, 48, 1],
@@ -15,8 +13,10 @@ const textFields = [
   ['regex', 'Regular expression'], ['target', 'Similar to'],
 ] as const
 
-export function Advanced({ settings, update, randomize }: {
+export function Advanced({ settings, update, randomize, seedLocked, lockSeed, generationDisabled }: {
   settings: Settings; update: (settings: Partial<Settings>) => void; randomize: (count: number) => void
+  seedLocked: boolean; lockSeed: (checked: boolean) => void
+  generationDisabled: boolean
 }) {
   return <details className="disclosure">
     <summary><SlidersHorizontal size={17} aria-hidden="true" /> Advanced controls <ChevronDown className="chevron" size={16} aria-hidden="true" /></summary>
@@ -24,6 +24,7 @@ export function Advanced({ settings, update, randomize }: {
       <label>Seed<span className="input-action">
         <input maxLength={120} value={settings.seed} onChange={event => update({ seed: event.target.value })} />
       </span></label>
+      <label className="check"><input type="checkbox" checked={seedLocked} onChange={event => lockSeed(event.target.checked)} /> Lock seed</label>
       <button type="button" className="button secondary align-start" onClick={() => update({ seed: crypto.randomUUID().slice(0, 8) })}><Dices size={17} aria-hidden="true" /> Randomize seed</button>
       <div className="field-grid">
         {numberFields.map(([key, label, min, max, step]) => <label key={key}>{label}
@@ -46,15 +47,15 @@ export function Advanced({ settings, update, randomize }: {
       <label className="check"><input type="checkbox" checked={settings.backoff} onChange={event => update({ backoff: event.target.checked })} /> Back off to shorter patterns</label>
       <fieldset className="rank-controls">
         <legend>Ranking weights</legend>
-        {(Object.keys(scoreLabels) as (keyof Scores)[]).map(key => <label key={key}>
-          <span>{scoreLabels[key]} <output>{settings.ranking[key]}</output></span>
+        {scoreLabels.map(([key, label]) => <label key={key}>
+          <span>{label} <output>{settings.ranking[key]}</output></span>
           <input type="range" min={0} max={100} value={settings.ranking[key]}
             onChange={event => update({ ranking: { ...settings.ranking, [key]: event.target.valueAsNumber } })} />
         </label>)}
       </fieldset>
       <div className="button-row">
-        <button type="button" className="button secondary" onClick={() => randomize(1)}>Random corpus</button>
-        <button type="button" className="button secondary" onClick={() => randomize(2)}>Random pair</button>
+        <button type="button" className="button secondary" disabled={generationDisabled} onClick={() => randomize(1)}>Random corpus</button>
+        <button type="button" className="button secondary" disabled={generationDisabled} onClick={() => randomize(2)}>Random pair</button>
       </div>
     </div>
   </details>
