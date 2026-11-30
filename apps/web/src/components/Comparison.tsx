@@ -14,7 +14,7 @@ export function Comparison({ items, close }: { items: Result[]; close: () => voi
           <tbody>
             <tr><th scope="row">Overall</th>{items.map(item => <td key={item.name}>{item.score}</td>)}</tr>
             {scoreLabels.map(([key, label]) => <tr key={key}><th scope="row">{label}</th>
-              {items.map(item => <td key={item.name}>{item.scores[key]}</td>)}
+              {items.map(item => <td key={item.name}>{item.scores[key] ?? 'Not assessed'}</td>)}
             </tr>)}
             <tr><th scope="row">Method</th>{items.map(item => <td key={item.name}>{resultMethodName(item)}</td>)}</tr>
           </tbody>

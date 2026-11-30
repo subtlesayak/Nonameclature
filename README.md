@@ -14,7 +14,7 @@ The studio runs in the browser. Generation, ranking, and saved collections work 
 
 ## What’s in v0.2
 
-- **Six generation methods.** Markov chains, portmanteaus, phonetics, syllables, linguistic roots, and wordplay.
+- **Generation methods.** Markov chains, portmanteaus, phonetics, syllables, linguistic roots, wordplay, and Meaning Discovery.
 - **Weighted and multipart corpora.** Mix built-in word lists or import your own. Use underscores in training rows, such as `Mira_Voss`, to train each part separately and recombine the results.
 - **Repeatable batches.** Set a seed, adjust the Markov model, and filter by length, syllables, text, regular expression, similarity, or novelty.
 - **A workspace for shortlisting.** Save favorites in project collections, preview type, hear names with an installed local voice, and generate variations.
@@ -50,6 +50,8 @@ Choose **Family Tree** under **What are you naming?** in Studio and enter up to 
 The Family Tree draft stays in this browser when you switch methods. Return to **Family Tree** to edit it.
 
 ### Explore another language or a metaphor
+
+Choose **Meaning Discovery** in Studio to find words with recorded meanings. Select **Surprise me** for a seeded sample, or use a theme such as `river, current`. The built-in glossary covers English and a small selection of Hindi, Malayalam, and Sanskrit words. Install Open English WordNet or World Loanword Vocabulary for more coverage. Open **Recorded meanings** in a result’s details to see language, spelling, and sources.
 
 Install **World Loanword Vocabulary** from **Corpora**, choose a vocabulary language, then use **Linguistic roots** with a cue such as `light`. For Japanese, the pack offers **Hikari** in Latin spelling and **光** in original script when the length filter allows it. Candidate details show the paired spelling and any recorded borrowing.
 
@@ -120,6 +122,8 @@ npm run cli -- --words "lens, sync, camera" --seed camera-11 --method blend --co
 ```
 
 Use `--brief`, `--mode`, or `--corpus` for more control. The CLI and browser share the TypeScript engine in `packages/core`.
+
+Use `--method meaning` for a seeded discovery batch. Add `--meaning-language hi` or `--vocabulary-script native` to choose a language or spelling from the CLI’s built-in glossary.
 
 `npm run cli -- --method family --family-names "Marta, Elena" --count 8` generates family-name blends locally.
 

@@ -21,3 +21,5 @@ The independently curated corpus entries and descriptive lexicons are provided u
 - **English Semantic Model bf8b056.1** uses selected, quantized word vectors from [Minish Lab Potion Base 8M](https://huggingface.co/minishlab/potion-base-8M/tree/bf8b056651a2c21b8d2565580b8569da283cab23), an MIT model distilled from [BAAI BGE base English v1.5](https://huggingface.co/BAAI/bge-base-en-v1.5). [Minish Lab MIT notice](apps/web/public/lexical-packs/potion-english/bf8b056.1/potion-model2vec-LICENSE.txt) · [FlagEmbedding MIT notice](apps/web/public/lexical-packs/potion-english/bf8b056.1/potion-FlagEmbedding-LICENSE.txt)
 
 The [pack builder and provenance guide](docs/lexical-packs.md) explains how to reproduce the files and verify their source hashes.
+
+The [Meaning Discovery starter glossary](packages/lexical/meaning-starter.ts) contains independently written short glosses and individual lexical facts. The source fields cite the printed works consulted for the Hindi, Malayalam, and Sanskrit spellings. No upstream dictionary files are bundled for these starter records.

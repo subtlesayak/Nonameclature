@@ -6,6 +6,16 @@ export type SenseTuple = [part: PartOfSpeech, gloss: string, members: string[], 
 
 export type PackKind = 'semantics' | 'pronunciation' | 'vocabulary' | 'metaphors' | 'embeddings'
 export type VocabularyScript = 'native' | 'latin'
+export type RecordedMeaning = {
+  language: string
+  form: string
+  gloss: string
+  source: string
+  sourceUrl?: string
+  native?: string
+  reading?: string
+  match: 'exact' | 'related'
+}
 export type PackLanguage = { code: string; label: string; alternateScript?: boolean }
 export type PackSource = { title: string; revision: string; url: string; sha256: string }
 export type PackLicense = { title: string; path: string; url: string }

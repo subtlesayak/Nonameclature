@@ -67,10 +67,12 @@ export class LexicalIndex {
     return searchForms(word).map(form => Object.hasOwn(pack.terms, form) ? pack.terms[form] : undefined).find(Boolean) ?? []
   }
 
-  senses(word: string): WordSense[] {
+  senses(word: string, { exact = false } = {}): WordSense[] {
     const senses = new Map<string, WordSense>()
+    const term = normalize(word)
     for (const pack of this.semantics) {
-      for (const id of this.references(pack, word)) {
+      const references = exact ? (Object.hasOwn(pack.terms, term) ? pack.terms[term] : []) : this.references(pack, term)
+      for (const id of references) {
         const [part, gloss, members] = pack.senses[id]
         senses.set(part + ':' + gloss, { part, gloss, source: pack.id, members })
       }
@@ -129,6 +131,17 @@ export class LexicalIndex {
 
   hasVocabulary(language: string) {
     return this.vocabularyLanguages.has(language)
+  }
+
+  vocabularyLanguageCodes() {
+    return [...this.vocabularyLanguages]
+  }
+
+  exactVocabulary(word: string) {
+    const normalized = normalize(word)
+    return [...this.vocabularyLanguages].flatMap(language =>
+      (this.vocabularyByTerm.get(language + '|' + normalized) ?? []).filter(({ entry }) =>
+        [entry.form, entry.native, entry.reading].some(form => form && normalize(form) === normalized)))
   }
 
   transliterations(word: string, language: string): { native: string; latin: string; source: string }[] {

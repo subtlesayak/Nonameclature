@@ -7,12 +7,14 @@ try {
   const { values } = parseArgs({ options: {
     help: { type: 'boolean', short: 'h' }, brief: { type: 'string' }, words: { type: 'string' },
     seed: { type: 'string' }, method: { type: 'string' }, mode: { type: 'string' }, count: { type: 'string' },
-    corpus: { type: 'string' }, 'family-names': { type: 'string' }, json: { type: 'boolean' },
+    corpus: { type: 'string' }, 'family-names': { type: 'string' }, 'meaning-language': { type: 'string' },
+    'vocabulary-script': { type: 'string' }, json: { type: 'boolean' },
   } })
   if (values.help) {
-    console.log('npm run cli -- [--brief TEXT] [--words TEXT] [--seed TEXT] [--method METHOD] [--mode MODE] [--count N] [--corpus FILE] [--family-names TEXT] [--json]')
+    console.log('npm run cli -- [--brief TEXT] [--words TEXT] [--seed TEXT] [--method METHOD] [--mode MODE] [--count N] [--corpus FILE] [--family-names TEXT] [--meaning-language CODE] [--vocabulary-script latin|native] [--json]')
   } else {
-    const settings = sanitizeSettings({ ...values, count: values.count === undefined ? undefined : Number(values.count) })
+    const settings = sanitizeSettings({ ...values, count: values.count === undefined ? undefined : Number(values.count),
+      meaningLanguage: values['meaning-language'], vocabularyScript: values['vocabulary-script'] })
     const custom = values.corpus ? importCorpus(await readFile(values.corpus, 'utf8'), values.corpus) : undefined
     const weights = custom ? { custom: 100 } : modeWeights[settings.mode]
     const results = generate(settings, activeDatasets(weights, custom), undefined, { familyNames: values['family-names'] })

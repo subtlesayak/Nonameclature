@@ -2,6 +2,7 @@ import type { LexicalIndex } from '../lexical/index.ts'
 import { createEngines, inspiration, mutateName } from './engines.ts'
 import { familyProposals } from './family.ts'
 import { markovTrainingRows, trainMarkov, type MarkovModelCache } from './markov.ts'
+import { discoveryCandidates } from './meanings.ts'
 import { makeScorer } from './scoring.ts'
 import type { SemanticScorer } from './semantic.ts'
 import { estimateSyllables, graphemes, normalize, pick, seededRandom, similarity, titleCase, unique } from './text.ts'
@@ -32,6 +33,8 @@ export function sanitizeSettings(value: unknown): Settings {
     vocabularyLanguage: typeof raw.vocabularyLanguage === 'string' && /^[a-z]{2,3}$/u.test(raw.vocabularyLanguage)
       ? raw.vocabularyLanguage : d.vocabularyLanguage,
     vocabularyScript: raw.vocabularyScript === 'native' ? 'native' : d.vocabularyScript,
+    meaningLanguage: typeof raw.meaningLanguage === 'string' && /^[a-z]{2,3}$/u.test(raw.meaningLanguage)
+      ? raw.meaningLanguage : d.meaningLanguage,
     count: Math.trunc(range(raw.count, d.count, 1, 48)), timeLimit: range(raw.timeLimit, d.timeLimit, 1, 20),
     order: Math.trunc(range(raw.order, d.order, 1, 5)),
     prior: range(raw.prior, d.prior, 0, 1), backoff: typeof raw.backoff === 'boolean' ? raw.backoff : d.backoff,
@@ -69,7 +72,7 @@ export function nameConstraints(settings: Settings, lexical?: LexicalIndex) {
   }
 }
 
-const hybridMethods: Record<Settings['mode'], Exclude<Engine, 'family'>[]> = {
+const hybridMethods: Record<Settings['mode'], Exclude<Engine, 'family' | 'meaning'>[]> = {
   Brand: ['blend', 'wordplay', 'markov', 'roots', 'phonetic', 'syllable'],
   Project: ['blend', 'wordplay', 'markov', 'roots', 'phonetic', 'blend', 'syllable'],
   Username: ['blend', 'phonetic', 'markov', 'syllable', 'wordplay', 'phonetic'],
@@ -92,6 +95,23 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
   if (settings.method === 'family') return rankFamily(familyNames, settings, training, lexical, shouldCancel)
   const vocabulary = inspiration(settings.brief, settings.words, lexical, settings)
   const topics = unique([...vocabulary.explicit, ...vocabulary.topical])
+  if (settings.method === 'meaning') {
+    const valid = nameConstraints(settings, lexical)
+    const score = makeScorer(topics, training.map(name => canonicalName(name, settings.mode)), settings, { lexical, semantic })
+    const results: Result[] = []
+    const added = new Set<string>()
+    for (const candidate of discoveryCandidates(settings, topics, lexical)) {
+      if (shouldCancel() || results.length >= settings.count) break
+      const name = canonicalName(candidate.name, settings.mode)
+      if (added.has(name) || !valid(name) || (settings.syllables && candidate.meanings?.[0]?.language !== 'en')) continue
+      const ranked = score({ ...candidate, name: displayName(name, settings.mode) })
+      if (ranked.scores.novelty >= settings.novelty) {
+        added.add(name)
+        results.push(ranked)
+      }
+    }
+    return results
+  }
   const random = seededRandom(settings.seed)
   const engine = createEngines(vocabulary, training, settings.tone, settings.syllables)
   const useMarkov = settings.method === 'markov' || settings.method === 'hybrid'

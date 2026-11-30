@@ -29,6 +29,11 @@ export function Help() {
         <li>Select <strong>Generate wordplay</strong> and open a result to see the source words and any dictionary evidence. Save names to your shortlist or find the batch in <strong>History</strong>.</li>
       </ol>
     </section>
+    <section aria-labelledby="help-meanings">
+      <h2 id="help-meanings">Discover words with meanings</h2>
+      <p>In <strong>Studio</strong>, choose <strong>Meaning Discovery</strong> under <strong>Method</strong>. Select <strong>Surprise me</strong> for a random selection, or enter a theme such as <em>river, current</em> and generate names. Choose a language and spelling to focus the search.</p>
+      <p>Open a result’s details to see <strong>Recorded meanings</strong>. Dictionary matches and related spellings are labeled separately. Install <strong>Open English WordNet</strong> or <strong>World Loanword Vocabulary</strong> in <strong>Corpora</strong> for more words and languages.</p>
+    </section>
     <section aria-labelledby="help-lexical">
       <h2 id="help-lexical">Use vocabulary from another language</h2>
       <ol>

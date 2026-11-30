@@ -96,10 +96,10 @@ let channel: BroadcastChannel | undefined
 let initialized: Promise<void> | undefined
 let writing = false
 let refreshPending = false
-const pending: Edit[] = []
+const pending: { edit: Edit; optimistic: boolean }[] = []
 
 function publish() {
-  useStudio.setState(pending.reduce((state, edit) => edit(state), committed.state))
+  useStudio.setState(pending.reduce((state, { edit, optimistic }) => optimistic ? edit(state) : state, committed.state))
 }
 
 async function refresh() {
@@ -139,7 +139,7 @@ async function flush() {
   writing = true
   await initializeWorkspace()
   while (pending.length) {
-    const edit = pending[0]
+    const { edit } = pending[0]
     try {
       if (storageFailed) committed = { revision: committed.revision + 1, state: edit(committed.state) }
       // Apply the action to the latest durable state inside one read/write transaction.
@@ -156,9 +156,9 @@ async function flush() {
   if (refreshPending) void refresh()
 }
 
-function change(edit: Edit) {
-  pending.push(edit)
-  publish()
+function change(edit: Edit, optimistic = true) {
+  pending.push({ edit, optimistic })
+  if (optimistic) publish()
   void flush()
 }
 
@@ -218,7 +218,8 @@ export const useStudio = create<Studio>()((_set, get) => ({
   setCorpusEnabled: (id, enabled) => change(state => {
     const weight = enabled ? (state.weights[id] || state.previousWeights[id] || modeWeights[state.settings.mode][id] || 35) : 0
     return updateWeights(state, { [id]: weight })
-  }),
+  // Show the new checkbox state once its weight is committed so an immediate reload keeps it.
+  }, false),
   disableCorpora: () => change(state => updateWeights(state, Object.fromEntries(
     [...Object.keys(modeWeights[state.settings.mode]), 'custom'].map(id => [id, 0]),
   ))),

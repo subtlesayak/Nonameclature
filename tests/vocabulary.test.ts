@@ -45,7 +45,7 @@ it('offers a recorded donor as a root and keeps original-script results in the r
     }),
   }))
   expect(generate({ ...settings, words: 'light', vocabularyLanguage: 'ja', vocabularyScript: 'native' }, [], undefined, { lexical }))
-    .toEqual([expect.objectContaining({ name: '光', scores: expect.objectContaining({ pronunciation: 65 }) })])
+    .toEqual([expect.objectContaining({ name: '光', scores: expect.objectContaining({ pronunciation: null }) })])
 })
 
 it('uses analogies as source-attributed suggestions when their themes match', () => {

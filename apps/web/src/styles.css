@@ -113,6 +113,7 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .field-hint { margin: -.5rem 0 0; color: var(--muted); font-size: .8rem; }
 .lexical-preferences { margin-block: 1rem; padding: .65rem; border: 1px solid var(--line); border-radius: .55rem; }
 .lexical-preferences p { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: .84rem; }
+.lexical-preferences .button-row { grid-column: 1 / -1; }
 label, legend { font-size: .82rem; font-weight: 635; }
 label, .input-group { display: grid; align-content: start; min-width: 0; gap: .4rem; }
 legend { padding: 0; margin-bottom: .45rem; }
@@ -217,7 +218,7 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
 .method-blend { background: #eee8d7; color: #624322; }
 .method-wordplay { background: #efe8f3; color: #593d67; }
 .method-phonetic, .method-ai { background: #e2edf2; color: #284c5d; }
-.method-roots { background: #f1e8dc; color: #65452c; }
+.method-roots, .method-meaning { background: #f1e8dc; color: #65452c; }
 .bookmark { color: var(--muted); }
 .bookmark.saved { color: var(--accent); background: var(--soft); }
 .score { color: var(--muted); display: inline-flex; gap: .3rem; align-items: center; font-size: .75rem; font-variant-numeric: tabular-nums; }
@@ -319,6 +320,7 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
 .wordplay-readings small { display: block; color: var(--muted); }
 .score-line-list, .research-list { display: grid; gap: .4rem; margin-bottom: .48rem; }
 .score-line { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 1.8rem; align-items:center; gap: .5rem; font-size: .8rem; }
+.unassessed-score { grid-column: span 2; color: var(--muted); }
 .score-line meter { width: 100%; accent-color: var(--accent); }
 .score-line > :last-child { text-align: end; font-variant-numeric: tabular-nums; }
 .research-status { color: var(--muted); font-weight: 500; }

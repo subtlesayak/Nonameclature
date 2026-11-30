@@ -3,3 +3,4 @@ export { generate, generateWordplay, nameConstraints, sanitizeSettings, scoreExt
 export { trainMarkov } from './markov.ts'
 export { graphemes, seededRandom } from './text.ts'
 export { familyMembersLimit, familyNamesLimit } from './family.ts'
+export { findMeanings } from './meanings.ts'

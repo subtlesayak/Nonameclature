@@ -7,6 +7,7 @@ import { Advanced } from './components/Advanced.tsx'
 import { Corpus } from './components/Corpus.tsx'
 import { Help } from './components/Help.tsx'
 import { History } from './components/History.tsx'
+import { MeaningDiscovery } from './components/MeaningDiscovery.tsx'
 import { NameDetails } from './components/NameDetails.tsx'
 import { AIDialog, CollectionDialog, ShareDialog } from './components/OptionsDialogs.tsx'
 import { Results, Saved, SharedNames } from './components/Results.tsx'
@@ -18,7 +19,7 @@ import { useGeneration } from './useGeneration.ts'
 const modes: Mode[] = ['Brand', 'Project', 'Username', 'Fantasy']
 const methodNames = {
   hybrid: 'Hybrid', markov: 'Markov', blend: 'Portmanteau', phonetic: 'Phonetic',
-  syllable: 'Syllable', roots: 'Linguistic roots', wordplay: 'Wordplay', family: 'Family tree',
+  syllable: 'Syllable', roots: 'Linguistic roots', wordplay: 'Wordplay', meaning: 'Meaning Discovery', family: 'Family tree',
 }
 const tones: Settings['tone'][] = ['Clever & playful', 'Clean & direct', 'Elegant & warm', 'Bold & unusual']
 const tabs = [
@@ -208,14 +209,14 @@ export function App() {
     moved.current = true
     setHelpOpen(true)
   }
-  function run() {
+  function run(overrides: Partial<Pick<Settings, 'brief' | 'words'>> = {}) {
     if (generationDisabled) return
     const seed = !studio.seedLocked && studio.settings.seed === lastCompletedSeed.current
       ? nextSeed(studio.settings.seed) : studio.settings.seed
     studio.setSettings({ seed })
     setSharedNames(undefined)
     clearShareHash()
-    generate({ ...studio.settings, seed }, studio.weights, studio.custom, { record: true, familyNames: studio.familyNames })
+    generate({ ...studio.settings, ...overrides, seed }, studio.weights, studio.custom, { record: true, familyNames: studio.familyNames })
   }
   function closeSharedConfiguration(apply: boolean) {
     if (!sharedConfiguration) return
@@ -403,6 +404,9 @@ export function App() {
                   </select><ChevronDown size={15} aria-hidden="true" />
                 </span></div>
               </div>
+              {studio.settings.method === 'meaning' && <MeaningDiscovery settings={studio.settings}
+                update={studio.setSettings} openCorpora={() => navigate('corpora')} disabled={generationDisabled}
+                surprise={() => run({ brief: '', words: '' })} />}
               {!familyMethod && studio.familyNames.trim() && <p className="field-hint">
                 Your family names are still here. Choose <strong>Family Tree</strong> to edit them.
               </p>}

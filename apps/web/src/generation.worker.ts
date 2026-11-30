@@ -1,4 +1,4 @@
-import { generate, generateWordplay, scoreExternal, variants, type Result, type Settings, type WeightedDataset, type WordplayMode } from '../../../packages/core/index.ts'
+import { findMeanings, generate, generateWordplay, scoreExternal, variants, type Result, type Settings, type WeightedDataset, type WordplayMode } from '../../../packages/core/index.ts'
 import { MarkovModelCache } from '../../../packages/core/markov.ts'
 import { createSemanticScorer } from '../../../packages/core/semantic.ts'
 import type { Batch } from './batches.ts'
@@ -37,7 +37,16 @@ self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
         })
     const semanticModel = model && results.some(item => item.semanticSimilarity !== undefined)
       ? { id: model.id, version: model.version } : undefined
-    self.postMessage({ id, type: 'complete', results, lexicalPacks: installed?.versions ?? [], semanticModel } satisfies WorkerResponse)
+    const annotated = results.map(item => {
+      if (item.meanings?.length) return item
+      const vocabularyEvidence = [item.evidence, ...(item.contributingEvidence ?? [])]
+      const meanings = findMeanings(item.name, lexical).filter(meaning =>
+        !(meaning.language === 'en' && item.wordplay?.readings?.some(reading => reading.source === meaning.source))
+        && !vocabularyEvidence.some(match => match?.source === meaning.source && match.form?.language === meaning.language
+          && match.form.form === meaning.form && match.form.gloss === meaning.gloss))
+      return meanings.length ? { ...item, meanings } : item
+    })
+    self.postMessage({ id, type: 'complete', results: annotated, lexicalPacks: installed?.versions ?? [], semanticModel } satisfies WorkerResponse)
   } catch (error) {
     self.postMessage({ id: task.id, type: 'error', error: error instanceof Error ? error.message : 'Generation failed. Try a simpler configuration.' } satisfies WorkerResponse)
   }

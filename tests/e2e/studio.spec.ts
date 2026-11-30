@@ -147,7 +147,11 @@ test('generates and shares a multipart batch without including the workspace', a
   await page.getByLabel('Smoothing (prior)').fill('0')
   await page.getByLabel('Minimum novelty (%)').fill('1')
   await page.getByRole('button', { name: 'Corpora', exact: true }).click()
-  for (const name of ['English', 'Latin & Greek', 'Technology', 'Fictional sounds']) await page.getByLabel('Include ' + name, { exact: true }).uncheck()
+  for (const name of ['English', 'Latin & Greek', 'Technology', 'Fictional sounds']) {
+    const include = page.getByRole('checkbox', { name: 'Include ' + name, exact: true })
+    await include.click()
+    await expect(include).not.toBeChecked()
+  }
   await page.getByRole('button', { name: 'Studio', exact: true }).click()
   await page.getByRole('button', { name: 'Generate names' }).click()
   await expect(page.locator('.name-card')).toHaveCount(2)

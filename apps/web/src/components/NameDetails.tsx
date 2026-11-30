@@ -12,6 +12,7 @@ import { SocialResearch } from './SocialResearch.tsx'
 const researchTitles = { domain: 'Domains', github: 'GitHub', username: 'Usernames', trademark: 'Trademark' }
 const fonts = { editorial: 'Editorial', modern: 'Modern', mono: 'Monospace' }
 const sourceTitle = (id: string) => packCatalog.find(pack => pack.id === id)?.title ?? id
+const languageNames = new Intl.DisplayNames('en', { type: 'language' })
 
 export function NameDetails({ item, close, mutate, copy, notify, collections, toggle }: {
   item: Result; close: () => void; mutate: () => void; copy: (text: string) => Promise<boolean>; notify: (message: string) => void
@@ -35,8 +36,9 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
   function speak() {
     const voices = window.speechSynthesis?.getVoices().filter(voice => voice.localService)
     if (!voices?.length) { notify('No offline pronunciation voice is available in this browser.'); return }
-    const announcement = new SpeechSynthesisUtterance((exactForm && namedForm.native) || item.name)
-    const language = exactForm ? namedForm.language : /\p{Script=Malayalam}/u.test(item.name) ? 'ml' : 'en'
+    const discovered = item.method === 'meaning' ? item.meanings?.[0] : undefined
+    const announcement = new SpeechSynthesisUtterance(discovered?.native || (exactForm && namedForm.native) || item.name)
+    const language = discovered?.language ?? (exactForm ? namedForm.language : /\p{Script=Malayalam}/u.test(item.name) ? 'ml' : 'en')
     const voice = voices.find(voice => voice.lang.toLowerCase().startsWith(language))
     if (!voice) { notify('No offline voice is available for this language.'); return }
     announcement.voice = voice
@@ -82,6 +84,22 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
           })}
         </ul>
       </section>}
+      {!!item.meanings?.length && <section>
+        <h3>Recorded meanings</h3>
+        <ul className="wordplay-readings">
+          {item.meanings.map(meaning => {
+            const url = meaning.sourceUrl ?? packCatalog.find(pack => pack.id === meaning.source)?.source.url
+            const language = languageNames.of(meaning.language) ?? meaning.language
+            return <li key={JSON.stringify([meaning.language, meaning.form, meaning.gloss, meaning.source])}>
+              <bdi lang={meaning.language}>{meaning.native ?? meaning.form}</bdi>
+              {meaning.native && <> (<bdi>{meaning.reading ?? meaning.form}</bdi>)</>}
+              {' · '}{language}{' · '}{meaning.gloss}
+              <small>{meaning.match === 'related' ? 'Related spelling · ' : 'Recorded spelling · '}
+                {url ? <a href={url} target="_blank" rel="noreferrer">{sourceTitle(meaning.source)}</a> : sourceTitle(meaning.source)}</small>
+            </li>
+          })}
+        </ul>
+      </section>}
       {item.wordplay && <section>
         <h3>Wordplay sources</h3>
         <p>{item.sources.map((word, index) => <span key={index}>{index > 0 ? ' · ' : ''}<bdi>{word}</bdi></span>)}</p>
@@ -94,15 +112,19 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
       <section>
         <h3>Heuristic scores <strong>{item.score}/100</strong></h3>
         <div className="score-line-list">
-          {scoreLabels.map(([key, label]) => <div className="score-line" key={key}>
-            <span>{label}</span>
-            <meter min={0} max={100} value={item.scores[key]} aria-label={label} />
-            <span>{item.scores[key]}</span>
-          </div>)}
+          {scoreLabels.map(([key, label]) => {
+            const value = item.scores[key]
+            return <div className="score-line" key={key}>
+              <span>{label}</span>
+              {value === null ? <span className="unassessed-score">Not assessed</span>
+                : <><meter min={0} max={100} value={value} aria-label={label} /><span>{value}</span></>}
+            </div>
+          })}
         </div>
         {item.semanticSimilarity !== undefined && <p>Local semantic similarity <strong>{item.semanticSimilarity.toFixed(2)}</strong> on a −1 to 1 scale.</p>}
         {item.pronunciations?.length ? <p>CMU Dictionary pronunciation (ARPAbet) <code>{item.pronunciations.join(' · ')}</code></p>
-          : <p>Pronounceability uses English spelling heuristics when applicable. A sourced form in another language receives a neutral score.</p>}
+          : <p>{item.scores.pronunciation === null ? 'Pronunciation information is unavailable for this spelling.'
+            : 'Pronounceability uses an English spelling estimate.'}</p>}
       </section>
       <section>
         <h3>Save to a collection</h3>

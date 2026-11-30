@@ -1,13 +1,14 @@
-import type { LexicalMatch, VocabularyScript } from '../lexical/types.ts'
+import type { LexicalMatch, RecordedMeaning, VocabularyScript } from '../lexical/types.ts'
 
-export const methods = ['hybrid', 'markov', 'blend', 'phonetic', 'syllable', 'roots', 'wordplay', 'family'] as const
+export const methods = ['hybrid', 'markov', 'blend', 'phonetic', 'syllable', 'roots', 'wordplay', 'meaning', 'family'] as const
 export type Method = typeof methods[number]
 export type Engine = Exclude<Method, 'hybrid'> | 'mutation' | 'ai'
 export type Random = () => number
 export type Mode = 'Brand' | 'Project' | 'Username' | 'Fantasy'
 export type Tone = 'Clever & playful' | 'Clean & direct' | 'Elegant & warm' | 'Bold & unusual'
 export type Mix = 'weighted' | 'append' | 'join'
-export type Scores = { relevance: number; pronunciation: number; novelty: number; brevity: number; memorability: number }
+export type Scores = { relevance: number; pronunciation: number | null; novelty: number; brevity: number; memorability: number }
+export type ScoreWeights = Record<keyof Scores, number>
 export type Dataset = { id: string; name: string; language: string; source: string; license: string; words: readonly string[] }
 export type WeightedDataset = { dataset: Dataset; weight: number }
 export const wordplayTechniques = {
@@ -23,26 +24,26 @@ export type WordplayDetails = {
 }
 export type Candidate = {
   name: string; method: Engine; explanation: string; sources: string[]
-  evidence?: LexicalMatch; contributingEvidence?: LexicalMatch[]; wordplay?: WordplayDetails
+  evidence?: LexicalMatch; contributingEvidence?: LexicalMatch[]; wordplay?: WordplayDetails; meanings?: RecordedMeaning[]
 }
 export type Result = Candidate & { score: number; scores: Scores; pronunciations?: string[]; semanticSimilarity?: number }
 export type Settings = {
   brief: string; words: string; mode: Mode; tone: Tone; method: Method; seed: string
-  vocabularyLanguage: string; vocabularyScript: VocabularyScript
+  vocabularyLanguage: string; vocabularyScript: VocabularyScript; meaningLanguage: string
   count: number; timeLimit: number; order: number; prior: number; backoff: boolean; mix: Mix
   min: number; max: number; starts: string; ends: string; includes: string; excludes: string
-  regex: string; target: string; similarity: number; novelty: number; syllables: number; ranking: Scores
+  regex: string; target: string; similarity: number; novelty: number; syllables: number; ranking: ScoreWeights
 }
 export const defaultSettings: Settings = {
   brief: '', words: '', mode: 'Project', tone: 'Clever & playful', method: 'hybrid', seed: 'field-notes-01',
-  vocabularyLanguage: 'en', vocabularyScript: 'latin',
+  vocabularyLanguage: 'en', vocabularyScript: 'latin', meaningLanguage: 'any',
   count: 12, timeLimit: 8, order: 2, prior: 0.08, backoff: true, mix: 'weighted', min: 4, max: 16, starts: '', ends: '',
   includes: '', excludes: '', regex: '', target: '', similarity: 0, novelty: 20, syllables: 0,
   ranking: { relevance: 30, pronunciation: 25, novelty: 15, brevity: 10, memorability: 20 },
 }
 export const engineNames: Record<Engine, string> = {
   markov: 'Markov', blend: 'Portmanteau', phonetic: 'Phonetic', syllable: 'Syllable',
-  roots: 'Linguistic roots', wordplay: 'Wordplay', family: 'Family tree', mutation: 'Variation', ai: 'AI-assisted',
+  roots: 'Linguistic roots', wordplay: 'Wordplay', meaning: 'Meaning Discovery', family: 'Family tree', mutation: 'Variation', ai: 'AI-assisted',
 }
 export function resultMethodName(item: Pick<Candidate, 'method' | 'wordplay'>) {
   return item.wordplay ? wordplayTechniques[item.wordplay.technique] : engineNames[item.method]
