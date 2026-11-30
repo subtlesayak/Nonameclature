@@ -1,13 +1,15 @@
 import type { Dataset, Result, Settings, WordplayMode } from '../../../packages/core/index.ts'
 
 export type ResultView = 'studio' | 'wordplay'
+export type PackVersion = { id: string; version: string }
 
 export type Batch = {
   settings: Settings
   weights: Record<string, number>
   custom?: Dataset
   results: Result[]
-  lexicalPacks: { id: string; version: string }[]
+  lexicalPacks: PackVersion[]
+  semanticModel?: PackVersion
   variationOf?: string
   wordplayMode?: WordplayMode
 }

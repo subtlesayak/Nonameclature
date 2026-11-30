@@ -8,12 +8,15 @@ Open **Corpora → Lexical packs** and download the dictionaries you want to use
 | CMU Pronouncing Dictionary | 7479086.1 | 0.94 MB | 125,923 entries with ARPAbet pronunciations, alternate readings, and stress |
 | World Loanword Vocabulary | 4.2.1 | 167 KB | 10,755 vocabulary entries in English, Dutch, Indonesian, Japanese, Mandarin Chinese, Romanian, and Swahili |
 | Naming Metaphors | 1.0.0 | 3 KB | 48 analogies for themes such as connection, privacy, repair, exploration, and sound |
+| English Semantic Model | bf8b056.1 | 5.1 MB | Static 256-dimensional embeddings for 21,719 English word forms |
 
 WordNet supplies vocabulary for portmanteaus and wordplay. Candidate details identify sourced relationships. CMUdict provides dictionary pronunciations and syllable counts for known words, with spelling heuristics for coined words. The lexical API also supports sense, homophone, and rhyme lookups. Locally written starter roots and associations provide suggestions before a pack is installed.
 
 After installing World Loanword Vocabulary, use **Corpora → Vocabulary preferences** to pick a language. Choose **Linguistic roots** in Studio and enter meaning cues such as `light, moon`. Japanese and Mandarin Chinese support Latin or original script forms from their WOLD entries. Lower the minimum length if you want short original-script names. For English etymology, try `garden` and open **Gardin** to see the recorded Anglo-Norman source. The pack retains selected documented borrowings and paired script forms. Mandarin names in Latin omit tone numbers for display. Their source notation is visible in **Vocabulary sources**. Combining two forms creates a new name with both source entries recorded.
 
 Select **Wordplay** in Studio to explore the Naming Metaphors pack. For example, `repair, reuse` can suggest **Inlay**. The name details identify the analogy and its theme. Wordplay Lab can use an analogy as a source for a blend or compound.
+
+After downloading **English Semantic Model**, enable **Use local semantic ranking**. The generation worker compares the brief and inspiration with supported English words in a candidate, recognizable fragments of its source words, or applicable dictionary glosses. Cosine similarity adjusts heuristic relevance and may change the order of suggestions. Unsupported terms use the ordinary ranking. The browser preference and model stay local. A detailed JSON export records the model version when it contributed.
 
 A download sends a request for the static pack file. It does not send your brief, results, or custom corpus. Removing a pack removes its local copy. An update replaces the installed version after the new download passes verification. Each catalog entry records its version, upstream revision, archive and pack digests, distribution paths, and accompanying licenses.
 
@@ -37,5 +40,13 @@ python3 tools/build-lexical-packs.py /path/to/pinned-inputs
 The builder checks the six input hashes. It retains one- and two-word English headwords that match its naming alphabet, up to eight senses per term, and a bounded set of typed links and synset members. It caps gloss length and omits examples and unrelated metadata. The pronunciation pack normalizes casing and removes pronunciation-number suffixes, retaining distinct ARPAbet readings. Each pack is encoded as gzip-compressed UTF-8 JSON with a fixed gzip timestamp.
 
 For WOLD, the builder reads the v4.2 CLDF forms, concepts, and borrowings tables. It filters display forms for use as names, uses the first listed original spelling, and preserves a donor for clearly borrowed entries with one supported immediate source. The pack includes the release’s CC BY 4.0 license, credits for each vocabulary contributor, the data release DOI, and a record identifier for each retained word. The metaphor pack builds from the project's [CC0 source file](../packages/lexical/data/metaphors.json).
+
+For the English model, save `model.safetensors`, `tokenizer.json`, `config.json`, and `README.md` from the pinned Potion revision as `potion-model.safetensors`, `potion-tokenizer.json`, `potion-config.json`, and `potion-model-card.md`. Save the two linked MIT notices as `potion-model2vec-LICENSE.txt` and `potion-FlagEmbedding-LICENSE.txt`. [Pinned Potion Base 8M model](https://huggingface.co/minishlab/potion-base-8M/tree/bf8b056651a2c21b8d2565580b8569da283cab23) · [Minish Lab notice](https://github.com/MinishLab/model2vec/blob/f6052f3b3ef4e0a60937a2fcc3d3aed95c80fa5a/LICENSE) · [FlagEmbedding notice](https://github.com/FlagOpen/FlagEmbedding/blob/c086741f5e117b7b8ce1745ea00b6c262f281a01/LICENSE)
+
+```sh
+python3 tools/build-semantic-pack.py /path/to/pinned-inputs
+```
+
+The builder checks input hashes, selects whole lowercase ASCII word forms from the WordPiece vocabulary, and stores each row as signed 8-bit values with a 32-bit scale. The worker pools and normalizes those rows in TypeScript.
 
 The data remains separately attributed and subject to the supplied notices. See the [lexical source evaluation](lexical-source-evaluation.md) for decisions on other candidate resources.

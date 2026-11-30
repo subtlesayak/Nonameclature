@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Download, Library } from 'lucide-react'
 import { packCatalog } from '../../../../packages/lexical/catalog.ts'
+import { semanticPack } from '../../../../packages/lexical/semantic-catalog.ts'
 import type { PackManifest, VocabularyScript } from '../../../../packages/lexical/types.ts'
 import { installPack, listInstalledPacks, removePack } from '../lexicalPacks.ts'
 import { useStudio } from '../store.ts'
 
 const packUrl = (path: string) => new URL(path, document.baseURI)
 const size = (bytes: number) => bytes < 1_000_000 ? Math.max(1, Math.round(bytes / 1000)) + ' KB' : (bytes / 1_000_000).toFixed(1) + ' MB'
+const downloadablePacks = [...packCatalog, semanticPack]
 
 export function LexicalPacks({ notify }: { notify: (message: string) => void }) {
   const [installed, setInstalled] = useState<PackManifest[]>([])
@@ -16,6 +18,8 @@ export function LexicalPacks({ notify }: { notify: (message: string) => void }) 
   const vocabularyLanguage = useStudio(state => state.settings.vocabularyLanguage)
   const vocabularyScript = useStudio(state => state.settings.vocabularyScript)
   const setSettings = useStudio(state => state.setSettings)
+  const semanticRanking = useStudio(state => state.semanticRanking)
+  const setSemanticRanking = useStudio(state => state.setSemanticRanking)
   const languageOptions = new Map(installed.flatMap(pack => (pack.languages ?? []).map(language => [language.code, language] as const)))
   const selected = languageOptions.get(vocabularyLanguage)
 
@@ -35,6 +39,7 @@ export function LexicalPacks({ notify }: { notify: (message: string) => void }) 
     try {
       if (remove) await removePack(pack.id)
       else await installPack(pack, packUrl(pack.path))
+      if (remove && pack.kind === 'embeddings') setSemanticRanking(false)
       setInstalled(await listInstalledPacks())
       notify(remove ? `${pack.title} removed.` : `${pack.title} is available offline.`)
     } catch (failure) {
@@ -46,7 +51,7 @@ export function LexicalPacks({ notify }: { notify: (message: string) => void }) 
 
   return <section className="panel large-panel lexical-packs" aria-labelledby="lexical-packs-title">
     <div className="section-top">
-      <div><h2 id="lexical-packs-title">Lexical packs</h2><p>Download a pack to use its vocabulary in the studio. Installed packs work offline.</p></div>
+      <div><h2 id="lexical-packs-title">Lexical packs</h2><p>Download extra vocabulary, dictionary data, or the optional English ranking model. Installed packs work offline.</p></div>
     </div>
     {!!languageOptions.size && <fieldset className="field-grid lexical-preferences" aria-describedby="vocabulary-hint">
       <legend>Vocabulary preferences</legend>
@@ -64,7 +69,7 @@ export function LexicalPacks({ notify }: { notify: (message: string) => void }) 
       <p id="vocabulary-hint">Try Linguistic roots with English inspiration words such as “light, moon”. Lower the minimum length for short original-script names.</p>
     </fieldset>}
     <div className="dataset-list">
-      {packCatalog.map(pack => {
+      {downloadablePacks.map(pack => {
         const local = installed.find(item => item.id === pack.id)
         const current = local?.version === pack.version && local?.sha256 === pack.sha256
         const shown = local ?? pack
@@ -83,6 +88,10 @@ export function LexicalPacks({ notify }: { notify: (message: string) => void }) 
               Remove <span className="sr-only">{pack.title}</span>
             </button>}
           </div>
+          {local && pack.kind === 'embeddings' && <label className="pack-checkbox">
+            <input type="checkbox" checked={semanticRanking} onChange={event => setSemanticRanking(event.target.checked)} />
+            Use local semantic ranking
+          </label>}
           <div className="lexical-pack-links">
             <a href={shown.source.url} target="_blank" rel="noreferrer">Source · {shown.source.title}</a>
             {shown.licenses.map(license => <a key={license.path} href={packUrl(license.path).href} target="_blank" rel="noreferrer">{license.title}</a>)}

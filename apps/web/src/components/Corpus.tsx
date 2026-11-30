@@ -5,7 +5,7 @@ import { useStudio } from '../store.ts'
 import { LexicalPacks } from './LexicalPacks.tsx'
 
 export function Corpus({ notify }: { notify: (message: string) => void }) {
-  const { custom, weights, setCustom, setWeights, settings } = useStudio()
+  const { custom, weights, setCustom, setWeights, setCorpusEnabled, settings } = useStudio()
   const [draft, setDraft] = useState(custom?.words.join('\n') ?? '')
   const [error, setError] = useState('')
   const source = [...datasets, ...(custom ? [custom] : [])]
@@ -28,9 +28,14 @@ export function Corpus({ notify }: { notify: (message: string) => void }) {
     <div className="corpus-layout">
     <section className="panel large-panel" aria-labelledby="mixer-title">
       <div className="section-top"><div><h2 id="mixer-title">Dataset mixer</h2><p>{weighted
-        ? 'Adjust how much each corpus influences Markov generation.'
+        ? 'Choose which corpora to include and set how much each influences Markov generation.'
         : 'Choose which corpora to include. Switch to Weighted in Advanced controls to set their influence.'}</p></div>
-        <button className="button secondary" onClick={() => setWeights({ ...modeWeights[settings.mode], ...(custom ? { custom: 35 } : {}) })}>Reset weights</button>
+        <div className="button-row">
+          <button className="button secondary" type="button" disabled={!total}
+            onClick={() => setWeights(Object.fromEntries(source.map(dataset => [dataset.id, 0])))}>Disable all</button>
+          <button className="button secondary" type="button"
+            onClick={() => setWeights({ ...modeWeights[settings.mode], ...(custom ? { custom: 35 } : {}) })}>Reset weights</button>
+        </div>
       </div>
       <div className="dataset-list">
         {source.map(dataset => <div className="dataset" key={dataset.id}>
@@ -38,14 +43,16 @@ export function Corpus({ notify }: { notify: (message: string) => void }) {
             <h3>{dataset.name}</h3><p>{dataset.words.length} words · {dataset.license}</p>
           </div></div>
           <div className="dataset-control">
-            {weighted ? <>
+            <label className="check dataset-enabled">
+              <input type="checkbox" aria-label={'Include ' + dataset.name} checked={(weights[dataset.id] ?? 0) > 0}
+                onChange={event => setCorpusEnabled(dataset.id, event.target.checked)} /> Include
+            </label>
+            {weighted && <>
               <input type="range" aria-label={dataset.name + ' weight'} min={0} max={100} value={weights[dataset.id] ?? 0}
+                disabled={!(weights[dataset.id] > 0)}
                 onChange={event => setWeights({ ...weights, [dataset.id]: event.target.valueAsNumber })} />
               <output aria-label={dataset.name + ' influence'}>{total ? Math.round(100 * (weights[dataset.id] ?? 0) / total) : 0}%</output>
-            </> : <label className="check dataset-enabled">
-              <input type="checkbox" aria-label={'Include ' + dataset.name} checked={(weights[dataset.id] ?? 0) > 0}
-                onChange={event => setWeights({ ...weights, [dataset.id]: event.target.checked ? 35 : 0 })} /> Include
-            </label>}
+            </>}
           </div>
           <div className="dataset-source">{dataset.source} · {dataset.language}</div>
         </div>)}

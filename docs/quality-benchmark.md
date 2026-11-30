@@ -45,6 +45,17 @@ npm run benchmark -- --suite vocabulary --label extended --runs 3 --lexical-pack
 
 Across these four briefs, the installed packs raised visible reference overlap from 21.1% to 75.0% and edit-distance diversity from 0.642 to 0.684. Both runs had zero duplicates and 100% constraint compliance among returned names. Average fill was 75.0% with the control and 72.5% with the packs. For example, the Japanese brief returned four supported names for the first seed, including **光月** and **光**. The metaphor brief returned **Inlay** and **Graft**. The reading metric is a Latin spelling heuristic. Source-language pronunciation requires review. The eight original English Hybrid cases produce identical names with the initial two packs and all four packs installed.
 
+## Optional English semantic ranking
+
+```sh
+npm run benchmark -- --label dictionaries --runs 3 --lexical-packs
+npm run benchmark -- --label local-model --runs 3 --lexical-packs --semantic-model
+```
+
+With the same 24 core batches, enabling Potion bf8b056.1 kept visible topic overlap at 74.6%, fill and constraint compliance at 100%, and duplicates at zero. The spelling-based reading proxy moved from 99.6% to 98.8% and edit-distance diversity from 0.780 to 0.778. The model supplied a score for 94.2% of the returned names. Generation time averaged 17.6 ms per batch with dictionaries and 18.7 ms with the model on the development machine. These runs exclude loading the model from disk.
+
+Five fixed paraphrase checks compare related and unrelated words on topics such as camera optics, privacy, and repair. For example, the optics brief scores **Photograph** at 0.669 and **Mountain** at 0.156. These checks exercise the model's ability to find vocabulary beyond literal anchor overlap. Use the review below to judge whether its suggestions fit a naming brief.
+
 ## Human review
 
 Review output in a shuffled order without displaying the engine or its score. For each candidate, rate brief relevance, ease of saying it aloud, and whether its suggested origin is recognizable. Use 0 for poor, 1 for workable, and 2 for strong. Inspect near-duplicates and note cases where the automated metrics and reviewers disagree. Report the sample size and the language the reviewers assessed.

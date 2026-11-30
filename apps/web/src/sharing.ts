@@ -58,7 +58,10 @@ export function csvResults(results: readonly Result[]) {
 
 export function exportResults(
   kind: 'txt' | 'csv' | 'json', results: readonly Result[],
-  workspace?: { settings: Settings; weights: Record<string, number>; custom?: Dataset; lexicalPacks?: { id: string; version: string }[]; wordplayMode?: WordplayMode },
+  workspace?: {
+    settings: Settings; weights: Record<string, number>; custom?: Dataset; lexicalPacks?: { id: string; version: string }[]
+    semanticModel?: { id: string; version: string }; wordplayMode?: WordplayMode
+  },
 ) {
   const text = kind === 'json' ? JSON.stringify({ version: 1, ...workspace, results }, null, 2)
     : kind === 'csv' ? csvResults(results) : results.map(item => item.name).join('\n')

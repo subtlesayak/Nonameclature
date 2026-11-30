@@ -3,16 +3,20 @@ import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { gunzipSync } from 'node:zlib'
 import { generate, sanitizeSettings, type Mode, type Result, type Settings } from '../packages/core/index.ts'
+import { createSemanticScorer } from '../packages/core/semantic.ts'
 import { estimateSyllables, graphemes, normalize, similarity } from '../packages/core/text.ts'
 import { activeDatasets, modeWeights } from '../packages/datasets/index.ts'
 import { packCatalog } from '../packages/lexical/catalog.ts'
+import { readEmbeddings } from '../packages/lexical/embeddings.ts'
 import { LexicalIndex } from '../packages/lexical/index.ts'
-import { readPack } from '../packages/lexical/types.ts'
+import { semanticPack } from '../packages/lexical/semantic-catalog.ts'
+import { readPack, type PackManifest } from '../packages/lexical/types.ts'
 
 type Brief = { id: string; mode: Mode; brief: string; words: string; anchors: string[]; filters: Partial<Settings> }
 const { values } = parseArgs({ options: {
   runs: { type: 'string', default: '3' }, label: { type: 'string', default: 'current' }, 'without-timing': { type: 'boolean' },
   'lexical-packs': { type: 'boolean' },
+  'semantic-model': { type: 'boolean' },
   packs: { type: 'string' },
   suite: { type: 'string', default: 'core' },
 } })
@@ -25,12 +29,14 @@ const runs = Number(values.runs)
 if (!Number.isInteger(runs) || runs < 1 || runs > 30) throw new Error('Choose between 1 and 30 timing runs.')
 const selectedPacks = values.packs?.split(',') ?? (values['lexical-packs'] ? packCatalog.map(pack => pack.id) : [])
 if (selectedPacks.some(id => !packCatalog.some(pack => pack.id === id))) throw Error('Unknown lexical pack in --packs.')
-const packs = packCatalog.filter(pack => selectedPacks.includes(pack.id)).map(manifest => {
+function loadPack(manifest: PackManifest) {
   const bytes = readFileSync(new URL('../apps/web/public/' + manifest.path, import.meta.url))
   if (createHash('sha256').update(bytes).digest('hex') !== manifest.sha256) throw Error('Pack checksum does not match its catalog.')
-  return readPack(gunzipSync(bytes).toString('utf8'), manifest)
-})
+  return gunzipSync(bytes)
+}
+const packs = packCatalog.filter(pack => selectedPacks.includes(pack.id)).map(manifest => readPack(loadPack(manifest).toString('utf8'), manifest))
 const lexical = packs.length ? new LexicalIndex(packs) : undefined
+const model = values['semantic-model'] ? readEmbeddings(loadPack(semanticPack), semanticPack) : undefined
 
 const average = (numbers: number[]) => numbers.length
   ? Math.round(1000 * numbers.reduce((sum, n) => sum + n, 0) / numbers.length) / 1000
@@ -67,12 +73,13 @@ const cases = suite.cases.map(item => {
   const corpora = activeDatasets(modeWeights[item.mode])
   const batches = suite.seeds.map(seed => {
     const settings = sanitizeSettings({ ...item.filters, brief: item.brief, words: item.words, mode: item.mode, count: 10, seed })
-    const results = generate(settings, corpora, undefined, { lexical })
+    const semantic = model && createSemanticScorer(model, settings)
+    const results = generate(settings, corpora, undefined, { lexical, semantic })
     const elapsed: number[] = []
     if (!values['without-timing']) {
       for (let i = 0; i < runs; i++) {
         const start = performance.now()
-        generate(settings, corpora, undefined, { lexical })
+        generate(settings, corpora, undefined, { lexical, semantic })
         elapsed.push(performance.now() - start)
       }
     }
@@ -81,6 +88,7 @@ const cases = suite.cases.map(item => {
     const median = elapsed.length % 2 ? elapsed[middle] : (elapsed[middle - 1] + elapsed[middle]) / 2
     return {
       seed, ...evaluate(results, settings, item.anchors),
+      ...(model ? { semanticCoverage: average(results.map(result => Number(result.semanticSimilarity !== undefined))) } : {}),
       ...(elapsed.length ? { medianMilliseconds: Math.round(1000 * median) / 1000 } : {}),
     }
   })
@@ -95,5 +103,9 @@ console.log(JSON.stringify({
   format: suite.format, label: values.label, seeds: suite.seeds, cases, aggregate,
   ...(values.suite === 'vocabulary' ? { suite: 'vocabulary' } : {}),
   ...(packs.length ? { packs: packs.map(({ id, version }) => ({ id, version })) } : {}),
+  ...(model ? {
+    semanticModel: { id: semanticPack.id, version: semanticPack.version },
+    semanticCoverage: average(batches.map(batch => batch.semanticCoverage).filter((value): value is number => typeof value === 'number')),
+  } : {}),
   ...(!values['without-timing'] ? { timing: { runs, node: process.version } } : {}),
 }, null, 2))

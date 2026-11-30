@@ -65,10 +65,11 @@ function sample(distribution: Distribution, random: Random) {
 
 function makeSampler(compiled: Contexts, order: number, prior: number, backoff: boolean) {
   const alphabet = compiled.get('')?.tokens ?? []
-  return function generatePart(random: Random, limit: number) {
-    const history = Array<string>(order).fill(START)
-    const result: string[] = []
-    for (let index = 0; index <= limit; index++) {
+  return function generatePart(random: Random, limit: number, prefix: readonly string[] = []) {
+    if (prefix.length > limit) return undefined
+    const history = [...Array<string>(order).fill(START), ...prefix]
+    const result = [...prefix]
+    for (let index = prefix.length; index <= limit; index++) {
       let distribution: Distribution | undefined
       for (let level = order; level >= (backoff ? 0 : order); level--) {
         distribution = compiled.get(contextKey(history, level))
@@ -100,7 +101,8 @@ export function markovTrainingRows(corpora: readonly WeightedDataset[], mix: Set
   return toRows(corpora, mix).flatMap(({ words }) => words)
 }
 
-export function trainMarkov(corpora: readonly WeightedDataset[], settings: Pick<Settings, 'order' | 'prior' | 'backoff' | 'mix'>) {
+export function trainMarkov(corpora: readonly WeightedDataset[], settings: Pick<Settings, 'order' | 'prior' | 'backoff' | 'mix'>,
+  guidance: readonly string[] = []) {
   const order = Number.isFinite(settings.order) ? Math.max(1, Math.min(5, Math.trunc(settings.order))) : 2
   const prior = Number.isFinite(settings.prior) ? Math.max(0, Math.min(1, settings.prior)) : 0
   const columns: Corpus[][] = []
@@ -115,19 +117,30 @@ export function trainMarkov(corpora: readonly WeightedDataset[], settings: Pick<
     }
     positions.forEach((parts, index) => (columns[index] ??= []).push({ words: parts, weight }))
   }
-  const samplers = columns.filter(Boolean).map(column => {
-    const compiled = new Map([...combine(column, order, settings.mix === 'weighted')]
-      .map(([context, counts]) => [context, compile(counts)]))
+  if (guidance.length && !columns[0]) columns[0] = []
+  const samplers = columns.filter(Boolean).map((column, index) => {
+    const contexts = combine(column, order, settings.mix === 'weighted')
+    if (index === 0 && guidance.length) {
+      for (const [context, observed] of model(guidance, order)) {
+        const counts = contexts.get(context) ?? new Map<string, number>()
+        const baseTotal = [...counts.values()].reduce((sum, count) => sum + count, 0)
+        const observedTotal = [...observed.values()].reduce((sum, count) => sum + count, 0)
+        const weight = (baseTotal ? baseTotal * .75 : 12) / observedTotal
+        for (const [token, count] of observed) counts.set(token, (counts.get(token) ?? 0) + count * weight)
+        contexts.set(context, counts)
+      }
+    }
+    const compiled = new Map([...contexts].map(([context, counts]) => [context, compile(counts)]))
     return makeSampler(compiled, order, prior, settings.backoff)
   })
-  return (random: Random, max: number) => {
+  return (random: Random, max: number, prefix?: readonly string[]) => {
     if (!Number.isFinite(max) || max < 1 || !samplers.length) return undefined
     let remaining = Math.min(64, Math.trunc(max)) - (samplers.length - 1)
     const parts: string[] = []
     for (let index = 0; index < samplers.length; index++) {
       const limit = remaining - (samplers.length - index - 1)
       if (limit < 1) return undefined
-      const part = samplers[index](random, limit)
+      const part = samplers[index](random, limit, index === 0 ? prefix : undefined)
       if (!part) return undefined
       parts.push(part.text)
       remaining -= part.length
@@ -139,12 +152,12 @@ export function trainMarkov(corpora: readonly WeightedDataset[], settings: Pick<
 export class MarkovModelCache {
   private readonly models = new Map<string, ReturnType<typeof trainMarkov>>()
 
-  get(corpora: readonly WeightedDataset[], settings: Pick<Settings, 'order' | 'prior' | 'backoff' | 'mix'>) {
+  get(corpora: readonly WeightedDataset[], settings: Pick<Settings, 'order' | 'prior' | 'backoff' | 'mix'>, guidance: readonly string[] = []) {
     const key = JSON.stringify([settings.order, settings.prior, settings.backoff, settings.mix,
-      corpora.map(({ weight, dataset }) => [weight, dataset.words])])
+      corpora.map(({ weight, dataset }) => [weight, dataset.words]), guidance])
     const cached = this.models.get(key)
     if (cached) this.models.delete(key)
-    const model = cached ?? trainMarkov(corpora, settings)
+    const model = cached ?? trainMarkov(corpora, settings, guidance)
     this.models.set(key, model)
     if (this.models.size > 3) this.models.delete(this.models.keys().next().value!)
     return model

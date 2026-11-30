@@ -18,6 +18,7 @@ export function Help() {
         <li>Enter up to 12 family names, one per line or separated by commas. Try <em>Marta, Elena</em> for names such as <em>Marlena</em>.</li>
         <li>Select <strong>Generate names</strong> and open a result to see which relatives’ names contributed. The source list stays in this browser.</li>
       </ol>
+      <p>Switching methods keeps your family names. Choose <strong>Family Tree</strong> again to edit the saved draft.</p>
     </section>
     <section aria-labelledby="help-wordplay">
       <h2 id="help-wordplay">Try the Wordplay Lab</h2>
@@ -36,6 +37,7 @@ export function Help() {
         <li>Open a result’s details to see its recorded spelling, meaning, and borrowing history when available.</li>
       </ol>
       <p>Install <strong>Naming Metaphors</strong> and choose <strong>Wordplay</strong> for analogies. Try <em>repair, reuse</em> for ideas such as <em>Inlay</em>.</p>
+      <p>For optional meaning-based ranking, download <strong>English Semantic Model</strong> from <strong>Corpora → Lexical packs</strong> and select <strong>Use local semantic ranking</strong>. Supported English words are scored on this device, even offline.</p>
     </section>
     <section aria-labelledby="help-corpus">
       <h2 id="help-corpus">Generate from your own corpus</h2>
@@ -43,8 +45,9 @@ export function Help() {
         <li>Open <strong>Corpora</strong>. Paste into <strong>Training words</strong> and select <strong>Use these words</strong>, or use <strong>Import file</strong> for TXT or CSV.</li>
         <li>Use underscores to train name parts separately. Try <code>Mira_Voss, Noli_Ross, Tavi_Mora</code> for first and last names.</li>
         <li>In <strong>Studio → Advanced controls → Corpus combination</strong>, use <strong>Weighted</strong> to set each corpus’s influence, <strong>Append words</strong> to pool entries, or <strong>Join by position</strong> to pair rows.</li>
-        <li>Set weights or select corpora in <strong>Corpora</strong>. Turn off the built-in corpora to use your words on their own. Return to Studio, choose <strong>Markov</strong>, and generate.</li>
+        <li>Use <strong>Include</strong> in <strong>Corpora</strong> to switch each corpus on or off. To use your custom corpus alone, select <strong>Disable all</strong>, then include your custom corpus. Return to Studio, choose <strong>Markov</strong>, clear <strong>Inspiration words</strong>, and generate.</li>
       </ol>
+      <p>For Markov names based on typed words, add them to <strong>Inspiration words</strong>. Select <strong>Disable all</strong> in Corpora to generate from those words alone.</p>
     </section>
     <section aria-labelledby="help-shortlist">
       <h2 id="help-shortlist">Save and share a shortlist</h2>

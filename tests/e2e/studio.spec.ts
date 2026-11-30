@@ -125,6 +125,7 @@ test('generates and shares a multipart batch without including the workspace', a
   await expect(page.getByRole('heading', { name: 'Custom corpus', exact: true, level: 3 })).toBeVisible()
   await page.getByRole('button', { name: 'Studio', exact: true }).click()
   await page.getByLabel('Describe it').fill('An unpublished brief')
+  await page.getByLabel('Inspiration words').fill('')
   await page.getByLabel('Method', { exact: true }).selectOption('markov')
   await page.getByText('Advanced controls', { exact: true }).click()
   await page.getByLabel('Corpus combination').selectOption('append')

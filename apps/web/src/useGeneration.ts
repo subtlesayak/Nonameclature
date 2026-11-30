@@ -59,6 +59,7 @@ export function useGeneration() {
           custom,
           results: message.results,
           lexicalPacks: message.lexicalPacks,
+          semanticModel: message.semanticModel,
           variationOf: task.type === 'mutate' ? task.name : undefined,
           wordplayMode: task.type === 'wordplay' ? task.mode : undefined,
         }

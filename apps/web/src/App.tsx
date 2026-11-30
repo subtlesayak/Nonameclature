@@ -80,6 +80,7 @@ export function App() {
     { record = false, familyNames }: { record?: boolean; familyNames?: string } = {}) {
     setHistorical(undefined)
     generator.run({ type: 'generate', settings, datasets: activeDatasets(weights, custom),
+      semanticRanking: useStudio.getState().semanticRanking,
       familyNames: settings.method === 'family' ? familyNames : undefined }, {
       custom,
       onComplete: batch => {
@@ -202,7 +203,7 @@ export function App() {
     studio.setSettings({ seed })
     setHistorical(undefined)
     generator.run({ type: 'wordplay', mode: wordplayMode, settings: { ...studio.settings, seed },
-      datasets: activeDatasets(studio.weights, studio.custom) }, {
+      datasets: activeDatasets(studio.weights, studio.custom), semanticRanking: studio.semanticRanking }, {
       custom: studio.custom,
       onComplete: batch => {
         useStudio.getState().recordBatch(batch)
@@ -271,6 +272,7 @@ export function App() {
     shareNames={() => setOverlay('shareNames')}
     exportWorkspace={shown ? () => exportResults('json', shown.results, {
       settings: shown.settings, weights: shown.weights, lexicalPacks: shown.lexicalPacks, wordplayMode: shown.wordplayMode,
+      semanticModel: shown.semanticModel,
       custom: 'custom' in shown ? shown.custom : undefined,
     }) : undefined} />
 
@@ -343,6 +345,9 @@ export function App() {
                   </select><ChevronDown size={15} aria-hidden="true" />
                 </span></div>
               </div>
+              {!familyMethod && studio.familyNames.trim() && <p className="field-hint">
+                Your family names are still here. Choose <strong>Family Tree</strong> to edit them.
+              </p>}
               {familyMethod && <>
                 <label>Family names<textarea required rows={4} maxLength={familyNamesLimit} value={studio.familyNames}
                   aria-describedby="family-names-hint" placeholder={'Marta\nElena\nRavi'} autoComplete="off" spellCheck={false}
@@ -399,7 +404,8 @@ export function App() {
       setOverlay(null)
       setSharedNames(undefined)
       setHistorical(undefined)
-      generator.run({ type: 'external', names, settings: studio.settings, datasets: activeDatasets(studio.weights, studio.custom) }, {
+      generator.run({ type: 'external', names, settings: studio.settings, datasets: activeDatasets(studio.weights, studio.custom),
+        semanticRanking: studio.semanticRanking }, {
         custom: studio.custom, onComplete: announceBatch,
       })
     }} />}

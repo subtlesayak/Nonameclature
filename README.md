@@ -33,6 +33,8 @@ Choose **Help** in the app to [open the guide in Nonameclature](https://subtlesa
 
 The studio advances an unchanged seed after a completed run, using suffixes such as `~1` and `~2`. A manually entered seed is used for the next run. The seed lock and the CLI use the supplied seed on each run. Reproducing a batch also requires the same app version, settings, corpora, lexical pack versions, and compatible Unicode segmentation. The v0.2 changes to multipart generation and novelty sampling can change batches made with older builds.
 
+If you select **Markov**, the engine uses recognizable fragments from **Inspiration words**. Clear that field to train from the selected corpora alone. Use **Corpora → Disable all** to generate from the supplied inspiration alone. Markov batches with explicit inspiration can differ from earlier builds even with the same seed.
+
 Open **History** above the results to review up to 20 completed batches in the same browser. Reopening a batch keeps your current brief and controls in place.
 
 ### Explore the Wordplay Lab
@@ -45,18 +47,22 @@ Download Open English WordNet for dictionary senses and the CMU Pronouncing Dict
 
 Choose **Family Tree** under **What are you naming?** in Studio and enter up to 12 given names. Try `Marta, Elena` to get blends such as **Marlena** and **Martena**. Use the details panel to see the source names and fragments. Family Tree works offline and uses the Studio’s advanced filters and seed lock.
 
+The Family Tree draft stays in this browser when you switch methods. Return to **Family Tree** to edit it.
+
 ### Explore another language or a metaphor
 
 Install **World Loanword Vocabulary** from **Corpora**, choose a vocabulary language, then use **Linguistic roots** with a cue such as `light`. For Japanese, the pack offers **Hikari** in Latin spelling and **光** in original script when the length filter allows it. Candidate details show the paired spelling and any recorded borrowing.
 
 Install **Naming Metaphors** and select **Wordplay** to explore analogies. Try `repair, reuse` for ideas such as **Inlay**.
 
+For optional meaning-based ranking, download **English Semantic Model** in **Corpora → Lexical packs**, then select **Use local semantic ranking**. Studio and Wordplay Lab use it locally when the brief or inspiration contains supported English vocabulary. Open a result’s details to see its similarity score when available. Repeat a model-assisted batch with the same model version and preference.
+
 ### Generate from your own corpus
 
 1. Open **Corpora**. Paste into **Training words** and select **Use these words**, or choose **Import file** for a TXT or CSV file.
 2. Use underscores to separate parts that should be learned independently. For example, enter `Mira_Voss, Noli_Ross, Tavi_Mora` to train first and last names separately.
 3. In **Studio → Advanced controls → Corpus combination**, choose **Weighted** to set each corpus’s influence, **Append words** to pool entries, or **Join by position** to pair rows from the selected corpora.
-4. Use the mixer in **Corpora** to set weights or select corpora. To use your corpus on its own, turn off the built-in corpora. Return to **Studio**, select **Markov**, and generate.
+4. In **Corpora**, select **Disable all** and turn on **Include** for your custom corpus. Return to **Studio**, select **Markov**, clear **Inspiration words**, and generate. Re-enabling a corpus restores its previous weight.
 
 ### Save and share a shortlist
 

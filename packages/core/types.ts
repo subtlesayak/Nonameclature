@@ -25,7 +25,7 @@ export type Candidate = {
   name: string; method: Engine; explanation: string; sources: string[]
   evidence?: LexicalMatch; contributingEvidence?: LexicalMatch[]; wordplay?: WordplayDetails
 }
-export type Result = Candidate & { score: number; scores: Scores; pronunciations?: string[] }
+export type Result = Candidate & { score: number; scores: Scores; pronunciations?: string[]; semanticSimilarity?: number }
 export type Settings = {
   brief: string; words: string; mode: Mode; tone: Tone; method: Method; seed: string
   vocabularyLanguage: string; vocabularyScript: VocabularyScript

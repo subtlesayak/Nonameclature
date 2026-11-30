@@ -60,13 +60,16 @@ const storage: StateStorage = {
 
 type Studio = {
   settings: Settings; weights: Record<string, number>; custom?: Dataset; collections: Collection[]
-  seedLocked: boolean; history: HistoryEntry[]; familyNames: string
+  previousWeights: Record<string, number>
+  seedLocked: boolean; history: HistoryEntry[]; familyNames: string; semanticRanking: boolean
   setSettings: (settings: Partial<Settings>) => void
   setSeedLocked: (seedLocked: boolean) => void
+  setSemanticRanking: (semanticRanking: boolean) => void
   setFamilyNames: (familyNames: string) => void
   recordBatch: (batch: Batch) => void
   clearHistory: () => void
   setWeights: (weights: Record<string, number>) => void
+  setCorpusEnabled: (id: string, enabled: boolean) => void
   setConfiguration: (settings: Settings, weights: Record<string, number>) => void
   setCustom: (custom?: Dataset) => void
   addCollection: (name: string) => string
@@ -76,21 +79,35 @@ type Studio = {
 export const useStudio = create<Studio>()(persist((set, get) => ({
   settings: initialSettings,
   weights: modeWeights.Project,
+  previousWeights: {},
   collections: [favorites],
   seedLocked: false,
+  semanticRanking: false,
   history: [],
   familyNames: '',
   setSettings: update => set(state => ({ settings: { ...state.settings, ...update } })),
   setSeedLocked: seedLocked => set({ seedLocked }),
+  setSemanticRanking: semanticRanking => set({ semanticRanking }),
   setFamilyNames: familyNames => set({ familyNames: familyNames.slice(0, familyNamesLimit) }),
-  recordBatch: ({ settings, weights, results, lexicalPacks, wordplayMode }) => set(state => ({
+  recordBatch: ({ settings, weights, results, lexicalPacks, semanticModel, wordplayMode }) => set(state => ({
     history: [{
       id: crypto.randomUUID(), createdAt: Date.now(), usedCustom: (weights.custom ?? 0) > 0,
-      settings, weights, results, lexicalPacks, wordplayMode,
+      settings, weights, results, lexicalPacks, semanticModel, wordplayMode,
     }, ...state.history].slice(0, 20),
   })),
   clearHistory: () => set({ history: [] }),
-  setWeights: weights => set({ weights }),
+  setWeights: weights => set(state => ({
+    weights,
+    previousWeights: {
+      ...state.previousWeights,
+      ...Object.fromEntries(Object.entries(state.weights).filter(([, weight]) => weight > 0)),
+    },
+  })),
+  setCorpusEnabled: (id, enabled) => {
+    const { weights, previousWeights, settings, setWeights } = get()
+    const weight = enabled ? (weights[id] || previousWeights[id] || modeWeights[settings.mode][id] || 35) : 0
+    setWeights({ ...weights, [id]: weight })
+  },
   setConfiguration: (settings, weights) => set({ settings, weights }),
   setCustom: custom => set(state => ({ custom, weights: { ...state.weights, custom: custom ? 35 : 0 } })),
   addCollection: name => {

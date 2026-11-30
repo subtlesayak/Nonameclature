@@ -22,3 +22,5 @@ The first offline packs should record the upstream identifier, fixed revision, s
 Measure the two first packs against the same fixed-seed briefs and constraints before adding another data source. User briefs, custom corpora, favorites, and history stay local unless a user chooses an operation that sends data to a configured service.
 
 The first metaphor pack uses original CC0 entries with explicit analogies and matching themes. It complements the dictionary and loanword sources in the Wordplay workflow.
+
+The optional English ranking pack adapts the MIT-licensed Potion Base 8M model and carries the Minish Lab and FlagEmbedding notices. Its 5.1 MB static word table runs in the existing worker using TypeScript. Transformers.js remains a candidate for contextual or multilingual embeddings. [Potion Base 8M](https://huggingface.co/minishlab/potion-base-8M/tree/bf8b056651a2c21b8d2565580b8569da283cab23) · [BGE base English v1.5](https://huggingface.co/BAAI/bge-base-en-v1.5)

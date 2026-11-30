@@ -4,7 +4,7 @@ export type SenseLink = 'broader' | 'narrower' | 'related' | 'part' | 'topic'
 export type Relationship = SenseLink | 'synonym' | 'metaphor' | 'vocabulary'
 export type SenseTuple = [part: PartOfSpeech, gloss: string, members: string[], links: [SenseLink, string][]]
 
-export type PackKind = 'semantics' | 'pronunciation' | 'vocabulary' | 'metaphors'
+export type PackKind = 'semantics' | 'pronunciation' | 'vocabulary' | 'metaphors' | 'embeddings'
 export type VocabularyScript = 'native' | 'latin'
 export type PackLanguage = { code: string; label: string; alternateScript?: boolean }
 export type PackSource = { title: string; revision: string; url: string; sha256: string }
@@ -64,6 +64,7 @@ export type LexicalMatch = {
 }
 
 export function readPack(text: string, manifest: PackManifest): LexicalPack {
+  if (manifest.kind === 'embeddings') throw Error('The semantic model uses a binary format.')
   const parsed = JSON.parse(text) as Partial<PackHeader> & {
     kind?: PackKind; terms?: unknown; senses?: unknown; pronunciations?: unknown; forms?: unknown; metaphors?: unknown
   }

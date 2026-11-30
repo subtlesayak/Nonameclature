@@ -1,5 +1,6 @@
 import type { LexicalIndex } from '../lexical/index.ts'
 import type { LexicalMatch } from '../lexical/types.ts'
+import type { SemanticScorer } from './semantic.ts'
 import { estimateSyllables, graphemes, normalize, similarity } from './text.ts'
 import type { Candidate, Result, Scores, Settings } from './types.ts'
 
@@ -15,7 +16,7 @@ function sourceRetention(name: string, term: readonly string[]) {
 }
 
 export function makeScorer(topics: readonly string[], corpus: readonly string[], settings: Settings,
-  { lexical, matches = [] }: { lexical?: LexicalIndex; matches?: readonly LexicalMatch[] } = {}) {
+  { lexical, matches = [], semantic }: { lexical?: LexicalIndex; matches?: readonly LexicalMatch[]; semantic?: SemanticScorer } = {}) {
   const exact = new Set(corpus.map(normalize))
   const words = [...exact]
   const sampleCount = Math.min(words.length, 320)
@@ -41,7 +42,7 @@ export function makeScorer(topics: readonly string[], corpus: readonly string[],
     }, 0)
     const strongestTopic = topicSamples.reduce((best, { term, letters: tokens }) => {
       const related = candidate.sources.some(source => normalize(source) === term)
-      if (lexical && related) {
+      if ((lexical || candidate.method === 'markov') && related) {
         const carried = name.includes(term) ? 1 : .94 * sourceRetention(name, tokens)
         return Math.max(best, carried, similarity(letters, tokens))
       }
@@ -54,8 +55,10 @@ export function makeScorer(topics: readonly string[], corpus: readonly string[],
     const targetLength = settings.mode === 'Username' ? 7 : settings.mode === 'Fantasy' ? 9 : 8
     const pronunciation = otherLanguage ? 65 : pronunciations.length ? clamp(98 - 7 * Math.max(0, syllables - 3))
       : latin ? clamp(98 - 20 * awkward - (difficultSuffix ? 10 : 0) - 9 * Math.max(0, syllables - 3) - (syllables === 1 && letters.length > 7 ? 14 : 0)) : 65
+    const semanticSimilarity = semantic?.(candidate)
+    const adjustment = semanticSimilarity === undefined ? 0 : Math.max(-12, Math.min(12, 32 * (semanticSimilarity - .38)))
     const scores: Scores = {
-      relevance: topicSamples.length ? clamp(28 + 69 * strongestTopic + (candidate.method === 'wordplay' ? 6 : 0)) : 65,
+      relevance: clamp((topicSamples.length ? 28 + 69 * strongestTopic + (candidate.method === 'wordplay' ? 6 : 0) : 65) + adjustment),
       pronunciation,
       novelty: clamp(100 * (1 - nearestCorpus)),
       brevity: clamp(100 - 7 * Math.abs(letters.length - targetLength)),
@@ -63,6 +66,7 @@ export function makeScorer(topics: readonly string[], corpus: readonly string[],
     }
     const weight = (key: keyof Scores) => totalWeights > 0 ? settings.ranking[key] / totalWeights : 0.2
     const score = clamp((Object.keys(scores) as (keyof Scores)[]).reduce((sum, key) => sum + scores[key] * weight(key), 0))
-    return { ...candidate, scores, score, ...(pronunciations.length ? { pronunciations } : {}) }
+    return { ...candidate, scores, score, ...(pronunciations.length ? { pronunciations } : {}),
+      ...(semanticSimilarity === undefined ? {} : { semanticSimilarity }) }
   }
 }

@@ -1,7 +1,14 @@
+import { readEmbeddings, type WordEmbeddings } from '../../../packages/lexical/embeddings.ts'
 import { LexicalIndex } from '../../../packages/lexical/index.ts'
 import { readPack, type PackManifest } from '../../../packages/lexical/types.ts'
+import type { PackVersion } from './batches.ts'
 
-type InstalledIndex = { signature: string; index?: LexicalIndex; versions: { id: string; version: string }[] }
+type InstalledIndex = {
+  signature: string
+  index?: LexicalIndex
+  versions: PackVersion[]
+  semantic?: PackVersion & { model: WordEmbeddings }
+}
 
 let database: Promise<IDBDatabase> | undefined
 function openStore() {
@@ -36,11 +43,11 @@ async function changePack(update: (metadata: IDBObjectStore, payloads: IDBObject
   })
 }
 
-async function unpack(bytes: ArrayBuffer, manifest: PackManifest) {
+async function decompress(bytes: ArrayBuffer, manifest: PackManifest) {
   const blob = new Blob([bytes])
   const output = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   if (output.byteLength !== manifest.uncompressedBytes) throw Error('The decompressed pack has the wrong size.')
-  return readPack(new TextDecoder('utf-8', { fatal: true }).decode(output), manifest)
+  return new Uint8Array(output)
 }
 
 export async function installPack(manifest: PackManifest, url: URL) {
@@ -64,7 +71,7 @@ export function removePack(id: string) {
   })
 }
 
-export async function loadInstalledIndex(previous?: InstalledIndex): Promise<InstalledIndex> {
+export async function loadInstalledIndex(previous?: InstalledIndex, includeSemantic = false): Promise<InstalledIndex> {
   const db = await openStore()
   const snapshot = await new Promise<{
     signature: string
@@ -75,9 +82,10 @@ export async function loadInstalledIndex(previous?: InstalledIndex): Promise<Ins
     const payloads: { manifest: PackManifest; bytes: ArrayBuffer }[] = []
     let signature = ''
     manifests.onsuccess = () => {
-      signature = JSON.stringify(manifests.result.map(item => [item.id, item.version, item.sha256]))
+      const selected = manifests.result.filter(item => includeSemantic || item.kind !== 'embeddings')
+      signature = JSON.stringify(selected.map(item => [item.id, item.version, item.sha256]))
       if (signature === previous?.signature) return
-      for (const manifest of manifests.result) {
+      for (const manifest of selected) {
         const data = tx.objectStore('payloads').get(manifest.id)
         data.onsuccess = () => {
           if (data.result) payloads.push({ manifest, bytes: data.result })
@@ -88,10 +96,23 @@ export async function loadInstalledIndex(previous?: InstalledIndex): Promise<Ins
     tx.onerror = tx.onabort = () => reject(tx.error)
   })
   if (previous?.signature === snapshot.signature) return previous
-  const packs = await Promise.all(snapshot.payloads.map(({ manifest, bytes }) => unpack(bytes, manifest)))
+  const ordinary = snapshot.payloads.filter(({ manifest }) => manifest.kind !== 'embeddings')
+  const packs = await Promise.all(ordinary.map(async ({ manifest, bytes }) =>
+    readPack(new TextDecoder('utf-8', { fatal: true }).decode(await decompress(bytes, manifest)), manifest)))
+  const embeddings = snapshot.payloads.find(({ manifest }) => manifest.kind === 'embeddings')
+  let semantic: InstalledIndex['semantic']
+  if (embeddings) {
+    const { manifest, bytes } = embeddings
+    try {
+      semantic = { id: manifest.id, version: manifest.version, model: readEmbeddings(await decompress(bytes, manifest), manifest) }
+    } catch {
+      // The dictionary and the base ranking remain available if the local model cannot be read.
+    }
+  }
   return {
     signature: snapshot.signature,
     index: packs.length ? new LexicalIndex(packs) : undefined,
-    versions: snapshot.payloads.map(({ manifest: { id, version } }) => ({ id, version })),
+    versions: ordinary.map(({ manifest: { id, version } }) => ({ id, version })),
+    semantic,
   }
 }

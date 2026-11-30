@@ -89,6 +89,19 @@ describe('generation and corpus handling', () => {
     expect(generate({ ...settings, mode: 'Username' }, rows).map(result => result.name)).toEqual(['mira_ross'])
     expect(generate({ ...settings, words: 'mira', syllables: 0 }, [])).toEqual([])
   })
+  it('uses recognizable inspiration in Markov with weighted, appended, or disabled corpora', () => {
+    const settings = { ...defaultSettings, method: 'markov' as const, mode: 'Brand' as const,
+      words: 'dayan, darith, shaeli, davanna' }
+    for (const corpora of [activeDatasets(modeWeights.Brand), []]) {
+      for (const mix of ['weighted', 'append'] as const) {
+        const results = generate({ ...settings, mix }, corpora)
+        expect(results).toHaveLength(settings.count)
+        expect(results).toEqual(generate({ ...settings, mix }, corpora))
+        expect(results.every(item => item.sources.length && /day|dari|shae|davan/i.test(item.name))).toBe(true)
+        expect(results.some(item => settings.words.split(', ').includes(item.name.toLowerCase()))).toBe(false)
+      }
+    }
+  })
   it('supports every procedural method and bounded variants', () => {
     for (const method of ['markov', 'blend', 'phonetic', 'syllable', 'roots', 'wordplay'] as const) {
       const result = generate({ ...camera, method }, inputs)

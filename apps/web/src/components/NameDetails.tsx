@@ -63,8 +63,8 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
       {copyStatus.startsWith('Select') && <label>Name to copy<input readOnly value={item.name} onFocus={event => event.target.select()} /></label>}
     </div>
     <div className="detail-body stack">
-      {item.method === 'family' && <section>
-        <h3>Family names used</h3>
+      {(item.method === 'family' || (item.method === 'markov' && !!item.sources.length)) && <section>
+        <h3>{item.method === 'family' ? 'Family names used' : 'Inspiration used'}</h3>
         <p>{item.sources.map((name, index) => <span key={name}>{index > 0 ? ' · ' : ''}<bdi>{name}</bdi></span>)}</p>
       </section>}
       {!!evidence.length && <section>
@@ -100,6 +100,7 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
             <span>{item.scores[key]}</span>
           </div>)}
         </div>
+        {item.semanticSimilarity !== undefined && <p>Local semantic similarity <strong>{item.semanticSimilarity.toFixed(2)}</strong> on a −1 to 1 scale.</p>}
         {item.pronunciations?.length ? <p>CMU Dictionary pronunciation (ARPAbet) <code>{item.pronunciations.join(' · ')}</code></p>
           : <p>Pronounceability uses English spelling heuristics when applicable. A sourced form in another language receives a neutral score.</p>}
       </section>
