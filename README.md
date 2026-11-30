@@ -1,43 +1,52 @@
 # Nonameclature
 
-Nonameclature is a local-first naming studio for brands, projects, usernames, characters, and fictional worlds. It combines a TypeScript port of the MIT-licensed Markov engine with five other procedural approaches. The studio works without an account or API key.
+A local-first naming studio for brands, projects, usernames, characters, and fictional worlds.
 
-## Run locally
+[Open Nonameclature on GitHub Pages](https://subtlesayak.github.io/Nonameclature/)
 
-Use Node 22.12 or later.
+## About
+
+Start with a short brief and a few inspiration words. Nonameclature can blend them, build names from sounds or linguistic roots, or learn spelling patterns from a corpus. Use Hybrid for a mixed batch or pick a single method to explore a direction.
+
+The studio runs in the browser. Generation, ranking, and saved collections work offline after the first successful load.
+
+## What’s in v0.2
+
+- **Six generation methods.** Markov chains, portmanteaus, phonetics, syllables, linguistic roots, and wordplay.
+- **Weighted and multipart corpora.** Mix built-in word lists or import your own. Use underscores in training rows, such as `Mira_Voss`, to train each part separately and recombine the results.
+- **Repeatable batches.** Set a seed, adjust the Markov model, and filter by length, syllables, text, regular expression, similarity, or novelty.
+- **A workspace for shortlisting.** Save favorites in project collections, preview type, hear names with an installed local voice, and generate variations.
+- **Sharing and exports.** Share the exact names in a batch or send a separate configuration link. Download TXT, CSV, results JSON, or a workspace file that includes the settings and custom corpus.
+
+## First use
+
+1. Choose **Brand**, **Project**, **Username**, or **Fantasy**.
+2. Describe what you’re naming, add inspiration words, and select **Generate names**.
+3. Open a result to inspect its score or generate variations. Bookmark the options you want to keep.
+4. Open **Corpora** to add training words, or **Advanced controls** to change the seed, model, filters, and ranking weights.
+
+A seed reproduces a batch with the same app version, settings, corpora, and compatible Unicode segmentation. The v0.2 changes to multipart generation and novelty sampling can change batches made with older builds.
+
+## Privacy and research
+
+The browser stores settings, custom corpora, and collections in IndexedDB on this device. Names-only links include the displayed names. Configuration links include the seed, controls, and built-in corpus weights, with an option to add the brief and inspiration words. Custom corpora are included only when you explicitly export the workspace file.
+
+Optional research checks report records from the .com registry, public GitHub repositories, and GitHub profiles. The app also links to official trademark search tools. A missing record does not establish availability or clearance. Ranking scores are heuristics. Pronounceability and syllable estimates use Latin-script spelling patterns.
+
+**AI assist** supports OpenAI, Gemini, OpenAI-compatible endpoints, and Ollama. It sends the brief, inspiration words, mode, tone, and result count when you submit a request. The API key remains in memory while the dialog is open. Responses go through the studio’s filters and scoring locally.
+
+## Build from source
+
+Use Node.js 22.12 or later.
 
 ```sh
+git clone https://github.com/subtlesayak/Nonameclature.git
+cd Nonameclature
 npm ci
 npm run dev
 ```
 
-To test installation and offline use, build the production version with `npm run build` and open the local URL printed by `npm run preview`. The service worker precaches the production bundle and its Web Worker on the first successful visit. The header shows when the offline cache is ready. Install the app from a browser that supports web app installation.
-
-## Generate, collect, and share
-
-1. Choose a naming mode, enter a brief and inspiration words, and generate a batch. Hybrid uses several procedural engines. The Method menu runs one engine at a time.
-2. Open a result to see where it came from, inspect its heuristic scores, preview typography, hear it with an installed local voice, or generate variants. Save favorites directly from a card and add names to project collections from their details.
-3. Open **Advanced controls** to set a seed, length limits, prefixes and suffixes, required and excluded text, a regex, a similarity target, estimated syllable count, model order, smoothing, time limit, or ranking weights.
-4. Use **Corpora** to change built-in dataset weights and paste or import custom words. Append combines word lists. Join pairs rows up to the size of the shortest list. Enter multipart names with underscores, such as `Mira_Voss`, to train separate models for each part. Weighted mode mixes each corpus's transition probabilities where it has evidence.
-5. Export plain text, CSV, results JSON, or a workspace JSON with settings and its local corpus. **Share results** copies a link with the exact names in the current batch. **Share configuration** includes the seed, controls, and built-in corpus weights, with an option to include the brief and inspiration. Links keep custom corpora on your device.
-
-A seed reproduces the batch with the same app version, settings, corpora, and compatible Unicode segmentation data. Version 0.2 restored positional generation and updated novelty sampling, which can change batches from version 0.1. Restrictive filters, small corpora, or time limits may yield fewer names. A similarity target sorts eligible candidates by normalized edit distance. The novelty check rejects exact corpus matches above a zero threshold and estimates near matches from a bounded sample spread across the corpus. Latin-script pronounceability and syllable estimates use spelling heuristics. Other scripts receive a neutral pronounceability score and have an unknown syllable count.
-
-## Research and AI
-
-Generating, ranking, mutating, and saving names runs on this device. The workspace is saved in IndexedDB and tied to the site's origin. Optional searches can send a candidate to GitHub or the .com registry. Trademark and additional username links open official or public search pages. Search responses report what the service returned. A missing record does not establish availability or trademark clearance.
-
-AI suggestions are opt-in. The dialog supports OpenAI, Gemini, OpenAI-compatible endpoints, and Ollama when the chosen host allows browser requests. The request sends the brief, inspiration words, mode, tone, and requested count. The custom corpus and collections stay local. The key remains in memory while the dialog is open. Responses go through local constraints and scoring.
-
-## Command line and library
-
-```sh
-npm run cli -- --words "lens, sync, camera" --seed camera-11 --method blend --count 8 --json
-```
-
-Other options include `--brief`, `--mode`, and `--corpus`. The CLI and UI share the same TypeScript engine. Library consumers in this checkout can import `generate`, `trainMarkov`, `sanitizeSettings`, and `variants` from `packages/core/index.ts`.
-
-## Verify and deploy
+Use `npm run build` and `npm run preview` to try the production service worker locally. The header shows **Offline ready** once the service worker has cached the app.
 
 ```sh
 npm test
@@ -46,8 +55,21 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-`dist/` is the deployable static site. The relative asset URLs support a repository subpath. On GitHub, select **Settings → Pages → GitHub Actions**, then manually dispatch the **Deploy Pages** workflow. GitHub's [Pages plan requirements](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) apply to private repositories.
+The **Deploy Pages** workflow publishes `dist/` from `main`. The production build uses relative asset URLs so it can run at a repository subpath.
 
-- [Fork audit](FORK_AUDIT.md) records the upstream snapshots, exact branch differences, and related implementations.
-- [Architecture and verification](docs/architecture.md) explains data flow, boundaries, and tests.
-- [Third-party notices](THIRD_PARTY_NOTICES.md) records the engine and font licenses.
+## Command line
+
+```sh
+npm run cli -- --words "lens, sync, camera" --seed camera-11 --method blend --count 8 --json
+```
+
+Use `--brief`, `--mode`, or `--corpus` for more control. The CLI and browser share the TypeScript engine in `packages/core`.
+
+## Project notes and license
+
+- [Architecture and tests](docs/architecture.md)
+- [Upstream fork and port audit](FORK_AUDIT.md)
+- [Roadmap](ROADMAP.md)
+- [License](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md)
+
+The Markov engine builds on Sam Twidale’s MIT-licensed [markov-namegen-lib](https://github.com/Tw1ddle/markov-namegen-lib). The interface and bundled corpora were created separately. Each corpus has its own provenance and license record.
