@@ -20,8 +20,10 @@ const legacyWorker = `
 `
 
 test('upgrades a cached Studio with tabs open and serves Help offline', async ({ page, context }) => {
-  let version: 'legacy' | 'incomplete' | 'help' | 'next' = 'legacy'
+  let version: 'legacy' | 'incomplete' | 'help' | 'fresh-html' | 'next' = 'legacy'
   const worker = await readFile(new URL('sw.js', dist), 'utf8')
+  const freshShell = (await readFile(new URL('index.html', dist), 'utf8'))
+    .replace('</head>', '<meta name="test-build" content="fresh"></head>')
   const nextWorker = worker.replace(/(const cacheName = prefix \+ ')[\da-f]{12}/, '$1next-build')
   expect(nextWorker).not.toBe(worker)
   const server = createServer(async (request, response) => {
@@ -37,6 +39,7 @@ test('upgrades a cached Studio with tabs open and serves Help offline', async ({
       return
     }
     if (version === 'incomplete' && file === 'index.html') { response.writeHead(503).end(); return }
+    if (version === 'fresh-html' && file === 'index.html') { response.end(freshShell); return }
     if (file === 'sw.js') {
       response.end(version === 'next' ? nextWorker : worker)
       return
@@ -82,6 +85,15 @@ test('upgrades a cached Studio with tabs open and serves Help offline', async ({
     expect(await other.evaluate(async () => (await fetch('./assets/legacy.js')).text())).toBe('legacy asset')
     await page.reload()
     await page.getByRole('banner').getByRole('link', { name: 'Help', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'How to use Nonameclature' })).toBeVisible()
+
+    await context.setOffline(false)
+    version = 'fresh-html'
+    await page.reload()
+    await expect(page.locator('meta[name="test-build"]')).toHaveAttribute('content', 'fresh')
+    await context.setOffline(true)
+    await page.reload()
+    await expect(page.locator('meta[name="test-build"]')).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'How to use Nonameclature' })).toBeVisible()
 
     await context.setOffline(false)

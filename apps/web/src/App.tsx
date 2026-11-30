@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { Bookmark, BookOpen, ChevronDown, Circle, CircleHelp, Command, FlaskConical, Layers3, Sparkles, Square, WandSparkles } from 'lucide-react'
+import { Bookmark, BookOpen, ChevronDown, Circle, CircleHelp, Command, FlaskConical, GitBranch, Layers3, Sparkles, Square, WandSparkles } from 'lucide-react'
 import { familyMembersLimit, familyNamesLimit, methods, type Dataset, type Mode, type Result, type Settings, type WordplayMode } from '../../../packages/core/index.ts'
 import { activeDatasets, datasets, modeWeights } from '../../../packages/datasets/index.ts'
 import { nextSeed, type Batch, type HistoryEntry } from './batches.ts'
@@ -317,9 +317,14 @@ export function App() {
               <fieldset className="mode-picker">
                 <legend>What are you naming?</legend>
                 <div className="mode-buttons">
-                  {modes.map(mode => <button type="button" key={mode} aria-pressed={studio.settings.mode === mode} onClick={() => {
-                    studio.setConfiguration({ ...studio.settings, mode }, { ...modeWeights[mode], ...(studio.custom ? { custom: studio.weights.custom ?? 35 } : {}) })
+                  {modes.map(mode => <button type="button" key={mode} aria-pressed={!familyMethod && studio.settings.mode === mode} onClick={() => {
+                    const method = familyMethod ? 'hybrid' : studio.settings.method
+                    studio.setConfiguration({ ...studio.settings, mode, method }, { ...modeWeights[mode], ...(studio.custom ? { custom: studio.weights.custom ?? 35 } : {}) })
                   }}>{mode}</button>)}
+                  <button type="button" className="family-mode" aria-pressed={familyMethod}
+                    onClick={() => studio.setSettings({ method: 'family' })}>
+                    <GitBranch size={15} aria-hidden="true" /> Family Tree
+                  </button>
                 </div>
               </fieldset>
               {!familyMethod && <><label>Describe it<textarea rows={3} maxLength={1500} value={studio.settings.brief}

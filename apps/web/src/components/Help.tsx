@@ -14,7 +14,7 @@ export function Help() {
     <section aria-labelledby="help-family">
       <h2 id="help-family">Build a name from family names</h2>
       <ol>
-        <li>In <strong>Studio</strong>, open <strong>Method</strong> and choose <strong>Family tree</strong>.</li>
+        <li>In <strong>Studio</strong>, choose <strong>Family Tree</strong> under <strong>What are you naming?</strong>.</li>
         <li>Enter up to 12 family names, one per line or separated by commas. Try <em>Marta, Elena</em> for names such as <em>Marlena</em>.</li>
         <li>Select <strong>Generate names</strong> and open a result to see which relatives’ names contributed. The source list stays in this browser.</li>
       </ol>

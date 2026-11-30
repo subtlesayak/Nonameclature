@@ -37,6 +37,14 @@ self.addEventListener('fetch', event => {
   const versionedAsset = url.pathname.startsWith(assetPath)
   if (!navigation && !precached.has(url.href) && !versionedAsset) return
   event.respondWith((async () => {
+    if (navigation) {
+      try {
+        const online = await fetch(event.request, { cache: 'reload', signal: AbortSignal.timeout(2500) })
+        if (online.ok && online.headers.get('content-type')?.startsWith('text/html')) return online
+      } catch {
+        // An offline or slow connection can use the last complete build.
+      }
+    }
     const key = navigation ? shell.href : url.href
     const current = await caches.match(key, { cacheName, ignoreVary: true })
     if (current) return current

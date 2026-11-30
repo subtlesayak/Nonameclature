@@ -1,9 +1,14 @@
 import { expect, test } from '@playwright/test'
 
 test('generates family names offline and shares results without exporting their sources in the link', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 780 })
   await page.goto('/')
   await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
-  await page.getByLabel('Method', { exact: true }).selectOption('family')
+  const family = page.getByRole('button', { name: 'Family Tree', exact: true })
+  await expect(family).toBeInViewport()
+  await family.click()
+  await expect(family).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByLabel('Method', { exact: true })).toHaveValue('family')
   await page.getByLabel('Family names').fill('Marta\nElena')
   await context.setOffline(true)
   await page.getByRole('button', { name: 'Generate names', exact: true }).click()
@@ -26,6 +31,9 @@ test('generates family names offline and shares results without exporting their 
   await page.reload()
   await expect(page.getByLabel('Family names')).toHaveValue('Marta\nElena')
   await expect(page.getByRole('button', { name: 'View details for Marlena', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Project', exact: true }).click()
+  await expect(family).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByLabel('Method', { exact: true })).toHaveValue('hybrid')
 })
 
 test('searches social accounts only on request and reports platform outcomes independently', async ({ page }) => {

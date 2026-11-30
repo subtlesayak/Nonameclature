@@ -43,7 +43,7 @@ Download Open English WordNet for dictionary senses and the CMU Pronouncing Dict
 
 ### Build a name from family names
 
-Choose **Studio → Method → Family tree** and enter up to 12 given names. Try `Marta, Elena` to get blends such as **Marlena** and **Martena**. Use the details panel to see the source names and fragments. Family tree works offline and uses the Studio’s advanced filters and seed lock.
+Choose **Family Tree** under **What are you naming?** in Studio and enter up to 12 given names. Try `Marta, Elena` to get blends such as **Marlena** and **Martena**. Use the details panel to see the source names and fragments. Family Tree works offline and uses the Studio’s advanced filters and seed lock.
 
 ### Explore another language or a metaphor
 
@@ -102,7 +102,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The **Deploy Pages** workflow publishes `dist/` from `main`. The production build uses relative asset URLs so it can run at a repository subpath.
+The **Deploy Pages** workflow runs the full test suite and publishes `dist/` on pushes to `main`. Refresh the app online to load the latest published build. Offline refreshes use the last fully cached build. The production build uses relative asset URLs so it can run at a repository subpath.
 
 ## Command line
 
