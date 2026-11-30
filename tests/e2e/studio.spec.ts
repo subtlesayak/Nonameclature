@@ -1,6 +1,53 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
+test('opens Help with the keyboard and keeps the current workspace on return', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.name-card')).toHaveCount(12)
+  const names = await page.locator('.name-card h3').allTextContents()
+  const link = page.getByRole('link', { name: 'Help', exact: true })
+  for (let i = 0; i < 6; i++) await page.keyboard.press('Tab')
+  await expect(link).toBeFocused()
+  await expect(link).toHaveAttribute('href', '?view=help')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\?view=help$/)
+  const headline = page.getByRole('heading', { name: 'How to use Nonameclature', level: 1 })
+  await expect(headline).toBeFocused()
+  await expect(link).toHaveAttribute('aria-current', 'page')
+  await expect(page).toHaveTitle('Help | Nonameclature')
+  await expect(page.getByRole('button', { name: 'Generate names', exact: true })).toHaveCount(0)
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'A name worth keeping.' })).toBeFocused()
+  await expect(page.locator('.name-card h3')).toHaveText(names)
+  await page.goForward()
+  await expect(headline).toBeFocused()
+
+  await page.getByRole('button', { name: 'Corpora', exact: true }).click()
+  await page.getByLabel('Training words').fill('Mira_Voss, Noli_Ross')
+  await link.click()
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Corpora' })).toBeFocused()
+  await expect(page.getByLabel('Training words')).toHaveValue('Mira_Voss, Noli_Ross')
+})
+
+test('loads the Help link offline and reflows at 320px', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 780 })
+  await page.goto('/?view=help')
+  await expect(page.getByRole('heading', { name: 'How to use Nonameclature' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Generate from your own corpus' })).toBeVisible()
+  await expect(page.getByRole('banner').getByText('Offline ready', { exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+  expect(violations.map(({ id, nodes }) => [id, nodes.map(node => node.target)])).toEqual([])
+
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Use it offline' })).toBeVisible()
+  await page.getByRole('button', { name: 'Studio', exact: true }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.locator('.name-card')).toHaveCount(12)
+})
+
 test('generate, inspect, save, organize, export, and restore the workspace', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'A name worth keeping.' })).toBeVisible()

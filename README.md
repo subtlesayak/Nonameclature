@@ -22,6 +22,8 @@ The studio runs in the browser. Generation, ranking, and saved collections work 
 
 ## How to use Nonameclature
 
+Choose **Help** in the app to [open the guide in Nonameclature](https://subtlesayak.github.io/Nonameclature/?view=help).
+
 ### First use
 
 1. On **Studio**, choose **Brand**, **Project**, **Username**, or **Fantasy**.

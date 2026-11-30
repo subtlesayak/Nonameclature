@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
-import { Bookmark, BookOpen, ChevronDown, Circle, Command, FlaskConical, Layers3, Sparkles, Square } from 'lucide-react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { Bookmark, BookOpen, ChevronDown, Circle, CircleHelp, Command, FlaskConical, Layers3, Sparkles, Square } from 'lucide-react'
 import { methods, type Mode, type Result, type Settings } from '../../../packages/core/index.ts'
 import { activeDatasets, datasets, modeWeights } from '../../../packages/datasets/index.ts'
 import { Advanced } from './components/Advanced.tsx'
 import { Corpus } from './components/Corpus.tsx'
+import { Help } from './components/Help.tsx'
 import { NameDetails } from './components/NameDetails.tsx'
 import { AIDialog, CollectionDialog, ShareDialog } from './components/OptionsDialogs.tsx'
 import { Results, Saved, SharedNames } from './components/Results.tsx'
@@ -18,13 +19,22 @@ const methodNames = {
 }
 const tones: Settings['tone'][] = ['Clever & playful', 'Clean & direct', 'Elegant & warm', 'Bold & unusual']
 const tabs = [{ key: 'studio', label: 'Studio', icon: FlaskConical }, { key: 'saved', label: 'Saved names', icon: Bookmark }, { key: 'corpora', label: 'Corpora', icon: Layers3 }] as const
+const mastheads = {
+  studio: { title: <>A name worth <em>keeping.</em></>, description: 'Explore names for brands, projects, usernames, and worlds.' },
+  saved: { title: 'Saved names', description: 'Keep your favorites and group them by project.' },
+  corpora: { title: 'Corpora', description: 'Choose the words and languages that shape your names.' },
+  help: { title: 'How to use Nonameclature', description: 'Generate names, train on your own words, and share a shortlist.' },
+}
 type View = typeof tabs[number]['key']
 type Overlay = 'share' | 'shareNames' | 'collection' | 'ai' | null
+const helpHref = '?view=help'
+const isHelpLocation = () => new URLSearchParams(window.location.search).get('view') === 'help'
 
 export function App() {
   const studio = useStudio()
   const generator = useGeneration()
   const [tab, setTab] = useState<View>('studio')
+  const [helpOpen, setHelpOpen] = useState(isHelpLocation)
   const [layout, setLayout] = useState<'grid' | 'list'>('grid')
   const [overlay, setOverlay] = useState<Overlay>(null)
   const [details, setDetails] = useState<Result | null>(null)
@@ -37,43 +47,49 @@ export function App() {
   const [offlineReady, setOfflineReady] = useState(!!navigator.serviceWorker?.controller)
   const title = useRef<HTMLHeadingElement>(null)
   const moved = useRef(false)
+  const initialRun = useRef(false)
   const current = studio.collections.find(collection => collection.id === currentCollection) ?? studio.collections[0]
+  const masthead = mastheads[helpOpen ? 'help' : tab]
 
   useEffect(() => {
     let live = true
     let loaded = false
     function applyLink() {
+      if (isHelpLocation()) return
       const hash = window.location.hash
       const names = readNamesShare(hash)
       if (names) {
+        initialRun.current = true
         generator.cancel()
         setSharedNames(names)
         setTab('studio')
         setStatus('Shared names loaded.')
-        return true
+        return
       }
       const shared = readShare(hash)
       if (shared) {
+        initialRun.current = true
         setSharedNames(undefined)
         setTab('studio')
         useStudio.getState().setConfiguration(shared.settings, shared.weights)
         setStatus('Shared configuration loaded.')
         generator.run({ type: 'generate', settings: shared.settings, datasets: activeDatasets(shared.weights) })
-        return true
+        return
       }
       if (hash.startsWith('#config=') || hash.startsWith('#names=')) setStatus('Could not load this share link.')
-      return false
     }
     const onHashChange = () => { if (loaded) applyLink() }
+    const onPopState = () => {
+      moved.current = true
+      setHelpOpen(isHelpLocation())
+    }
     async function load() {
       try { await useStudio.persist.rehydrate() } catch { setStorageError(true) }
       if (!live) return
       setStorageError(hasStorageFailure())
       loaded = true
+      applyLink()
       setReady(true)
-      if (applyLink()) return
-      const { settings, weights, custom } = useStudio.getState()
-      generator.run({ type: 'generate', settings, datasets: activeDatasets(weights, custom) })
     }
     void load()
     const checkNetwork = () => setOnline(navigator.onLine)
@@ -82,6 +98,7 @@ export function App() {
     window.addEventListener('offline', checkNetwork)
     window.addEventListener('nonameclature:storage', checkStorage)
     window.addEventListener('hashchange', onHashChange)
+    window.addEventListener('popstate', onPopState)
     const checkCache = () => setOfflineReady(!!navigator.serviceWorker?.controller)
     navigator.serviceWorker?.addEventListener('controllerchange', checkCache)
     checkCache()
@@ -91,21 +108,44 @@ export function App() {
       window.removeEventListener('offline', checkNetwork)
       window.removeEventListener('nonameclature:storage', checkStorage)
       window.removeEventListener('hashchange', onHashChange)
+      window.removeEventListener('popstate', onPopState)
       navigator.serviceWorker?.removeEventListener('controllerchange', checkCache)
     }
   }, [])
 
   useEffect(() => {
+    if (!ready || helpOpen || tab !== 'studio' || initialRun.current) return
+    initialRun.current = true
+    const { settings, weights, custom } = useStudio.getState()
+    generator.run({ type: 'generate', settings, datasets: activeDatasets(weights, custom) })
+  }, [ready, helpOpen, tab])
+
+  useEffect(() => {
+    document.title = helpOpen ? 'Help | Nonameclature' : 'Nonameclature | Naming studio'
     if (moved.current) title.current?.focus()
-  }, [tab])
+  }, [helpOpen, tab])
 
   useEffect(() => {
     if (generator.runCount) setStatus(`${generator.results.length} names found.`)
   }, [generator.runCount])
 
   function navigate(next: View) {
+    if (helpOpen) {
+      const url = new URL(window.location.href)
+      url.searchParams.delete('view')
+      window.history.pushState(null, '', url)
+      setHelpOpen(false)
+    }
     moved.current = true
     setTab(next)
+  }
+  function openHelp(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    if (helpOpen) return
+    window.history.pushState(null, '', event.currentTarget.href)
+    moved.current = true
+    setHelpOpen(true)
   }
   function run(settings = studio.settings, weights = studio.weights) {
     setSharedNames(undefined)
@@ -147,10 +187,11 @@ export function App() {
           <span>Nonameclature<span className="wordmark-dot">.</span></span>
         </button>
         <nav aria-label="Workspace">
-          {tabs.map(({ key, label, icon: Icon }) => <button type="button" key={key} aria-current={tab === key ? 'page' : undefined} onClick={() => navigate(key)}>
+          {tabs.map(({ key, label, icon: Icon }) => <button type="button" key={key} aria-current={!helpOpen && tab === key ? 'page' : undefined} onClick={() => navigate(key)}>
             <Icon size={16} aria-hidden="true" /> {label}
             {key === 'saved' && studio.collections[0].items.length > 0 && <span className="nav-count">{studio.collections[0].items.length}</span>}
           </button>)}
+          <a href={helpHref} aria-current={helpOpen ? 'page' : undefined} onClick={openHelp}><CircleHelp size={16} aria-hidden="true" /> Help</a>
         </nav>
         <span className="local-status"><Circle size={8} fill="currentColor" aria-hidden="true" />{!online ? 'Offline' : offlineReady ? 'Offline ready' : 'Local workspace'}</span>
       </div>
@@ -158,63 +199,66 @@ export function App() {
     <main id="main" className="main" tabIndex={-1}>
       <div className="masthead">
         <div className="hero-copy">
-          <h1 ref={title} tabIndex={-1}>{tab === 'studio' ? <>A name worth <em>keeping.</em></> : tab === 'saved' ? 'Saved names' : 'Corpora'}</h1>
-          <p>{tab === 'studio' ? 'Explore names for brands, projects, usernames, and worlds.' : tab === 'saved' ? 'Keep your favorites and group them by project.' : 'Choose the words and languages that shape your names.'}</p>
+          <h1 ref={title} tabIndex={-1}>{masthead.title}</h1>
+          <p>{masthead.description}</p>
         </div>
         <div className="hero-pattern" aria-hidden="true"><span /><span /><span /><span /><span /><span /></div>
       </div>
-      {storageError && <p className="error" role="alert">{storageWarning}</p>}
-      {tab === 'studio' && <div className="studio-layout">
-        <section className="panel brief-panel" aria-labelledby="brief-title">
-          <div className="brief-heading"><span className="section-icon"><FlaskConical size={19} aria-hidden="true" /></span>
-            <div><h2 id="brief-title">Name brief</h2><p>Give your ideas a starting point.</p></div>
-          </div>
-          <form className="brief-form" onSubmit={event => { event.preventDefault(); run() }}>
-            <fieldset className="mode-picker">
-              <legend>What are you naming?</legend>
-              <div className="mode-buttons">
-                {modes.map(mode => <button type="button" key={mode} aria-pressed={studio.settings.mode === mode} onClick={() => {
-                  studio.setConfiguration({ ...studio.settings, mode }, { ...modeWeights[mode], ...(studio.custom ? { custom: studio.weights.custom ?? 35 } : {}) })
-                }}>{mode}</button>)}
+      {helpOpen && <Help />}
+      <div hidden={helpOpen}>
+        {storageError && <p className="error" role="alert">{storageWarning}</p>}
+        {tab === 'studio' && <div className="studio-layout">
+          <section className="panel brief-panel" aria-labelledby="brief-title">
+            <div className="brief-heading"><span className="section-icon"><FlaskConical size={19} aria-hidden="true" /></span>
+              <div><h2 id="brief-title">Name brief</h2><p>Give your ideas a starting point.</p></div>
+            </div>
+            <form className="brief-form" onSubmit={event => { event.preventDefault(); run() }}>
+              <fieldset className="mode-picker">
+                <legend>What are you naming?</legend>
+                <div className="mode-buttons">
+                  {modes.map(mode => <button type="button" key={mode} aria-pressed={studio.settings.mode === mode} onClick={() => {
+                    studio.setConfiguration({ ...studio.settings, mode }, { ...modeWeights[mode], ...(studio.custom ? { custom: studio.weights.custom ?? 35 } : {}) })
+                  }}>{mode}</button>)}
+                </div>
+              </fieldset>
+              <label>Describe it<textarea rows={3} maxLength={1500} value={studio.settings.brief}
+                placeholder="A sentence about what you’re naming" onChange={event => studio.setSettings({ brief: event.target.value })} /></label>
+              <label>Inspiration words<textarea className="inspiration" rows={2} maxLength={600} value={studio.settings.words}
+                placeholder="Words separated by commas" onChange={event => studio.setSettings({ words: event.target.value })} /></label>
+              <div className="field-grid basic-options">
+                <div className="input-group"><label htmlFor="generation-method">Method</label><span className="select-wrap">
+                  <select id="generation-method" value={studio.settings.method} onChange={event => studio.setSettings({ method: event.target.value as Settings['method'] })}>
+                    {methods.map(method => <option key={method} value={method}>{methodNames[method]}</option>)}
+                  </select><ChevronDown size={15} aria-hidden="true" />
+                </span></div>
+                <div className="input-group"><label htmlFor="generation-tone">Tone</label><span className="select-wrap">
+                  <select id="generation-tone" value={studio.settings.tone} onChange={event => studio.setSettings({ tone: event.target.value as Settings['tone'] })}>
+                    {tones.map(tone => <option key={tone}>{tone}</option>)}
+                  </select><ChevronDown size={15} aria-hidden="true" />
+                </span></div>
               </div>
-            </fieldset>
-            <label>Describe it<textarea rows={3} maxLength={1500} value={studio.settings.brief}
-              placeholder="A sentence about what you’re naming" onChange={event => studio.setSettings({ brief: event.target.value })} /></label>
-            <label>Inspiration words<textarea className="inspiration" rows={2} maxLength={600} value={studio.settings.words}
-              placeholder="Words separated by commas" onChange={event => studio.setSettings({ words: event.target.value })} /></label>
-            <div className="field-grid basic-options">
-              <div className="input-group"><label htmlFor="generation-method">Method</label><span className="select-wrap">
-                <select id="generation-method" value={studio.settings.method} onChange={event => studio.setSettings({ method: event.target.value as Settings['method'] })}>
-                  {methods.map(method => <option key={method} value={method}>{methodNames[method]}</option>)}
-                </select><ChevronDown size={15} aria-hidden="true" />
-              </span></div>
-              <div className="input-group"><label htmlFor="generation-tone">Tone</label><span className="select-wrap">
-                <select id="generation-tone" value={studio.settings.tone} onChange={event => studio.setSettings({ tone: event.target.value as Settings['tone'] })}>
-                  {tones.map(tone => <option key={tone}>{tone}</option>)}
-                </select><ChevronDown size={15} aria-hidden="true" />
-              </span></div>
-            </div>
-            {generator.busy ? <button className="button primary generate" type="button" onClick={() => { generator.cancel(); setStatus('Generation canceled.') }}>
-              <Square size={15} aria-hidden="true" /> Stop generation
-            </button> : <button className="button primary generate" type="submit" disabled={!ready}><Sparkles size={18} aria-hidden="true" /> Generate names</button>}
-            <Advanced settings={studio.settings} update={studio.setSettings} randomize={randomize} />
-            <div className="brief-footer">
-              <button type="button" className="button quiet" onClick={() => navigate('corpora')}><BookOpen size={16} aria-hidden="true" /> Manage corpora</button>
-              <button type="button" className="button quiet" onClick={() => setOverlay('ai')}>AI assist</button>
-            </div>
-          </form>
-        </section>
-        {sharedNames ? <SharedNames names={sharedNames} /> : <Results items={generator.results} favorite={studio.collections[0]} onToggle={item => save('favorites', item)} onOpen={setDetails}
-          busy={generator.busy} error={generator.error} runs={generator.runCount} view={layout} setView={setLayout}
-          share={() => setOverlay('share')} shareNames={() => setOverlay('shareNames')}
-          exportWorkspace={() => exportResults('json', generator.results, { settings: studio.settings, weights: studio.weights, custom: studio.custom })} />}
-      </div>}
-      {tab === 'saved' && <Saved collections={studio.collections} current={current} setCurrent={setCurrentCollection}
-        create={() => setOverlay('collection')} open={setDetails} toggleFavorite={item => save('favorites', item)} />}
-      {tab === 'corpora' && ready && <Corpus notify={setStatus} />}
+              {generator.busy ? <button className="button primary generate" type="button" onClick={() => { generator.cancel(); setStatus('Generation canceled.') }}>
+                <Square size={15} aria-hidden="true" /> Stop generation
+              </button> : <button className="button primary generate" type="submit" disabled={!ready}><Sparkles size={18} aria-hidden="true" /> Generate names</button>}
+              <Advanced settings={studio.settings} update={studio.setSettings} randomize={randomize} />
+              <div className="brief-footer">
+                <button type="button" className="button quiet" onClick={() => navigate('corpora')}><BookOpen size={16} aria-hidden="true" /> Manage corpora</button>
+                <button type="button" className="button quiet" onClick={() => setOverlay('ai')}>AI assist</button>
+              </div>
+            </form>
+          </section>
+          {sharedNames ? <SharedNames names={sharedNames} /> : <Results items={generator.results} favorite={studio.collections[0]} onToggle={item => save('favorites', item)} onOpen={setDetails}
+            busy={generator.busy} error={generator.error} runs={generator.runCount} view={layout} setView={setLayout}
+            share={() => setOverlay('share')} shareNames={() => setOverlay('shareNames')}
+            exportWorkspace={() => exportResults('json', generator.results, { settings: studio.settings, weights: studio.weights, custom: studio.custom })} />}
+        </div>}
+        {tab === 'saved' && <Saved collections={studio.collections} current={current} setCurrent={setCurrentCollection}
+          create={() => setOverlay('collection')} open={setDetails} toggleFavorite={item => save('favorites', item)} />}
+        {tab === 'corpora' && ready && <Corpus notify={setStatus} />}
+      </div>
       <footer className="site-footer"><span>Nonameclature</span><span>Generation runs on this device.</span></footer>
     </main>
-    <div className="status-message" role="status" aria-live="polite">{status}</div>
+    <div className="status-message" role="status" aria-live="polite">{helpOpen ? '' : status}</div>
     {details && <NameDetails item={details} close={() => setDetails(null)} mutate={() => mutate(details)} copy={copy} notify={setStatus}
       collections={studio.collections} toggle={id => save(id, details)} />}
     {(overlay === 'share' || overlay === 'shareNames') && <ShareDialog close={() => setOverlay(null)} settings={studio.settings}
