@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "seeds": ["field-notes-01", "copper-fern", "orbit-24"],
+  "cases": [
+    {
+      "id": "markov-joined-inspiration",
+      "mode": "Brand",
+      "brief": "A name built around four invented inspirations.",
+      "words": "dayan, darith, shaeli, davanna",
+      "anchors": ["day", "dari", "shae", "dava"],
+      "filters": { "method": "markov", "mix": "join", "max": 16 }
+    },
+    {
+      "id": "markov-inspiration-only",
+      "mode": "Username",
+      "brief": "A handle drawn from a short list of invented names.",
+      "words": "dayan, darith, shaeli, davanna",
+      "anchors": ["day", "dari", "shae", "davan"],
+      "inspirationOnly": true,
+      "filters": { "method": "markov", "min": 5, "max": 11, "regex": "^[a-z]+$" }
+    },
+    {
+      "id": "family-tree",
+      "mode": "Fantasy",
+      "brief": "",
+      "words": "",
+      "familyNames": "Marta, Elena, Ravi",
+      "anchors": ["mar", "art", "elen", "len", "rav", "avi"],
+      "filters": { "method": "family", "min": 5, "max": 10 }
+    },
+    {
+      "id": "wordplay-near-match",
+      "mode": "Project",
+      "brief": "A camera sync utility for creators working together.",
+      "words": "camera, camaraderie, optic, sync",
+      "anchors": ["cam", "optic", "sync", "rad"],
+      "wordplayMode": "portmanteau",
+      "filters": { "min": 5, "max": 13, "target": "cameraderie", "similarity": 45 }
+    },
+    {
+      "id": "wordplay-sound-alike",
+      "mode": "Project",
+      "brief": "A watch service for overnight shifts.",
+      "words": "night, watch",
+      "anchors": ["night", "knight", "watch"],
+      "wordplayMode": "phonetic",
+      "filters": { "min": 4, "max": 16, "syllables": 2, "novelty": 0 }
+    }
+  ]
+}

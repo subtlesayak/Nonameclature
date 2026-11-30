@@ -1,6 +1,5 @@
 import { create } from 'zustand'
-import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
-import { defaultSettings, familyNamesLimit, sanitizeSettings, type Dataset, type Result, type Settings } from '../../../packages/core/index.ts'
+import { defaultSettings, familyNamesLimit, sanitizeSettings, type Dataset, type Mode, type Result, type Scores, type Settings } from '../../../packages/core/index.ts'
 import { modeWeights } from '../../../packages/datasets/index.ts'
 import type { Batch, HistoryEntry } from './batches.ts'
 
@@ -10,6 +9,41 @@ export const initialSettings = {
   ...defaultSettings,
   brief: 'An open-source app that connects cameras across manufacturers.',
   words: 'Camera, Camaraderie, Optics, Connection, Together',
+}
+
+type Workspace = {
+  settings: Settings; weights: Record<string, number>; weightOverrides: Record<string, number>
+  custom?: Dataset; corpusDraft?: string; collections: Collection[]; previousWeights: Record<string, number>
+  seedLocked: boolean; history: HistoryEntry[]; familyNames: string; semanticRanking: boolean
+}
+
+const initialWorkspace: Workspace = {
+  settings: initialSettings, weights: modeWeights.Project, weightOverrides: {}, previousWeights: {},
+  collections: [favorites], seedLocked: false, semanticRanking: false, history: [], familyNames: '',
+}
+type Edit = (workspace: Workspace) => Workspace
+type Snapshot = { revision: number; state: Workspace }
+const key = 'studio-v2'
+const emptySnapshot: Snapshot = { revision: 0, state: initialWorkspace }
+
+function fromLegacy(value: unknown): Snapshot {
+  if (typeof value !== 'string') return emptySnapshot
+  try {
+    const legacy = JSON.parse(value).state as Partial<Workspace> | undefined
+    if (!legacy) return emptySnapshot
+    const settings = legacy.settings ? sanitizeSettings(legacy.settings) : initialSettings
+    const weights = legacy.weights ?? modeWeights[settings.mode]
+    const defaults = modeWeights[settings.mode]
+    const weightOverrides = Object.fromEntries(Object.keys(defaults)
+      .filter(id => (weights[id] ?? 0) !== defaults[id]).map(id => [id, weights[id] ?? 0]))
+    return { revision: 0, state: {
+      ...initialWorkspace, ...legacy, settings, weights, weightOverrides,
+      collections: legacy.collections?.length ? legacy.collections : [favorites],
+      familyNames: typeof legacy.familyNames === 'string' ? legacy.familyNames.slice(0, familyNamesLimit) : '',
+    } }
+  } catch {
+    return emptySnapshot
+  }
 }
 
 let database: Promise<IDBDatabase> | undefined
@@ -23,17 +57,33 @@ function openDatabase() {
   return database
 }
 
-export const storageWarning = 'Local storage is unavailable. Export your work before closing this tab.'
-async function transaction<T>(kind: IDBTransactionMode, operation: (store: IDBObjectStore) => IDBRequest<T>) {
+async function accessWorkspace(edit?: Edit): Promise<Snapshot> {
   const db = await openDatabase()
-  return new Promise<T>((resolve, reject) => {
-    const tx = db.transaction('workspace', kind)
-    const request = operation(tx.objectStore('workspace'))
-    tx.oncomplete = () => resolve(request.result)
-    tx.onabort = tx.onerror = () => reject(tx.error ?? request.error)
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('workspace', edit ? 'readwrite' : 'readonly')
+    const store = tx.objectStore('workspace')
+    let snapshot = emptySnapshot
+    function useSnapshot(previous: Snapshot, migrating = false) {
+      snapshot = edit ? { revision: previous.revision + 1, state: edit(previous.state) } : previous
+      if (edit) {
+        store.put(snapshot, key)
+        if (migrating) store.delete('studio-v1')
+      }
+    }
+    const request = store.get(key)
+    request.onsuccess = () => {
+      if (request.result) useSnapshot(request.result as Snapshot)
+      else {
+        const legacy = store.get('studio-v1')
+        legacy.onsuccess = () => useSnapshot(fromLegacy(legacy.result), true)
+      }
+    }
+    tx.oncomplete = () => resolve(snapshot)
+    tx.onabort = tx.onerror = () => reject(tx.error)
   })
 }
-const memory = new Map<string, string>()
+
+export const storageWarning = 'Local storage is unavailable. Export your work before closing this tab.'
 let storageFailed = false
 function reportStorageFailure() {
   storageFailed = true
@@ -41,103 +91,167 @@ function reportStorageFailure() {
 }
 export function hasStorageFailure() { return storageFailed }
 
-const storage: StateStorage = {
-  async getItem(key) {
-    try { return (await transaction('readonly', store => store.get(key))) ?? null }
-    catch { reportStorageFailure(); return memory.get(key) ?? null }
-  },
-  async setItem(key, value) {
-    memory.set(key, value)
-    try { await transaction('readwrite', store => store.put(value, key)) }
-    catch { reportStorageFailure() }
-  },
-  async removeItem(key) {
-    memory.delete(key)
-    try { await transaction('readwrite', store => store.delete(key)) }
-    catch { reportStorageFailure() }
-  },
+let committed = emptySnapshot
+let channel: BroadcastChannel | undefined
+let initialized: Promise<void> | undefined
+let writing = false
+let refreshPending = false
+const pending: Edit[] = []
+
+function publish() {
+  useStudio.setState(pending.reduce((state, edit) => edit(state), committed.state))
 }
 
-type Studio = {
-  settings: Settings; weights: Record<string, number>; custom?: Dataset; collections: Collection[]
-  previousWeights: Record<string, number>
-  seedLocked: boolean; history: HistoryEntry[]; familyNames: string; semanticRanking: boolean
+async function refresh() {
+  if (writing || storageFailed) return
+  refreshPending = false
+  try {
+    const latest = await accessWorkspace()
+    if (!writing && latest.revision > committed.revision) {
+      committed = latest
+      publish()
+    }
+  } catch { reportStorageFailure() }
+}
+
+export function initializeWorkspace() {
+  initialized ??= (async () => {
+    try {
+      if (typeof BroadcastChannel === 'function') {
+        channel = new BroadcastChannel('nonameclature-workspace')
+        channel.onmessage = () => {
+          refreshPending = true
+          void refresh()
+        }
+      }
+    } catch { /* Transactions still merge writes when inter-tab notifications are unavailable. */ }
+    try {
+      const latest = await accessWorkspace()
+      if (latest.revision >= committed.revision) committed = latest
+      publish()
+    } catch { reportStorageFailure() }
+  })()
+  return initialized
+}
+
+async function flush() {
+  if (writing) return
+  writing = true
+  await initializeWorkspace()
+  while (pending.length) {
+    const edit = pending[0]
+    try {
+      if (storageFailed) committed = { revision: committed.revision + 1, state: edit(committed.state) }
+      // Apply the action to the latest durable state inside one read/write transaction.
+      else committed = await accessWorkspace(edit)
+    } catch {
+      committed = { revision: committed.revision + 1, state: edit(committed.state) }
+      reportStorageFailure()
+    }
+    pending.shift()
+    publish()
+    if (!storageFailed) channel?.postMessage('changed')
+  }
+  writing = false
+  if (refreshPending) void refresh()
+}
+
+function change(edit: Edit) {
+  pending.push(edit)
+  publish()
+  void flush()
+}
+
+type Studio = Workspace & {
   setSettings: (settings: Partial<Settings>) => void
+  setRankingWeight: (key: keyof Scores, value: number) => void
+  setMode: (mode: Mode) => void
   setSeedLocked: (seedLocked: boolean) => void
   setSemanticRanking: (semanticRanking: boolean) => void
   setFamilyNames: (familyNames: string) => void
   recordBatch: (batch: Batch) => void
   clearHistory: () => void
-  setWeights: (weights: Record<string, number>) => void
+  setCorpusWeight: (id: string, weight: number) => void
   setCorpusEnabled: (id: string, enabled: boolean) => void
+  disableCorpora: () => void
+  resetWeights: () => void
   setConfiguration: (settings: Settings, weights: Record<string, number>) => void
   setCustom: (custom?: Dataset) => void
+  setCorpusDraft: (value: string) => void
   addCollection: (name: string) => string
   toggleSaved: (id: string, result: Result) => void
 }
 
-export const useStudio = create<Studio>()(persist((set, get) => ({
-  settings: initialSettings,
-  weights: modeWeights.Project,
-  previousWeights: {},
-  collections: [favorites],
-  seedLocked: false,
-  semanticRanking: false,
-  history: [],
-  familyNames: '',
-  setSettings: update => set(state => ({ settings: { ...state.settings, ...update } })),
-  setSeedLocked: seedLocked => set({ seedLocked }),
-  setSemanticRanking: semanticRanking => set({ semanticRanking }),
-  setFamilyNames: familyNames => set({ familyNames: familyNames.slice(0, familyNamesLimit) }),
-  recordBatch: ({ settings, weights, results, lexicalPacks, semanticModel, wordplayMode }) => set(state => ({
-    history: [{
-      id: crypto.randomUUID(), createdAt: Date.now(), usedCustom: (weights.custom ?? 0) > 0,
-      settings, weights, results, lexicalPacks, semanticModel, wordplayMode,
-    }, ...state.history].slice(0, 20),
+function updateWeights(state: Workspace, updates: Record<string, number>) {
+  const previousWeights = { ...state.previousWeights }
+  for (const id of Object.keys(updates)) {
+    if (state.weights[id] > 0) previousWeights[id] = state.weights[id]
+  }
+  return {
+    ...state, previousWeights, weights: { ...state.weights, ...updates },
+    weightOverrides: { ...state.weightOverrides, ...updates },
+  }
+}
+
+export const useStudio = create<Studio>()((_set, get) => ({
+  ...initialWorkspace,
+  setSettings: update => change(state => ({ ...state, settings: { ...state.settings, ...update } })),
+  setRankingWeight: (key, value) => change(state => ({
+    ...state, settings: { ...state.settings, ranking: { ...state.settings.ranking, [key]: value } },
   })),
-  clearHistory: () => set({ history: [] }),
-  setWeights: weights => set(state => ({
-    weights,
-    previousWeights: {
-      ...state.previousWeights,
-      ...Object.fromEntries(Object.entries(state.weights).filter(([, weight]) => weight > 0)),
-    },
-  })),
-  setCorpusEnabled: (id, enabled) => {
-    const { weights, previousWeights, settings, setWeights } = get()
-    const weight = enabled ? (weights[id] || previousWeights[id] || modeWeights[settings.mode][id] || 35) : 0
-    setWeights({ ...weights, [id]: weight })
+  setMode: mode => change(state => {
+    const method = state.settings.method === 'family' ? 'hybrid' : state.settings.method
+    if (state.settings.mode === mode && state.settings.method === method) return state
+    return { ...state, settings: { ...state.settings, mode, method },
+      weights: { ...modeWeights[mode], ...(state.custom ? { custom: state.weights.custom ?? 35 } : {}), ...state.weightOverrides } }
+  }),
+  setSeedLocked: seedLocked => change(state => ({ ...state, seedLocked })),
+  setSemanticRanking: semanticRanking => change(state => ({ ...state, semanticRanking })),
+  setFamilyNames: familyNames => change(state => ({ ...state, familyNames: familyNames.slice(0, familyNamesLimit) })),
+  recordBatch: ({ settings, weights, results, lexicalPacks, semanticModel, wordplayMode }) => {
+    const entry: HistoryEntry = { id: crypto.randomUUID(), createdAt: Date.now(), usedCustom: (weights.custom ?? 0) > 0,
+      settings, weights, results, lexicalPacks, semanticModel, wordplayMode }
+    change(state => ({ ...state, history: [entry, ...state.history].slice(0, 20) }))
   },
-  setConfiguration: (settings, weights) => set({ settings, weights }),
-  setCustom: custom => set(state => ({ custom, weights: { ...state.weights, custom: custom ? 35 : 0 } })),
+  clearHistory: () => change(state => ({ ...state, history: [] })),
+  setCorpusWeight: (id, weight) => change(state => updateWeights(state, { [id]: weight })),
+  setCorpusEnabled: (id, enabled) => change(state => {
+    const weight = enabled ? (state.weights[id] || state.previousWeights[id] || modeWeights[state.settings.mode][id] || 35) : 0
+    return updateWeights(state, { [id]: weight })
+  }),
+  disableCorpora: () => change(state => updateWeights(state, Object.fromEntries(
+    [...Object.keys(modeWeights[state.settings.mode]), 'custom'].map(id => [id, 0]),
+  ))),
+  resetWeights: () => change(state => ({ ...state, weights: { ...modeWeights[state.settings.mode], ...(state.custom ? { custom: 35 } : {}) },
+    weightOverrides: {}, previousWeights: {} })),
+  setConfiguration: (settings, weights) => change(state => {
+    const selected = Object.fromEntries(Object.keys(modeWeights[settings.mode]).map(id => [id, weights[id] ?? 0]))
+    if (state.custom) selected.custom = weights.custom ?? 0
+    return { ...state, settings, weights: selected, weightOverrides: selected }
+  }),
+  setCustom: custom => change(state => ({
+    ...updateWeights(state, { custom: custom ? 35 : 0 }), custom,
+    corpusDraft: custom?.words.join('\n') ?? state.corpusDraft ?? state.custom?.words.join('\n'),
+  })),
+  setCorpusDraft: corpusDraft => change(state => ({ ...state, corpusDraft })),
   addCollection: name => {
     const match = get().collections.find(collection => collection.name.toLowerCase() === name.toLowerCase())
     if (match) return match.id
-    const id = crypto.randomUUID()
-    set(state => ({ collections: [...state.collections, { id, name, items: [] }] }))
+    const id = 'collection:' + name.toLowerCase()
+    change(state => state.collections.some(collection => collection.name.toLowerCase() === name.toLowerCase()) ? state
+      : { ...state, collections: [...state.collections, { id, name, items: [] }] })
     return id
   },
-  toggleSaved: (id, result) => set(state => ({
-    collections: state.collections.map(collection => {
-      if (collection.id !== id) return collection
-      const saved = collection.items.some(item => item.name.toLowerCase() === result.name.toLowerCase())
-      return { ...collection, items: saved
-        ? collection.items.filter(item => item.name.toLowerCase() !== result.name.toLowerCase())
-        : [...collection.items, result] }
-    }),
-  })),
-}), {
-  name: 'studio-v1',
-  storage: createJSONStorage(() => storage),
-  skipHydration: true,
-  merge: (persisted, current) => {
-    const stored = persisted as Partial<Studio> | undefined
-    return {
-      ...current, ...stored,
-      settings: stored?.settings ? sanitizeSettings(stored.settings) : current.settings,
-      collections: stored?.collections?.length ? stored.collections : current.collections,
-      familyNames: typeof stored?.familyNames === 'string' ? stored.familyNames.slice(0, familyNamesLimit) : current.familyNames,
-    }
+  toggleSaved: (id, result) => {
+    const name = result.name.toLowerCase()
+    const remove = get().collections.find(collection => collection.id === id)?.items.some(item => item.name.toLowerCase() === name)
+    change(state => ({
+      ...state, collections: state.collections.map(collection => {
+        if (collection.id !== id) return collection
+        const items = collection.items.filter(item => item.name.toLowerCase() !== name)
+        return { ...collection, items: remove ? items : [...items, result] }
+      }),
+    }))
   },
 }))
 

@@ -1,6 +1,6 @@
 import type { Dataset, Result, Settings, WordplayMode } from '../../../packages/core/index.ts'
 
-export type ResultView = 'studio' | 'wordplay'
+export type ResultView = 'studio' | 'wordplay' | 'shared'
 export type PackVersion = { id: string; version: string }
 
 export type Batch = {

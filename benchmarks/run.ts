@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { gunzipSync } from 'node:zlib'
-import { generate, sanitizeSettings, type Mode, type Result, type Settings } from '../packages/core/index.ts'
+import { generate, generateWordplay, nameConstraints, sanitizeSettings, type Mode, type Result, type Settings, type WordplayMode } from '../packages/core/index.ts'
 import { createSemanticScorer } from '../packages/core/semantic.ts'
-import { estimateSyllables, graphemes, normalize, similarity } from '../packages/core/text.ts'
+import { graphemes, normalize, similarity } from '../packages/core/text.ts'
 import { activeDatasets, modeWeights } from '../packages/datasets/index.ts'
 import { packCatalog } from '../packages/lexical/catalog.ts'
 import { readEmbeddings } from '../packages/lexical/embeddings.ts'
@@ -12,7 +12,8 @@ import { LexicalIndex } from '../packages/lexical/index.ts'
 import { semanticPack } from '../packages/lexical/semantic-catalog.ts'
 import { readPack, type PackManifest } from '../packages/lexical/types.ts'
 
-type Brief = { id: string; mode: Mode; brief: string; words: string; anchors: string[]; filters: Partial<Settings> }
+type Brief = { id: string; mode: Mode; brief: string; words: string; anchors: string[]; filters: Partial<Settings>;
+  familyNames?: string; wordplayMode?: WordplayMode; inspirationOnly?: boolean }
 const { values } = parseArgs({ options: {
   runs: { type: 'string', default: '3' }, label: { type: 'string', default: 'current' }, 'without-timing': { type: 'boolean' },
   'lexical-packs': { type: 'boolean' },
@@ -20,8 +21,11 @@ const { values } = parseArgs({ options: {
   packs: { type: 'string' },
   suite: { type: 'string', default: 'core' },
 } })
-if (values.suite !== 'core' && values.suite !== 'vocabulary') throw Error('Choose core or vocabulary for --suite.')
-const fixture = values.suite === 'vocabulary' ? './vocabulary-briefs.json' : './briefs.json'
+const fixtures = { core: './briefs.json', vocabulary: './vocabulary-briefs.json', workflows: './workflow-briefs.json' }
+if (values.suite !== 'core' && values.suite !== 'vocabulary' && values.suite !== 'workflows') {
+  throw Error('Choose core, vocabulary, or workflows for --suite.')
+}
+const fixture = fixtures[values.suite]
 const suite = JSON.parse(readFileSync(new URL(fixture, import.meta.url), 'utf8')) as {
   format: number; seeds: string[]; cases: Brief[]
 }
@@ -50,13 +54,8 @@ function evaluate(results: Result[], settings: Settings, anchors: string[]) {
     for (let left = 0; left < right; left++) distances.push(1 - similarity(tokens[left], tokens[right]))
   }
   const english = names.map(name => name.normalize('NFD').replace(/\p{M}/gu, '')).filter(name => /^[a-z '_’-]+$/.test(name))
-  const regex = settings.regex ? new RegExp(settings.regex, 'iu') : undefined
-  const complies = names.map((name, i) => Number(
-    tokens[i].length >= settings.min && tokens[i].length <= settings.max
-    && name.startsWith(settings.starts) && name.endsWith(settings.ends) && name.includes(settings.includes)
-    && (!settings.excludes || !name.includes(settings.excludes)) && (!regex || regex.test(name))
-    && (!settings.syllables || estimateSyllables(name) === settings.syllables),
-  ))
+  const conforms = nameConstraints(settings, lexical)
+  const complies = results.map(result => Number(conforms(result.name) && result.scores.novelty >= settings.novelty))
   return {
     returned: results.length,
     fillRate: results.length / settings.count,
@@ -70,16 +69,18 @@ function evaluate(results: Result[], settings: Settings, anchors: string[]) {
 }
 
 const cases = suite.cases.map(item => {
-  const corpora = activeDatasets(modeWeights[item.mode])
+  const corpora = item.inspirationOnly ? [] : activeDatasets(modeWeights[item.mode])
   const batches = suite.seeds.map(seed => {
     const settings = sanitizeSettings({ ...item.filters, brief: item.brief, words: item.words, mode: item.mode, count: 10, seed })
     const semantic = model && createSemanticScorer(model, settings)
-    const results = generate(settings, corpora, undefined, { lexical, semantic })
+    const run = () => item.wordplayMode ? generateWordplay(settings, corpora, item.wordplayMode, { lexical, semantic })
+      : generate(settings, corpora, undefined, { lexical, semantic, familyNames: item.familyNames })
+    const results = run()
     const elapsed: number[] = []
     if (!values['without-timing']) {
       for (let i = 0; i < runs; i++) {
         const start = performance.now()
-        generate(settings, corpora, undefined, { lexical, semantic })
+        run()
         elapsed.push(performance.now() - start)
       }
     }
@@ -101,7 +102,7 @@ const aggregate = Object.fromEntries(measures.map(measure => [
 ]))
 console.log(JSON.stringify({
   format: suite.format, label: values.label, seeds: suite.seeds, cases, aggregate,
-  ...(values.suite === 'vocabulary' ? { suite: 'vocabulary' } : {}),
+  ...(values.suite !== 'core' ? { suite: values.suite } : {}),
   ...(packs.length ? { packs: packs.map(({ id, version }) => ({ id, version })) } : {}),
   ...(model ? {
     semanticModel: { id: semanticPack.id, version: semanticPack.version },

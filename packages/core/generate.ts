@@ -44,7 +44,7 @@ export function sanitizeSettings(value: unknown): Settings {
   }
 }
 
-function constraints(settings: Settings, lexical?: LexicalIndex) {
+export function nameConstraints(settings: Settings, lexical?: LexicalIndex) {
   let regex: RegExp | undefined
   try {
     if (settings.regex) regex = new RegExp(settings.regex, 'iu')
@@ -56,7 +56,8 @@ function constraints(settings: Settings, lexical?: LexicalIndex) {
   const include = canonicalName(settings.includes, settings.mode)
   const exclude = canonicalName(settings.excludes, settings.mode)
   const target = graphemes(canonicalName(settings.target, settings.mode))
-  return (name: string) => {
+  return (candidate: string) => {
+    const name = canonicalName(candidate, settings.mode)
     const tokens = graphemes(name)
     const matches = tokens.length >= settings.min && tokens.length <= settings.max
       && name.startsWith(prefix) && name.endsWith(suffix) && name.includes(include)
@@ -95,21 +96,22 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
   const engine = createEngines(vocabulary, training, settings.tone, settings.syllables)
   const useMarkov = settings.method === 'markov' || settings.method === 'hybrid'
   const guidance = settings.method === 'markov' ? vocabulary.explicit : []
+  const prompts: Dataset = { id: 'prompt', name: 'Inspiration words', language: 'und', source: 'Current brief', license: 'User-provided', words: topics }
+  const markovInputs = !guidance.length && topics.length && (!active.length || (settings.method === 'hybrid' && settings.mix === 'weighted'))
+    ? [...active, { dataset: prompts, weight: active.length ? 12 : 100 }] : active
+  const markov = useMarkov ? modelCache?.get(markovInputs, settings, guidance) ?? trainMarkov(markovInputs, settings, guidance) : undefined
+  const prefixBudget = markov?.prefixBudget(settings.max) ?? 0
   const anchors = guidance.map(word => {
     const letters = graphemes(word)
-    const length = Math.min(Math.max(2, letters.length - 1), settings.max - 1, Math.max(3, Math.ceil(letters.length * .6)))
-    return { word, prefix: letters.slice(0, length) }
+    const length = Math.min(Math.max(2, letters.length - 1), prefixBudget, Math.max(3, Math.ceil(letters.length * .6)))
+    return { word, prefix: length >= 2 ? letters.slice(0, length) : [] }
   }).filter(item => item.prefix.length >= 2)
   const requiredPrefix = canonicalName(settings.starts, settings.mode)
   const preferred = anchors.filter(({ prefix }) => {
     const fragment = prefix.join('')
     return fragment.startsWith(requiredPrefix) || requiredPrefix.startsWith(fragment)
   })
-  const prompts: Dataset = { id: 'prompt', name: 'Inspiration words', language: 'und', source: 'Current brief', license: 'User-provided', words: topics }
-  const markovInputs = !guidance.length && topics.length && (!active.length || (settings.method === 'hybrid' && settings.mix === 'weighted'))
-    ? [...active, { dataset: prompts, weight: active.length ? 12 : 100 }] : active
-  const markov = useMarkov ? modelCache?.get(markovInputs, settings, guidance) ?? trainMarkov(markovInputs, settings, guidance) : undefined
-  const valid = constraints(settings, lexical)
+  const valid = nameConstraints(settings, lexical)
   const scoreContext = { lexical, matches: vocabulary.matches, semantic }
   const score = makeScorer(topics, training.map(name => canonicalName(name, settings.mode)), settings, scoreContext)
   const markovScore = useMarkov ? makeScorer(topics, unique([...markovTrainingRows(markovInputs, settings.mix), ...training, ...guidance])
@@ -190,7 +192,7 @@ function rankFamily(source: string, settings: Settings, corpus: readonly string[
   shouldCancel: () => boolean): Result[] {
   if (!source.trim() || shouldCancel()) return []
   const { proposals, topics } = familyProposals(source, settings)
-  const valid = constraints(settings, lexical)
+  const valid = nameConstraints(settings, lexical)
   const score = makeScorer(topics, corpus.map(name => canonicalName(name, settings.mode)), settings, { lexical })
   const target = graphemes(canonicalName(settings.target, settings.mode))
   const pool: { result: Result; tokens: string[]; merit: number; closeness: number; nearest: number }[] = []
@@ -223,7 +225,7 @@ export function generateWordplay(input: Settings, corpora: readonly WeightedData
   const training = unique(corpora.filter(item => item.weight > 0 && Number.isFinite(item.weight))
     .flatMap(({ dataset }) => dataset.words.map(word => canonicalName(word, settings.mode))))
   const score = makeScorer(topics, training, settings, { lexical, matches, semantic })
-  const valid = constraints(settings, lexical)
+  const valid = nameConstraints(settings, lexical)
   const random = seededRandom(settings.seed + '|wordplay')
   const target = graphemes(canonicalName(settings.target, settings.mode))
   const groups = new Map<WordplayTechnique, {
@@ -266,7 +268,7 @@ export function variants(name: string, input: Settings, corpora: readonly Weight
   const settings = sanitizeSettings(input)
   const baseName = canonicalName(name, settings.mode)
   const score = makeScorer([baseName], corpora.flatMap(({ dataset }) => dataset.words.map(word => canonicalName(word, settings.mode))), settings, { lexical })
-  const valid = constraints(settings, lexical)
+  const valid = nameConstraints(settings, lexical)
   return mutateName(baseName, seededRandom(settings.seed + '|' + baseName), settings.tone)
     .filter(candidate => valid(candidate.name))
     .map(candidate => score({ ...candidate, name: displayName(candidate.name, settings.mode) }))
@@ -277,7 +279,7 @@ export function variants(name: string, input: Settings, corpora: readonly Weight
 export function scoreExternal(names: readonly string[], input: Settings, corpora: readonly WeightedDataset[], lexical?: LexicalIndex,
   semantic?: SemanticScorer) {
   const settings = sanitizeSettings(input)
-  const valid = constraints(settings, lexical)
+  const valid = nameConstraints(settings, lexical)
   const source = inspiration(settings.brief, settings.words, lexical, settings)
   const score = makeScorer([...source.explicit, ...source.topical], corpora.flatMap(({ dataset }) => dataset.words.map(word => canonicalName(word, settings.mode))), settings,
     { lexical, matches: source.matches, semantic })

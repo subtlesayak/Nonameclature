@@ -33,7 +33,7 @@ Choose **Help** in the app to [open the guide in Nonameclature](https://subtlesa
 
 The studio advances an unchanged seed after a completed run, using suffixes such as `~1` and `~2`. A manually entered seed is used for the next run. The seed lock and the CLI use the supplied seed on each run. Reproducing a batch also requires the same app version, settings, corpora, lexical pack versions, and compatible Unicode segmentation. The v0.2 changes to multipart generation and novelty sampling can change batches made with older builds.
 
-If you select **Markov**, the engine uses recognizable fragments from **Inspiration words**. Clear that field to train from the selected corpora alone. Use **Corpora → Disable all** to generate from the supplied inspiration alone. Markov batches with explicit inspiration can differ from earlier builds even with the same seed.
+If you select **Markov**, the engine uses recognizable fragments from **Inspiration words**. Clear that field to train from the selected corpora alone. Use **Corpora → Disable all** to generate from the supplied inspiration alone. **Join by position** reserves room for the inspiration and each corpus part, shortening source material when the length limit is tight. This changes seeded joined Markov batches that use inspiration. For more room, raise **Maximum length** or include fewer corpora.
 
 Open **History** above the results to review up to 20 completed batches in the same browser. Reopening a batch keeps your current brief and controls in place.
 
@@ -64,12 +64,15 @@ For optional meaning-based ranking, download **English Semantic Model** in **Cor
 3. In **Studio → Advanced controls → Corpus combination**, choose **Weighted** to set each corpus’s influence, **Append words** to pool entries, or **Join by position** to pair rows from the selected corpora.
 4. In **Corpora**, select **Disable all** and turn on **Include** for your custom corpus. Return to **Studio**, select **Markov**, clear **Inspiration words**, and generate. Re-enabling a corpus restores its previous weight.
 
+Training words stay in the editor when you switch views or refresh. **Use these words** applies the draft to generation. Explicit include and weight choices carry across naming modes. **Reset weights** restores the selected mode’s presets.
+
 ### Save and share a shortlist
 
 - Bookmark a result to save it to **Favorites**. Create a project collection from **Saved names → New collection**, then open a result’s details to add it to that collection.
 - Use the arrow on a result card to see its scores, preview its typography, or select **Generate variations**. Select **Back to results** to return to the original batch.
 - In **Saved names**, select two to four names in a collection and choose **Compare names** to see their methods and scores side by side.
 - Open **Export → Share results** for a link to the exact batch. Choose **Share configuration** to send the seed and settings. The brief and inspiration words are optional.
+- A configuration link opens a preview. Choose **Apply configuration** to replace the local generation settings, or **Keep my workspace** to return to your draft. Applying a configuration leaves imported corpora on this device and excludes them from the shared mix.
 - Choose **Download TXT**, **Download CSV**, or **Download JSON** to save the results. **Export results and settings** includes the settings and any lexical pack versions used for that batch. Current batches can also include their custom corpus in the file.
 
 ### Use it offline

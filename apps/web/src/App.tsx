@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Bookmark, BookOpen, ChevronDown, Circle, CircleHelp, Command, FlaskConical, GitBranch, Layers3, Sparkles, Square, WandSparkles } from 'lucide-react'
 import { familyMembersLimit, familyNamesLimit, methods, type Dataset, type Mode, type Result, type Settings, type WordplayMode } from '../../../packages/core/index.ts'
-import { activeDatasets, datasets, modeWeights } from '../../../packages/datasets/index.ts'
-import { nextSeed, type Batch, type HistoryEntry } from './batches.ts'
+import { activeDatasets, datasets } from '../../../packages/datasets/index.ts'
+import { nextSeed, type Batch, type HistoryEntry, type ResultView } from './batches.ts'
 import { Advanced } from './components/Advanced.tsx'
 import { Corpus } from './components/Corpus.tsx'
 import { Help } from './components/Help.tsx'
@@ -12,7 +12,7 @@ import { AIDialog, CollectionDialog, ShareDialog } from './components/OptionsDia
 import { Results, Saved, SharedNames } from './components/Results.tsx'
 import { WordplayLab } from './components/WordplayLab.tsx'
 import { exportResults, readNamesShare, readShare } from './sharing.ts'
-import { hasStorageFailure, inCollection, storageWarning, useStudio } from './store.ts'
+import { hasStorageFailure, inCollection, initializeWorkspace, storageWarning, useStudio } from './store.ts'
 import { useGeneration } from './useGeneration.ts'
 
 const modes: Mode[] = ['Brand', 'Project', 'Username', 'Fantasy']
@@ -36,6 +36,15 @@ type View = typeof tabs[number]['key']
 type Overlay = 'share' | 'shareNames' | 'collection' | 'ai' | 'history' | null
 const helpHref = '?view=help'
 const isHelpLocation = () => new URLSearchParams(window.location.search).get('view') === 'help'
+const isShareHash = (hash: string) => hash.startsWith('#config=') || hash.startsWith('#names=')
+
+function clearShareHash() {
+  const url = new URL(window.location.href)
+  if (isShareHash(url.hash)) {
+    url.hash = ''
+    window.history.replaceState(null, '', url)
+  }
+}
 
 export function App() {
   const studio = useStudio()
@@ -46,11 +55,12 @@ export function App() {
   const [overlay, setOverlay] = useState<Overlay>(null)
   const [details, setDetails] = useState<Result | null>(null)
   const [sharedNames, setSharedNames] = useState<string[]>()
+  const [sharedConfiguration, setSharedConfiguration] = useState<ReturnType<typeof readShare>>()
   const [historical, setHistorical] = useState<HistoryEntry>()
   const [wordplayMode, setWordplayMode] = useState<WordplayMode>('all')
   const [currentCollection, setCurrentCollection] = useState('favorites')
   const [online, setOnline] = useState(navigator.onLine)
-  const [status, setStatus] = useState('')
+  const [status, setStatusEvent] = useState({ text: '', count: 0 })
   const [storageError, setStorageError] = useState(false)
   const [ready, setReady] = useState(false)
   const [offlineReady, setOfflineReady] = useState(!!navigator.serviceWorker?.controller)
@@ -62,14 +72,21 @@ export function App() {
   const activeController = useRef(navigator.serviceWorker?.controller)
   const current = studio.collections.find(collection => collection.id === currentCollection) ?? studio.collections[0]
   const masthead = mastheads[helpOpen ? 'help' : tab]
-  const resultView = tab === 'wordplay' ? 'wordplay' : 'studio'
+  const resultView: ResultView = tab === 'wordplay' ? 'wordplay' : sharedConfiguration ? 'shared' : 'studio'
   const variation = generator.variation?.view === resultView ? generator.variation.batch : undefined
-  const pastBatch = historical && !!historical.wordplayMode === (resultView === 'wordplay') ? historical : undefined
-  const shown = variation ?? pastBatch ?? (resultView === 'wordplay' ? generator.labBatch : generator.batch)
+  const pastBatch = resultView !== 'shared' && historical && !!historical.wordplayMode === (resultView === 'wordplay') ? historical : undefined
+  const shown = variation ?? pastBatch ?? generator.batches[resultView]
   const busyHere = generator.runningView === resultView
   const generationDisabled = !ready || generator.busy
   const familyMethod = studio.settings.method === 'family'
+  const statusText = helpOpen ? '' : status.text
+  const joinSuggestion = shown?.settings.method === 'markov' && shown.settings.mix === 'join' && shown.settings.words.trim()
+    && (shown.results.length < shown.settings.count || shown.results.some(item => !item.sources.length))
+    ? 'For more joined names that use your inspiration, increase Maximum length, include fewer corpora, or try Weighted.' : undefined
 
+  function setStatus(text: string) {
+    setStatusEvent(previous => ({ text, count: previous.count + 1 }))
+  }
   function announceBatch(batch: Batch) {
     setStatus(`${batch.results.length} names found.`)
   }
@@ -77,14 +94,16 @@ export function App() {
     requestAnimationFrame(() => document.getElementById('results-title')?.focus())
   }
   function generate(settings: Settings, weights: Record<string, number>, custom?: Dataset,
-    { record = false, familyNames }: { record?: boolean; familyNames?: string } = {}) {
+    { record = false, familyNames, view = 'studio' }: { record?: boolean; familyNames?: string; view?: 'studio' | 'shared' } = {}) {
+    if (view === 'studio') initialRun.current = true
     setHistorical(undefined)
     generator.run({ type: 'generate', settings, datasets: activeDatasets(weights, custom),
       semanticRanking: useStudio.getState().semanticRanking,
       familyNames: settings.method === 'family' ? familyNames : undefined }, {
       custom,
+      view,
       onComplete: batch => {
-        lastCompletedSeed.current = batch.settings.seed
+        if (view === 'studio') lastCompletedSeed.current = batch.settings.seed
         if (record) useStudio.getState().recordBatch(batch)
         announceBatch(batch)
       },
@@ -99,8 +118,8 @@ export function App() {
       const hash = window.location.hash
       const names = readNamesShare(hash)
       if (names) {
-        initialRun.current = true
         generator.cancel()
+        setSharedConfiguration(undefined)
         setSharedNames(names)
         setTab('studio')
         setStatus('Shared names loaded.')
@@ -108,15 +127,15 @@ export function App() {
       }
       const shared = readShare(hash)
       if (shared) {
-        initialRun.current = true
         setSharedNames(undefined)
+        setSharedConfiguration(shared)
         setTab('studio')
-        useStudio.getState().setConfiguration(shared.settings, shared.weights)
-        setStatus('Shared configuration loaded.')
-        generate(shared.settings, shared.weights)
+        generate(shared.settings, shared.weights, undefined, { view: 'shared' })
         return
       }
-      if (hash.startsWith('#config=') || hash.startsWith('#names=')) setStatus('Could not load this share link.')
+      setSharedNames(undefined)
+      setSharedConfiguration(undefined)
+      if (isShareHash(hash)) setStatus('Could not load this share link.')
     }
     const onHashChange = () => { if (loaded) applyLink() }
     const onPopState = () => {
@@ -124,7 +143,7 @@ export function App() {
       setHelpOpen(isHelpLocation())
     }
     async function load() {
-      try { await useStudio.persist.rehydrate() } catch { setStorageError(true) }
+      await initializeWorkspace()
       if (!live) return
       setStorageError(hasStorageFailure())
       loaded = true
@@ -159,11 +178,10 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    if (!ready || helpOpen || tab !== 'studio' || initialRun.current || generator.busy) return
-    initialRun.current = true
+    if (!ready || helpOpen || tab !== 'studio' || sharedNames || sharedConfiguration || initialRun.current || generator.busy) return
     const { settings, weights, custom, familyNames } = useStudio.getState()
     generate(settings, weights, custom, { familyNames })
-  }, [ready, helpOpen, tab, generator.busy])
+  }, [ready, helpOpen, tab, sharedNames, sharedConfiguration, generator.busy])
 
   useEffect(() => {
     document.title = helpOpen ? 'Help | Nonameclature' : 'Nonameclature | Naming studio'
@@ -184,7 +202,9 @@ export function App() {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     if (helpOpen) return
-    window.history.pushState(null, '', event.currentTarget.href)
+    const url = new URL(window.location.href)
+    url.searchParams.set('view', 'help')
+    window.history.pushState(null, '', url)
     moved.current = true
     setHelpOpen(true)
   }
@@ -194,11 +214,25 @@ export function App() {
       ? nextSeed(studio.settings.seed) : studio.settings.seed
     studio.setSettings({ seed })
     setSharedNames(undefined)
+    clearShareHash()
     generate({ ...studio.settings, seed }, studio.weights, studio.custom, { record: true, familyNames: studio.familyNames })
+  }
+  function closeSharedConfiguration(apply: boolean) {
+    if (!sharedConfiguration) return
+    const { settings, weights } = sharedConfiguration
+    setSharedConfiguration(undefined)
+    clearShareHash()
+    generator.dismissVariation()
+    if (apply) {
+      studio.setConfiguration(settings, weights)
+      generate(settings, weights, undefined, { familyNames: studio.familyNames })
+    } else if (generator.runningView === 'shared') generator.cancel()
+    requestAnimationFrame(() => document.getElementById('brief-title')?.focus())
   }
   function runWordplay() {
     if (generationDisabled) return
-    const seed = !studio.seedLocked && studio.settings.seed === generator.labBatch?.settings.seed
+    const previousSeed = studio.history.find(entry => entry.wordplayMode)?.settings.seed
+    const seed = !studio.seedLocked && studio.settings.seed === previousSeed
       ? nextSeed(studio.settings.seed) : studio.settings.seed
     studio.setSettings({ seed })
     setHistorical(undefined)
@@ -224,6 +258,7 @@ export function App() {
     const settings = { ...studio.settings, method: 'markov' as const, seed }
     studio.setConfiguration(settings, weights)
     setSharedNames(undefined)
+    clearShareHash()
     generate(settings, weights, studio.custom, { record: true })
     setStatus('Selected ' + choice.map(item => item.name).join(' and ') + '.')
   }
@@ -241,9 +276,12 @@ export function App() {
   function mutate(item: Result) {
     setDetails(null)
     setSharedNames(undefined)
-    navigate(resultView)
-    generator.run({ type: 'mutate', name: item.name, settings: studio.settings, datasets: activeDatasets(studio.weights, studio.custom) }, {
-      custom: studio.custom,
+    navigate(resultView === 'shared' ? 'studio' : resultView)
+    const settings = resultView === 'shared' && sharedConfiguration ? sharedConfiguration.settings : studio.settings
+    const weights = resultView === 'shared' && sharedConfiguration ? sharedConfiguration.weights : studio.weights
+    const custom = resultView === 'shared' ? undefined : studio.custom
+    generator.run({ type: 'mutate', name: item.name, settings, datasets: activeDatasets(weights, custom) }, {
+      custom,
       view: resultView,
       onComplete: batch => {
         announceBatch(batch)
@@ -256,7 +294,7 @@ export function App() {
     title={variation ? <>Variations of <bdi>{variation.variationOf}</bdi></> : pastBatch ? 'Past results'
       : resultView === 'wordplay' ? 'Wordplay results' : shown?.settings.method === 'family' ? 'Family name ideas' : undefined}
     description={pastBatch && !variation
-      ? `Seed ${pastBatch.settings.seed || '(empty)'}${pastBatch.usedCustom ? ' · Custom corpus used' : ''}` : undefined}
+      ? `Seed ${pastBatch.settings.seed || '(empty)'}${pastBatch.usedCustom ? ' · Custom corpus used' : ''}` : joinSuggestion}
     items={(busyHere ? generator.preview : undefined) ?? shown?.results ?? []} favorite={studio.collections[0]}
     onToggle={item => save('favorites', item)} onOpen={setDetails}
     busy={busyHere} error={generator.requestView === resultView ? generator.error : ''}
@@ -277,7 +315,12 @@ export function App() {
     }) : undefined} />
 
   return <>
-    <a className="skip-link" href="#main">Skip to content</a>
+    <a className="skip-link" href="#main" onClick={event => {
+      if (sharedNames || sharedConfiguration) {
+        event.preventDefault()
+        document.getElementById('main')?.focus()
+      }
+    }}>Skip to content</a>
     <header className="site-header">
       <div className="header-inner">
         <div className="header-brand">
@@ -310,19 +353,34 @@ export function App() {
       {helpOpen && <Help />}
       <div hidden={helpOpen}>
         {storageError && <p className="error" role="alert">{storageWarning}</p>}
-        {tab === 'studio' && <div className="studio-layout">
+        {tab === 'studio' && sharedConfiguration && <div className="studio-layout">
+          <section className="panel brief-panel shared-configuration stack" aria-labelledby="shared-config-title">
+            <h2 id="shared-config-title">Shared configuration preview</h2>
+            <p>Your current brief and settings are saved. Apply this configuration to replace them.</p>
+            <dl>
+              <dt>Method</dt><dd>{methodNames[sharedConfiguration.settings.method]}</dd>
+              <dt>Seed</dt><dd><bdi>{sharedConfiguration.settings.seed || '(empty)'}</bdi></dd>
+              {!!sharedConfiguration.settings.brief && <><dt>Brief</dt><dd dir="auto">{sharedConfiguration.settings.brief}</dd></>}
+              {!!sharedConfiguration.settings.words && <><dt>Inspiration words</dt><dd dir="auto">{sharedConfiguration.settings.words}</dd></>}
+            </dl>
+            <div className="button-row">
+              <button type="button" className="button primary" onClick={() => closeSharedConfiguration(true)}>Apply configuration</button>
+              <button type="button" className="button secondary" onClick={() => closeSharedConfiguration(false)}>Keep my workspace</button>
+            </div>
+          </section>
+          {resultPanel}
+        </div>}
+        {tab === 'studio' && !sharedConfiguration && <div className="studio-layout">
           <section className="panel brief-panel" aria-labelledby="brief-title">
             <div className="brief-heading"><span className="section-icon"><FlaskConical size={19} aria-hidden="true" /></span>
-              <div><h2 id="brief-title">Name brief</h2><p>Give your ideas a starting point.</p></div>
+              <div><h2 id="brief-title" tabIndex={-1}>Name brief</h2><p>Give your ideas a starting point.</p></div>
             </div>
             <form className="brief-form" onSubmit={event => { event.preventDefault(); run() }}>
               <fieldset className="mode-picker">
                 <legend>What are you naming?</legend>
                 <div className="mode-buttons">
-                  {modes.map(mode => <button type="button" key={mode} aria-pressed={!familyMethod && studio.settings.mode === mode} onClick={() => {
-                    const method = familyMethod ? 'hybrid' : studio.settings.method
-                    studio.setConfiguration({ ...studio.settings, mode, method }, { ...modeWeights[mode], ...(studio.custom ? { custom: studio.weights.custom ?? 35 } : {}) })
-                  }}>{mode}</button>)}
+                  {modes.map(mode => <button type="button" key={mode} aria-pressed={!familyMethod && studio.settings.mode === mode}
+                    onClick={() => studio.setMode(mode)}>{mode}</button>)}
                   <button type="button" className="family-mode" aria-pressed={familyMethod}
                     onClick={() => studio.setSettings({ method: 'family' })}>
                     <GitBranch size={15} aria-hidden="true" /> Family Tree
@@ -360,7 +418,7 @@ export function App() {
                 <Square size={15} aria-hidden="true" /> Stop generation
               </button> : <button className="button primary generate" type="submit" disabled={generationDisabled}><Sparkles size={18} aria-hidden="true" /> Generate names</button>}
               <Advanced settings={studio.settings} update={studio.setSettings} randomize={randomize}
-                seedLocked={studio.seedLocked} lockSeed={studio.setSeedLocked} generationDisabled={generationDisabled} />
+                setRankingWeight={studio.setRankingWeight} seedLocked={studio.seedLocked} lockSeed={studio.setSeedLocked} generationDisabled={generationDisabled} />
               <div className="brief-footer">
                 <button type="button" className="button quiet" onClick={() => navigate('corpora')}><BookOpen size={16} aria-hidden="true" /> Manage corpora</button>
                 {!familyMethod && <button type="button" className="button quiet" onClick={() => setOverlay('ai')}>AI assist</button>}
@@ -380,7 +438,9 @@ export function App() {
       </div>
       <footer className="site-footer"><span>Nonameclature</span><span>Generation runs on this device.</span></footer>
     </main>
-    <div className="status-message" role="status" aria-live="polite">{helpOpen ? '' : status}</div>
+    <div className="sr-only" role="status">{status.count % 2 === 1 ? statusText : ''}</div>
+    <div className="sr-only" role="status">{status.count % 2 === 0 ? statusText : ''}</div>
+    {statusText && <div key={status.count} className="status-message" aria-hidden="true">{statusText}</div>}
     {details && <NameDetails item={details} close={() => setDetails(null)} mutate={() => mutate(details)} copy={copy} notify={setStatus}
       collections={studio.collections} toggle={id => save(id, details)} />}
     {(overlay === 'share' || overlay === 'shareNames') && <ShareDialog close={() => setOverlay(null)} settings={studio.settings}
@@ -392,6 +452,8 @@ export function App() {
     }} open={entry => {
       generator.dismissVariation()
       setSharedNames(undefined)
+      setSharedConfiguration(undefined)
+      clearShareHash()
       setHistorical(entry)
       setOverlay(null)
       navigate(entry.wordplayMode ? 'wordplay' : 'studio')
@@ -403,6 +465,7 @@ export function App() {
     {overlay === 'ai' && <AIDialog close={() => setOverlay(null)} settings={studio.settings} done={names => {
       setOverlay(null)
       setSharedNames(undefined)
+      clearShareHash()
       setHistorical(undefined)
       generator.run({ type: 'external', names, settings: studio.settings, datasets: activeDatasets(studio.weights, studio.custom),
         semanticRanking: studio.semanticRanking }, {

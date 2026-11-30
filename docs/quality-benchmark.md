@@ -15,7 +15,7 @@ Timing measures in-process generation with packs already decoded, after one warm
 | English reading rate | Fraction of Latin-script names passing vowel and consonant-run checks. A fluent speaker should assess pronounceability and ambiguity. |
 | Diversity | Mean pairwise normalized edit distance within each batch. A higher value means the returned spellings differ more. |
 | Fill rate and duplicate rate | Number returned as a fraction of the requested batch, and duplicate Unicode-normalized names as a fraction of names returned. |
-| Constraint compliance | Fraction meeting the fixture’s length, text, pattern, and syllable constraints. A batch with no results contributes to fill rate and has no compliance value. |
+| Constraint compliance | Fraction meeting the fixture’s length, text, pattern, similarity, syllable, and minimum novelty constraints. Syllable checks use the installed dictionary where a pronunciation exists, and the spelling estimator otherwise. A batch with no results contributes to fill rate and has no compliance value. |
 | Generation time | Median wall time for each repeated batch. The aggregate averages those medians. |
 
 ## Initial comparison
@@ -55,6 +55,16 @@ npm run benchmark -- --label local-model --runs 3 --lexical-packs --semantic-mod
 With the same 24 core batches, enabling Potion bf8b056.1 kept visible topic overlap at 74.6%, fill and constraint compliance at 100%, and duplicates at zero. The spelling-based reading proxy moved from 99.6% to 98.8% and edit-distance diversity from 0.780 to 0.778. The model supplied a score for 94.2% of the returned names. Generation time averaged 17.6 ms per batch with dictionaries and 18.7 ms with the model on the development machine. These runs exclude loading the model from disk.
 
 Five fixed paraphrase checks compare related and unrelated words on topics such as camera optics, privacy, and repair. For example, the optics brief scores **Photograph** at 0.669 and **Mountain** at 0.156. These checks exercise the model's ability to find vocabulary beyond literal anchor overlap. Use the review below to judge whether its suggestions fit a naming brief.
+
+## Markov, Family Tree, and Wordplay Lab
+
+The [workflow fixtures](../benchmarks/workflow-briefs.json) test joined and inspiration-only Markov generation, family names, a portmanteau with a similarity target, and dictionary-backed phonetic substitution with a syllable limit.
+
+```sh
+npm run benchmark -- --suite workflows --lexical-packs --without-timing
+```
+
+The joined Markov case returned ten names with visible inspiration for each of the three seeds. The phonetic fixture returned one name per seed. This narrow test checks the sound-alike and syllable behavior even when the valid result set is small.
 
 ## Human review
 

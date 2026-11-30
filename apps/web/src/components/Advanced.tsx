@@ -1,5 +1,5 @@
 import { ChevronDown, Dices, SlidersHorizontal } from 'lucide-react'
-import type { Settings } from '../../../../packages/core/index.ts'
+import type { Scores, Settings } from '../../../../packages/core/index.ts'
 import { scoreLabels } from './scoreLabels.ts'
 
 const numberFields = [
@@ -13,8 +13,9 @@ const textFields = [
   ['regex', 'Regular expression'], ['target', 'Similar to'],
 ] as const
 
-export function Advanced({ settings, update, randomize, seedLocked, lockSeed, generationDisabled }: {
+export function Advanced({ settings, update, setRankingWeight, randomize, seedLocked, lockSeed, generationDisabled }: {
   settings: Settings; update: (settings: Partial<Settings>) => void; randomize: (count: number) => void
+  setRankingWeight: (key: keyof Scores, value: number) => void
   seedLocked: boolean; lockSeed: (checked: boolean) => void
   generationDisabled: boolean
 }) {
@@ -50,7 +51,7 @@ export function Advanced({ settings, update, randomize, seedLocked, lockSeed, ge
         {scoreLabels.map(([key, label]) => <label key={key}>
           <span>{label} <output>{settings.ranking[key]}</output></span>
           <input type="range" min={0} max={100} value={settings.ranking[key]}
-            onChange={event => update({ ranking: { ...settings.ranking, [key]: event.target.valueAsNumber } })} />
+            onChange={event => setRankingWeight(key, event.target.valueAsNumber)} />
         </label>)}
       </fieldset>
       <div className="button-row">

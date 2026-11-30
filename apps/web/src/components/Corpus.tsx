@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { BookOpen, FileUp, X } from 'lucide-react'
-import { datasets, importCorpus, modeWeights } from '../../../../packages/datasets/index.ts'
+import { datasets, importCorpus } from '../../../../packages/datasets/index.ts'
 import { useStudio } from '../store.ts'
 import { LexicalPacks } from './LexicalPacks.tsx'
 
 export function Corpus({ notify }: { notify: (message: string) => void }) {
-  const { custom, weights, setCustom, setWeights, setCorpusEnabled, settings } = useStudio()
-  const [draft, setDraft] = useState(custom?.words.join('\n') ?? '')
+  const { custom, corpusDraft, setCorpusDraft, weights, setCustom, setCorpusWeight, setCorpusEnabled, disableCorpora, resetWeights, settings } = useStudio()
+  const draft = corpusDraft ?? custom?.words.join('\n') ?? ''
   const [error, setError] = useState('')
   const source = [...datasets, ...(custom ? [custom] : [])]
   const total = source.reduce((sum, dataset) => sum + (weights[dataset.id] ?? 0), 0)
@@ -16,7 +16,6 @@ export function Corpus({ notify }: { notify: (message: string) => void }) {
     try {
       const dataset = importCorpus(text, name)
       setCustom(dataset)
-      setDraft(dataset.words.join('\n'))
       setError('')
       notify(`Imported ${dataset.words.length} words.`)
     } catch (error) {
@@ -31,10 +30,8 @@ export function Corpus({ notify }: { notify: (message: string) => void }) {
         ? 'Choose which corpora to include and set how much each influences Markov generation.'
         : 'Choose which corpora to include. Switch to Weighted in Advanced controls to set their influence.'}</p></div>
         <div className="button-row">
-          <button className="button secondary" type="button" disabled={!total}
-            onClick={() => setWeights(Object.fromEntries(source.map(dataset => [dataset.id, 0])))}>Disable all</button>
-          <button className="button secondary" type="button"
-            onClick={() => setWeights({ ...modeWeights[settings.mode], ...(custom ? { custom: 35 } : {}) })}>Reset weights</button>
+          <button className="button secondary" type="button" disabled={!total} onClick={disableCorpora}>Disable all</button>
+          <button className="button secondary" type="button" onClick={resetWeights}>Reset weights</button>
         </div>
       </div>
       <div className="dataset-list">
@@ -50,7 +47,7 @@ export function Corpus({ notify }: { notify: (message: string) => void }) {
             {weighted && <>
               <input type="range" aria-label={dataset.name + ' weight'} min={0} max={100} value={weights[dataset.id] ?? 0}
                 disabled={!(weights[dataset.id] > 0)}
-                onChange={event => setWeights({ ...weights, [dataset.id]: event.target.valueAsNumber })} />
+                onChange={event => setCorpusWeight(dataset.id, event.target.valueAsNumber)} />
               <output aria-label={dataset.name + ' influence'}>{total ? Math.round(100 * (weights[dataset.id] ?? 0) / total) : 0}%</output>
             </>}
           </div>
@@ -61,7 +58,7 @@ export function Corpus({ notify }: { notify: (message: string) => void }) {
     <section className="panel large-panel" aria-labelledby="custom-title">
       <div className="section-top"><div><h2 id="custom-title">Custom corpus</h2><p>Paste words or import a text or CSV file. Use underscores to separate name parts, as in Mira_Voss. Your corpus stays on this device.</p></div></div>
       <form className="stack" onSubmit={event => { event.preventDefault(); save(draft, 'Pasted words') }}>
-        <label>Training words<textarea rows={9} value={draft} maxLength={750000} placeholder="lumen, iris, vista…" onChange={event => setDraft(event.target.value)} /></label>
+        <label>Training words<textarea rows={9} value={draft} maxLength={750000} placeholder="lumen, iris, vista…" onChange={event => setCorpusDraft(event.target.value)} /></label>
         <div className="button-row">
           <button className="button primary" type="submit">Use these words</button>
           <label className="button secondary file-button"><FileUp size={16} aria-hidden="true" /> Import file

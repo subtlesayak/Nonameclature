@@ -102,6 +102,14 @@ describe('generation and corpus handling', () => {
       }
     }
   })
+  it('reserves room for inspiration and corpus fragments in joined Markov names', () => {
+    const settings = { ...defaultSettings, method: 'markov' as const, mode: 'Brand' as const, mix: 'join' as const,
+      words: 'dayan, darith, shaeli, davanna' }
+    const results = generate(settings, activeDatasets(modeWeights.Brand))
+    expect(results).toHaveLength(settings.count)
+    expect(results.every(item => item.sources.length && /^(day|dari|shae|dava)/i.test(item.name)
+      && item.name.split(' ').length === 4 && graphemes(item.name).length <= settings.max)).toBe(true)
+  })
   it('supports every procedural method and bounded variants', () => {
     for (const method of ['markov', 'blend', 'phonetic', 'syllable', 'roots', 'wordplay'] as const) {
       const result = generate({ ...camera, method }, inputs)

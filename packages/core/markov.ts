@@ -1,4 +1,4 @@
-import { graphemes, normalize } from './text.ts'
+import { graphemes, normalize, pick, unique } from './text.ts'
 import type { Random, Settings, WeightedDataset } from './types.ts'
 
 export const maxNameParts = 8
@@ -118,6 +118,7 @@ export function trainMarkov(corpora: readonly WeightedDataset[], settings: Pick<
     positions.forEach((parts, index) => (columns[index] ??= []).push({ words: parts, weight }))
   }
   if (guidance.length && !columns[0]) columns[0] = []
+  const isGuidedJoin = settings.mix === 'join' && guidance.length > 0 && columns.length > 1
   const samplers = columns.filter(Boolean).map((column, index) => {
     const contexts = combine(column, order, settings.mix === 'weighted')
     if (index === 0 && guidance.length) {
@@ -131,22 +132,48 @@ export function trainMarkov(corpora: readonly WeightedDataset[], settings: Pick<
       }
     }
     const compiled = new Map([...contexts].map(([context, counts]) => [context, compile(counts)]))
-    return makeSampler(compiled, order, prior, settings.backoff)
+    const fallbacks = isGuidedJoin && index > 0
+      ? unique(column.flatMap(({ words }) => words).map(normalize)).map(text => ({ text, letters: graphemes(text) }))
+        .map(row => ({ ...row, length: row.letters.length }))
+        .filter(item => item.length > 0 && item.length <= 64).sort((a, b) => a.length - b.length)
+      : []
+    const minimum = Math.min(3, fallbacks[0]?.length ?? 1)
+    return { sample: makeSampler(compiled, order, prior, settings.backoff), fallbacks, minimum }
   })
-  return (random: Random, max: number, prefix?: readonly string[]) => {
+  let requiredTail = 0
+  const reserved = samplers.map(() => 0)
+  for (let i = samplers.length - 1; i >= 0; i--) {
+    reserved[i] = requiredTail
+    requiredTail += samplers[i].minimum
+  }
+  function sampleName(random: Random, max: number, prefix?: readonly string[]) {
     if (!Number.isFinite(max) || max < 1 || !samplers.length) return undefined
     let remaining = Math.min(64, Math.trunc(max)) - (samplers.length - 1)
+    const guided = isGuidedJoin && !!prefix?.length
     const parts: string[] = []
     for (let index = 0; index < samplers.length; index++) {
-      const limit = remaining - (samplers.length - index - 1)
+      const limit = remaining - (guided ? reserved[index] : samplers.length - index - 1)
       if (limit < 1) return undefined
-      const part = samplers[index](random, limit, index === 0 ? prefix : undefined)
+      const sampler = samplers[index]
+      const start = index === 0 ? prefix : undefined
+      let part = sampler.sample(random, limit, start)
+      if (guided && (!part || part.length < sampler.minimum)) {
+        if (start && start.length <= limit) part = { text: start.join(''), length: start.length }
+        else {
+          // Clip an observed word from this position if a complete one will not fit.
+          const source = pick(sampler.fallbacks.filter(item => item.length <= limit), random) ?? pick(sampler.fallbacks, random)
+          if (source) part = { text: source.letters.slice(0, limit).join(''), length: Math.min(source.length, limit) }
+        }
+      }
       if (!part) return undefined
       parts.push(part.text)
       remaining -= part.length
     }
     return parts.join(' ')
   }
+  return Object.assign(sampleName, {
+    prefixBudget: (max: number) => isGuidedJoin ? max - (samplers.length - 1) - reserved[0] : max - 1,
+  })
 }
 
 export class MarkovModelCache {

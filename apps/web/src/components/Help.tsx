@@ -48,6 +48,7 @@ export function Help() {
         <li>Use <strong>Include</strong> in <strong>Corpora</strong> to switch each corpus on or off. To use your custom corpus alone, select <strong>Disable all</strong>, then include your custom corpus. Return to Studio, choose <strong>Markov</strong>, clear <strong>Inspiration words</strong>, and generate.</li>
       </ol>
       <p>For Markov names based on typed words, add them to <strong>Inspiration words</strong>. Select <strong>Disable all</strong> in Corpora to generate from those words alone.</p>
+      <p>Training words stay in the editor when you change views or reload. Select <strong>Use these words</strong> to apply the draft.</p>
     </section>
     <section aria-labelledby="help-shortlist">
       <h2 id="help-shortlist">Save and share a shortlist</h2>
@@ -56,6 +57,7 @@ export function Help() {
         <li>Use the arrow on a result card to see its scores, preview the typography, or choose <strong>Generate variations</strong>. Select <strong>Back to results</strong> to return to the original batch.</li>
         <li>In <strong>Saved names</strong>, select two to four names in a collection and choose <strong>Compare names</strong>.</li>
         <li>Use <strong>Export → Share results</strong> for a link to the exact batch. <strong>Share configuration</strong> shares the seed and settings, with the brief and inspiration words optional.</li>
+        <li>Opening a configuration link shows a preview. Select <strong>Apply configuration</strong> to use its settings or <strong>Keep my workspace</strong> to go back to your draft.</li>
         <li>Download the results as TXT, CSV, or JSON. Choose <strong>Export results and settings</strong> to include the settings used for that batch. A current batch can also include its custom corpus.</li>
       </ul>
     </section>

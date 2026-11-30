@@ -10,8 +10,7 @@ export function useGeneration() {
   const [runningView, setRunningView] = useState<ResultView>()
   const [requestView, setRequestView] = useState<ResultView>('studio')
   const [error, setError] = useState('')
-  const [batch, setBatch] = useState<Batch>()
-  const [labBatch, setLabBatch] = useState<Batch>()
+  const [batches, setBatches] = useState<Partial<Record<ResultView, Batch>>>({})
   const [variation, setVariation] = useState<{ batch: Batch; view: ResultView }>()
   const [preview, setPreview] = useState<Result[]>()
 
@@ -65,8 +64,7 @@ export function useGeneration() {
         }
         if (completed.variationOf) setVariation({ batch: completed, view })
         else {
-          if (view === 'wordplay') setLabBatch(completed)
-          else setBatch(completed)
+          setBatches(previous => ({ ...previous, [view]: completed }))
           setVariation(previous => previous?.view === view ? undefined : previous)
         }
         onComplete?.(completed)
@@ -94,5 +92,5 @@ export function useGeneration() {
     setPreview(undefined)
   }
   function dismissVariation() { setVariation(undefined); setError('') }
-  return { busy: !!runningView, runningView, requestView, error, batch, labBatch, variation, preview, run, cancel, dismissVariation }
+  return { busy: !!runningView, runningView, requestView, error, batches, variation, preview, run, cancel, dismissVariation }
 }
