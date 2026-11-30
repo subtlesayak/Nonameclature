@@ -1,0 +1,28 @@
+export const methods = ['hybrid', 'markov', 'blend', 'phonetic', 'syllable', 'roots', 'wordplay'] as const
+export type Method = typeof methods[number]
+export type Engine = Exclude<Method, 'hybrid'> | 'mutation' | 'ai'
+export type Random = () => number
+export type Mode = 'Brand' | 'Project' | 'Username' | 'Fantasy'
+export type Tone = 'Clever & playful' | 'Clean & direct' | 'Elegant & warm' | 'Bold & unusual'
+export type Mix = 'weighted' | 'append' | 'join'
+export type Scores = { relevance: number; pronunciation: number; novelty: number; brevity: number; memorability: number }
+export type Dataset = { id: string; name: string; language: string; source: string; license: string; words: readonly string[] }
+export type WeightedDataset = { dataset: Dataset; weight: number }
+export type Candidate = { name: string; method: Engine; explanation: string; sources: string[] }
+export type Result = Candidate & { score: number; scores: Scores }
+export type Settings = {
+  brief: string; words: string; mode: Mode; tone: Tone; method: Method; seed: string
+  count: number; timeLimit: number; order: number; prior: number; backoff: boolean; mix: Mix
+  min: number; max: number; starts: string; ends: string; includes: string; excludes: string
+  regex: string; target: string; similarity: number; novelty: number; syllables: number; ranking: Scores
+}
+export const defaultSettings: Settings = {
+  brief: '', words: '', mode: 'Project', tone: 'Clever & playful', method: 'hybrid', seed: 'field-notes-01',
+  count: 12, timeLimit: 8, order: 2, prior: 0.08, backoff: true, mix: 'weighted', min: 4, max: 16, starts: '', ends: '',
+  includes: '', excludes: '', regex: '', target: '', similarity: 0, novelty: 20, syllables: 0,
+  ranking: { relevance: 30, pronunciation: 25, novelty: 15, brevity: 10, memorability: 20 },
+}
+export const engineNames: Record<Engine, string> = {
+  markov: 'Markov', blend: 'Portmanteau', phonetic: 'Phonetic', syllable: 'Syllable',
+  roots: 'Linguistic roots', wordplay: 'Wordplay', mutation: 'Variation', ai: 'AI-assisted',
+}

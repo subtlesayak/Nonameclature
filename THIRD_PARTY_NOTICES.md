@@ -1,0 +1,13 @@
+# Third-party notices
+
+| Component | License and source |
+| --- | --- |
+| Markov model algorithmic foundation | Sam Twidale's [markov-namegen-lib](https://github.com/Tw1ddle/markov-namegen-lib/tree/e6c80568ade600402769f4e060d95aa777dadc51), MIT. [Full license](docs/MARKOV-LICENSE.txt). |
+| Geist | [Vercel Geist](https://github.com/vercel/geist-font), SIL Open Font License 1.1. Distributed by Fontsource. [Full license](docs/GEIST-LICENSE.txt). |
+| Instrument Serif | [Instrument Serif](https://github.com/Instrument/instrument-serif), SIL Open Font License 1.1. Distributed by Fontsource. [Full license](docs/INSTRUMENT-SERIF-LICENSE.txt). |
+| React, React DOM, Zustand, Tailwind CSS | MIT. The npm lockfile lists the package versions. |
+| Lucide icons | [ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE), with MIT notices for inherited Feather icons. |
+
+The original MarkovNameGenerator demo uses [CC BY-NC 4.0](https://github.com/Tw1ddle/MarkovNameGenerator/blob/c62d781b7d294c3110faf71c8c7f54691fdce236/LICENSE). Its website code, assets, and training data are outside this distribution.
+
+The independently curated corpus entries and descriptive lexicons are provided under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Every built-in corpus carries an ID, language, source, and license in `packages/datasets/index.ts`. An imported corpus remains user-provided and has no inferred license.

@@ -1,0 +1,21 @@
+# Architecture
+
+| Location | Responsibility |
+| --- | --- |
+| `packages/core` | Framework-independent generation, corpus mixing, grapheme-aware filters, mutation, deterministic sampling, and ranking |
+| `packages/datasets` | Built-in provenance, import validation, and preset weights |
+| `packages/integrations` | Optional AI, registration, public profile and repository search, and trademark links |
+| `packages/cli` | Local command-line entry point |
+| `apps/web` | React UI with a Vite build, Tailwind CSS, Zustand state, IndexedDB, Web Workers, and a service worker |
+
+The Markov implementation trains a frequency map per grapheme context, mixes corpora where their contexts overlap, and compiles sorted cumulative distributions. Binary search samples each distribution. An additive prior can sample uniformly from the model alphabet. Backoff only applies to missing contexts. A sampled end token terminates the output. The engine bounds attempts and tokens so a cyclic chain or unsatisfiable filter cannot loop indefinitely. The web UI runs each request in a dedicated worker and terminates it on cancellation or when the processing limit expires.
+
+The procedural engines use source fragments in different ways. Portmanteaux blend recognizable sounds or cuts. Phonetics assemble onset, nucleus, and coda patterns. The syllable engine extracts reusable fragments from the active vocabulary. The roots and wordplay engines use small curated lexicons tagged for common topics. The brief's local semantic analysis uses those tags and spelling similarity. Ranking and variants are heuristic.
+
+The browser stores settings, imports, and collections in IndexedDB. It uses an in-memory fallback if persistent storage is blocked and shows an export reminder. AI credentials never enter the workspace store. Share links use URL fragments, which are not sent with HTTP requests. The routerless app supports a relative Pages base. In production, a build step hashes the content of every static asset to version the precache. A failed or interrupted install leaves the prior service worker available. Close all tabs for the site and reopen it to activate a waiting update. The service worker only intercepts requests within its own same-origin scope.
+
+## Verification
+
+Vitest covers end-of-word behavior, cyclic chains, weighted ratios, Unicode, position joins, seed reproducibility, cancellation, all procedural engines, ranking and filtering, corpus import, and optional adapter handling. Playwright covers generation, favorites and collections, export, corpus import, share links, persistence, narrow-screen keyboard access, accessibility rules, optional lookup status, and generation after an offline reload. Network results in tests are fixtures. Real AI queries require the user's provider configuration and consent through the dialog.
+
+Supported targets are current browsers with Web Workers and Intl.Segmenter. Service workers require a secure context or localhost. Installed system voices and Unicode fonts vary by device.

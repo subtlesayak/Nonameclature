@@ -1,0 +1,50 @@
+import { expect, it, vi } from 'vitest'
+import { defaultSettings } from '../packages/core/index.ts'
+import { suggestNames, providers } from '../packages/integrations/ai.ts'
+import { checkComDomain, checkGitHubProfile, researchLinks, searchGitHub } from '../packages/integrations/research.ts'
+
+it('preserves the difference between matches, partial results, and an unavailable GitHub search', async () => {
+  const mock = vi.fn<typeof fetch>()
+  mock.mockResolvedValueOnce(Response.json({
+    items: [{ name: 'Lensor', full_name: 'example/Lensor', html_url: 'https://github.com/example/Lensor' }],
+    incomplete_results: false, total_count: 1,
+  }))
+  expect((await searchGitHub('Lensor', mock)).status).toBe('Exact matches')
+  mock.mockResolvedValueOnce(Response.json({ items: [], incomplete_results: true, total_count: 70 }))
+  expect((await searchGitHub('Lensor', mock)).status).toBe('Unknown')
+  mock.mockResolvedValueOnce(new Response('Rate limit', { status: 403 }))
+  expect((await searchGitHub('Lensor', mock)).status).toBe('Unknown')
+  expect(researchLinks('Lensor').trademark.status).toBe('Unverified')
+})
+
+it('does not label absent registry records or profiles as available', async () => {
+  const fetcher = vi.fn<typeof fetch>(async () => new Response(null, { status: 404 }))
+  expect((await checkComDomain('Lensor', fetcher)).status).toBe('No registration record')
+  expect((await checkGitHubProfile('Lensor', fetcher)).status).toBe('No public profile found')
+  expect((await checkComDomain('മഴ', fetcher)).status).toBe('Unknown')
+  expect(fetcher).toHaveBeenCalledTimes(2)
+})
+
+it('checks response type and exact match for domain and profile lookup', async () => {
+  const fetcher = vi.fn<typeof fetch>()
+  fetcher.mockResolvedValueOnce(Response.json({ objectClassName: 'domain', ldhName: 'LENSOR.COM' }))
+  fetcher.mockResolvedValueOnce(Response.json({ login: 'unrelated' }))
+  expect((await checkComDomain('Lensor', fetcher)).status).toBe('Registered')
+  expect((await checkGitHubProfile('Lensor', fetcher)).status).toBe('Unknown')
+})
+
+it('supports compatible, Gemini, and local providers without sending corpus data', async () => {
+  const fetcher = vi.fn<typeof fetch>()
+  fetcher.mockResolvedValueOnce(Response.json({ choices: [{ message: { content: '{"names":["Lensor","Camerade"]}' } }] }))
+  fetcher.mockResolvedValueOnce(Response.json({ candidates: [{ content: { parts: [{ text: '{"names":["Lumira"]}' }] } }] }))
+  fetcher.mockResolvedValueOnce(Response.json({ message: { content: '{"names":["Noravo"]}' } }))
+  const signal = new AbortController().signal
+  const settings = { ...defaultSettings, brief: 'A camera app' }
+  expect(await suggestNames({ provider: 'openai', ...providers.openai, key: 'mock-only' }, settings, signal, fetcher)).toEqual(['Lensor', 'Camerade'])
+  expect(await suggestNames({ provider: 'gemini', ...providers.gemini, key: 'mock-only' }, settings, signal, fetcher)).toEqual(['Lumira'])
+  expect(await suggestNames({ provider: 'ollama', ...providers.ollama, key: '' }, settings, signal, fetcher)).toEqual(['Noravo'])
+  expect(fetcher.mock.calls[0][1]?.redirect).toBe('error')
+  expect(String(fetcher.mock.calls[0][1]?.body)).not.toContain('datasets')
+  await expect(suggestNames({ provider: 'compatible', endpoint: 'http://example.com', model: 'm', key: 'mock-only' }, settings, signal, fetcher)).rejects.toThrow(/HTTPS/)
+  expect(fetcher).toHaveBeenCalledTimes(3)
+})

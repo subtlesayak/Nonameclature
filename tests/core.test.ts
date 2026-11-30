@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest'
+import { defaultSettings, generate, graphemes, sanitizeSettings, scoreExternal, seededRandom, trainMarkov, variants, type Dataset } from '../packages/core/index.ts'
+import { editDistance } from '../packages/core/text.ts'
+import { portmanteau } from '../packages/core/engines.ts'
+import { activeDatasets, datasets, importCorpus, modeWeights } from '../packages/datasets/index.ts'
+
+const corpus = (words: string[]): Dataset => ({ id: words[0], name: words[0], language: 'und', source: 'test', license: 'CC0-1.0', words })
+const markov = { order: 2, prior: 0, backoff: true, mix: 'weighted' } as const
+const camera = { ...defaultSettings, brief: 'Connect cameras and lenses', words: 'camera, camaraderie, lens, sync' }
+const inputs = activeDatasets(modeWeights.Project)
+
+describe('Markov model', () => {
+  it('treats a sampled word ending as terminal when backoff is enabled', () => {
+    const data = [{ dataset: corpus(['aba', 'babac']), weight: 1 }]
+    const sample = trainMarkov(data, markov)
+    expect(sample(() => 0, 16)).toBe('aba')
+  })
+  it('bounds cyclic chains and never returns a partial overlong word', () => {
+    const sample = trainMarkov([{ dataset: corpus(['aaaaaz']), weight: 1 }], { ...markov, order: 1 })
+    expect(sample(() => 0, 4)).toBeUndefined()
+  })
+  it('keeps proportional weights invariant and ignores disabled datasets', () => {
+    const left = { dataset: corpus(['amber', 'andor']), weight: 25 }
+    const right = { dataset: corpus(['velar', 'venor']), weight: 75 }
+    const a = trainMarkov([left, right], { ...markov, prior: .1 })
+    const b = trainMarkov([{ ...left, weight: 1 }, { ...right, weight: 3 }, { dataset: corpus(['zzz']), weight: 0 }], { ...markov, prior: .1 })
+    const r1 = seededRandom('same'), r2 = seededRandom('same')
+    expect(Array.from({ length: 30 }, () => a(r1, 18))).toEqual(Array.from({ length: 30 }, () => b(r2, 18)))
+  })
+  it('joins corpora by position and stops at the shorter corpus', () => {
+    const sample = trainMarkov([{ dataset: corpus(['foo', 'extra']), weight: 1 }, { dataset: corpus(['bar']), weight: 1 }],
+      { ...markov, order: 5, mix: 'join' })
+    expect(sample(() => 0.5, 24)).toBe('foo_bar')
+  })
+  it('treats combining marks and Malayalam syllables as grapheme clusters', () => {
+    expect(graphemes('e\u0301')).toHaveLength(1)
+    expect(graphemes('കി')).toHaveLength(1)
+    const sample = trainMarkov([{ dataset: corpus(['കിനാവ്']), weight: 1 }], markov)
+    expect(sample(() => .2, 10)).toBe('കിനാവ്')
+  })
+})
+
+describe('generation and corpus handling', () => {
+  it('is repeatable, unique, ranked, and bounded', () => {
+    const first = generate(camera, inputs)
+    expect(first.length).toBe(camera.count)
+    expect(first).toEqual(generate(camera, inputs))
+    expect(first).not.toEqual(generate({ ...camera, seed: 'comparison' }, inputs))
+    expect(new Set(first.map(item => item.name)).size).toBe(first.length)
+    expect(first.map(item => item.score)).toEqual(first.map(item => item.score).sort((a, b) => b - a))
+    expect(generate(camera, inputs, () => true)).toEqual([])
+  })
+  it('applies case-insensitive filters, novelty, and similarity', () => {
+    const known = [{ dataset: corpus(['lensync']), weight: 100 }]
+    const settings = { ...camera, starts: 'LEN', ends: 'ync', includes: 'Y', novelty: 1, regex: '^[a-z]+$' }
+    const filtered = scoreExternal(['lensync', 'Lenvync', 'Lensinc', 'Lenvync', '✨'], settings, known)
+    expect(filtered.map(item => item.name)).toEqual(['Lenvync'])
+    expect(editDistance(graphemes('ab'), graphemes('ba'))).toBe(1)
+    expect(() => generate({ ...camera, regex: '[' }, inputs)).toThrow(/valid regular expression/)
+  })
+  it('supports every procedural method and bounded variants', () => {
+    for (const method of ['markov', 'blend', 'phonetic', 'syllable', 'roots', 'wordplay'] as const) {
+      const result = generate({ ...camera, method }, inputs)
+      expect(result.length, method).toBeGreaterThan(0)
+      expect(result.every(item => item.method === method), method).toBe(true)
+    }
+    expect(portmanteau('lens', 'sync', seededRandom('test'))).toBe('lensync')
+    const result = variants('Lensync', camera, inputs)
+    expect(result.length).toBeGreaterThan(0)
+    expect(result.every(item => item.method === 'mutation' && item.name !== 'Lensync')).toBe(true)
+  })
+  it('imports Unicode and validates metadata, duplicates, and empty input', () => {
+    const dataset = importCorpus('Élan, e\u0301lan, നിലാവ്\nvela\n😀', 'corpus.csv')
+    expect(dataset).toMatchObject({ words: ['élan', 'നിലാവ്', 'vela'], source: 'corpus.csv', license: 'User-provided' })
+    expect(() => importCorpus('only', 'file.txt')).toThrow(/two distinct/)
+    expect(datasets.every(dataset => dataset.source && dataset.license && dataset.language)).toBe(true)
+    expect(sanitizeSettings({ mode: 'invalid', count: 0, min: 29, max: 4, ranking: { novelty: 200 } }))
+      .toMatchObject({ mode: 'Project', count: 1, min: 29, max: 29, ranking: { novelty: 100 } })
+  })
+})

@@ -1,0 +1,61 @@
+import { ChevronDown, Dices, SlidersHorizontal } from 'lucide-react'
+import type { Scores, Settings } from '../../../../packages/core/index.ts'
+
+const scoreLabels: Record<keyof Scores, string> = {
+  relevance: 'Semantic relevance', pronunciation: 'Pronounceability', novelty: 'Novelty', brevity: 'Brevity', memorability: 'Memorability',
+}
+const numberFields = [
+  ['count', 'Result count', 1, 48, 1], ['timeLimit', 'Processing limit (s)', 1, 20, 1],
+  ['min', 'Minimum length', 1, 40, 1], ['max', 'Maximum length', 1, 48, 1],
+  ['order', 'Markov order', 1, 5, 1], ['prior', 'Smoothing (prior)', 0, 1, 0.01],
+  ['syllables', 'Syllables (0 = any)', 0, 6, 1], ['novelty', 'Minimum novelty (%)', 0, 100, 1],
+] as const
+const textFields = [
+  ['starts', 'Starts with'], ['ends', 'Ends with'], ['includes', 'Includes'], ['excludes', 'Excludes'],
+  ['regex', 'Regular expression'], ['target', 'Similar to'],
+] as const
+
+export function Advanced({ settings, update, randomize }: {
+  settings: Settings; update: (settings: Partial<Settings>) => void; randomize: (count: number) => void
+}) {
+  return <details className="disclosure">
+    <summary><SlidersHorizontal size={17} aria-hidden="true" /> Advanced controls <ChevronDown className="chevron" size={16} aria-hidden="true" /></summary>
+    <div className="disclosure-content">
+      <label>Seed<span className="input-action">
+        <input maxLength={120} value={settings.seed} onChange={event => update({ seed: event.target.value })} />
+      </span></label>
+      <button type="button" className="button secondary align-start" onClick={() => update({ seed: crypto.randomUUID().slice(0, 8) })}><Dices size={17} aria-hidden="true" /> Randomize seed</button>
+      <div className="field-grid">
+        {numberFields.map(([key, label, min, max, step]) => <label key={key}>{label}
+          <input type="number" min={min} max={max} step={step} value={Number.isFinite(settings[key]) ? settings[key] : ''}
+            onChange={event => update({ [key]: event.target.valueAsNumber })} />
+        </label>)}
+        {textFields.map(([key, label]) => <label key={key}>{label}
+          <input maxLength={key === 'regex' ? 120 : 48} value={settings[key]} onChange={event => update({ [key]: event.target.value })} />
+        </label>)}
+        <label>Minimum similarity (%)
+          <input type="number" min={0} max={100} value={Number.isFinite(settings.similarity) ? settings.similarity : ''}
+            onChange={event => update({ similarity: event.target.valueAsNumber })} />
+        </label>
+        <label>Corpus combination
+          <select value={settings.mix} onChange={event => update({ mix: event.target.value as Settings['mix'] })}>
+            <option value="weighted">Weighted</option><option value="append">Append words</option><option value="join">Join by position</option>
+          </select>
+        </label>
+      </div>
+      <label className="check"><input type="checkbox" checked={settings.backoff} onChange={event => update({ backoff: event.target.checked })} /> Back off to shorter patterns</label>
+      <fieldset className="rank-controls">
+        <legend>Ranking weights</legend>
+        {(Object.keys(scoreLabels) as (keyof Scores)[]).map(key => <label key={key}>
+          <span>{scoreLabels[key]} <output>{settings.ranking[key]}</output></span>
+          <input type="range" min={0} max={100} value={settings.ranking[key]}
+            onChange={event => update({ ranking: { ...settings.ranking, [key]: event.target.valueAsNumber } })} />
+        </label>)}
+      </fieldset>
+      <div className="button-row">
+        <button type="button" className="button secondary" onClick={() => randomize(1)}>Random corpus</button>
+        <button type="button" className="button secondary" onClick={() => randomize(2)}>Random pair</button>
+      </div>
+    </div>
+  </details>
+}

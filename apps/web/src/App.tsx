@@ -1,0 +1,207 @@
+import { useEffect, useRef, useState } from 'react'
+import { Bookmark, BookOpen, ChevronDown, Circle, Command, FlaskConical, Layers3, Sparkles, Square } from 'lucide-react'
+import { methods, type Mode, type Result, type Settings } from '../../../packages/core/index.ts'
+import { activeDatasets, datasets, modeWeights } from '../../../packages/datasets/index.ts'
+import { Advanced } from './components/Advanced.tsx'
+import { Corpus } from './components/Corpus.tsx'
+import { NameDetails } from './components/NameDetails.tsx'
+import { AIDialog, CollectionDialog, ShareDialog } from './components/OptionsDialogs.tsx'
+import { Results, Saved } from './components/Results.tsx'
+import { exportResults, readShare } from './sharing.ts'
+import { hasStorageFailure, inCollection, storageWarning, useStudio } from './store.ts'
+import { useGeneration } from './useGeneration.ts'
+
+const modes: Mode[] = ['Brand', 'Project', 'Username', 'Fantasy']
+const methodNames = {
+  hybrid: 'Hybrid', markov: 'Markov', blend: 'Portmanteau', phonetic: 'Phonetic',
+  syllable: 'Syllable', roots: 'Linguistic roots', wordplay: 'Wordplay',
+}
+const tones: Settings['tone'][] = ['Clever & playful', 'Clean & direct', 'Elegant & warm', 'Bold & unusual']
+const tabs = [{ key: 'studio', label: 'Studio', icon: FlaskConical }, { key: 'saved', label: 'Saved names', icon: Bookmark }, { key: 'corpora', label: 'Corpora', icon: Layers3 }] as const
+type View = typeof tabs[number]['key']
+type Overlay = 'share' | 'collection' | 'ai' | null
+
+export function App() {
+  const studio = useStudio()
+  const generator = useGeneration()
+  const [tab, setTab] = useState<View>('studio')
+  const [layout, setLayout] = useState<'grid' | 'list'>('grid')
+  const [overlay, setOverlay] = useState<Overlay>(null)
+  const [details, setDetails] = useState<Result | null>(null)
+  const [currentCollection, setCurrentCollection] = useState('favorites')
+  const [online, setOnline] = useState(navigator.onLine)
+  const [status, setStatus] = useState('')
+  const [storageError, setStorageError] = useState(false)
+  const [ready, setReady] = useState(false)
+  const [offlineReady, setOfflineReady] = useState(!!navigator.serviceWorker?.controller)
+  const title = useRef<HTMLHeadingElement>(null)
+  const moved = useRef(false)
+  const current = studio.collections.find(collection => collection.id === currentCollection) ?? studio.collections[0]
+
+  useEffect(() => {
+    let live = true
+    async function load() {
+      try { await useStudio.persist.rehydrate() } catch { setStorageError(true) }
+      if (!live) return
+      setStorageError(hasStorageFailure())
+      const shared = readShare(window.location.hash)
+      const state = useStudio.getState()
+      const settings = shared?.settings ?? state.settings
+      const weights = shared?.weights ?? state.weights
+      if (shared) {
+        state.setSettings(settings)
+        state.setWeights(weights)
+        setStatus('Shared configuration loaded.')
+      } else if (window.location.hash.startsWith('#config=')) setStatus('Could not load the shared configuration.')
+      setReady(true)
+      generator.run({ type: 'generate', settings, datasets: activeDatasets(weights, shared ? undefined : state.custom) })
+    }
+    void load()
+    const checkNetwork = () => setOnline(navigator.onLine)
+    const checkStorage = () => setStorageError(true)
+    window.addEventListener('online', checkNetwork)
+    window.addEventListener('offline', checkNetwork)
+    window.addEventListener('nonameclature:storage', checkStorage)
+    const checkCache = () => setOfflineReady(!!navigator.serviceWorker?.controller)
+    navigator.serviceWorker?.addEventListener('controllerchange', checkCache)
+    checkCache()
+    return () => {
+      live = false
+      window.removeEventListener('online', checkNetwork)
+      window.removeEventListener('offline', checkNetwork)
+      window.removeEventListener('nonameclature:storage', checkStorage)
+      navigator.serviceWorker?.removeEventListener('controllerchange', checkCache)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (moved.current) title.current?.focus()
+  }, [tab])
+
+  useEffect(() => {
+    if (generator.runCount) setStatus(`${generator.results.length} names found.`)
+  }, [generator.runCount])
+
+  function navigate(next: View) {
+    moved.current = true
+    setTab(next)
+  }
+  function run(settings = studio.settings, weights = studio.weights) {
+    generator.run({ type: 'generate', settings, datasets: activeDatasets(weights, studio.custom) })
+  }
+  function randomize(count: number) {
+    const options = [...datasets]
+    const choice = Array.from({ length: count }, () => options.splice(crypto.getRandomValues(new Uint32Array(1))[0] % options.length, 1)[0])
+    const weights = Object.fromEntries(choice.map(item => [item.id, 100]))
+    const settings = { ...studio.settings, method: 'markov' as const, seed: crypto.randomUUID().slice(0, 8) }
+    studio.setSettings(settings)
+    studio.setWeights(weights)
+    run(settings, weights)
+    setStatus('Selected ' + choice.map(item => item.name).join(' and ') + '.')
+  }
+  function save(id: string, result: Result) {
+    const collection = studio.collections.find(item => item.id === id)
+    if (!collection) return
+    const saved = inCollection(collection, result)
+    studio.toggleSaved(id, result)
+    setStatus(saved ? `Removed ${result.name} from ${collection.name}.` : `Saved ${result.name} to ${collection.name}.`)
+  }
+  async function copy(text: string) {
+    try { await navigator.clipboard.writeText(text); setStatus('Copied to clipboard.'); return true }
+    catch { return false }
+  }
+  function mutate(item: Result) {
+    setDetails(null)
+    navigate('studio')
+    generator.run({ type: 'mutate', name: item.name, settings: studio.settings, datasets: activeDatasets(studio.weights, studio.custom) })
+  }
+
+  return <>
+    <a className="skip-link" href="#main">Skip to content</a>
+    <header className="site-header">
+      <div className="header-inner">
+        <button type="button" className="wordmark" onClick={() => navigate('studio')} aria-label="Nonameclature home">
+          <span className="brand-icon" aria-hidden="true"><Command size={20} strokeWidth={2.25} /></span>
+          <span>Nonameclature<span className="wordmark-dot">.</span></span>
+        </button>
+        <nav aria-label="Workspace">
+          {tabs.map(({ key, label, icon: Icon }) => <button type="button" key={key} aria-current={tab === key ? 'page' : undefined} onClick={() => navigate(key)}>
+            <Icon size={16} aria-hidden="true" /> {label}
+            {key === 'saved' && studio.collections[0].items.length > 0 && <span className="nav-count">{studio.collections[0].items.length}</span>}
+          </button>)}
+        </nav>
+        <span className="local-status"><Circle size={8} fill="currentColor" aria-hidden="true" />{!online ? 'Offline' : offlineReady ? 'Offline ready' : 'Local workspace'}</span>
+      </div>
+    </header>
+    <main id="main" className="main" tabIndex={-1}>
+      <div className="masthead">
+        <div className="hero-copy">
+          <h1 ref={title} tabIndex={-1}>{tab === 'studio' ? <>A name worth <em>keeping.</em></> : tab === 'saved' ? 'Saved names' : 'Corpora'}</h1>
+          <p>{tab === 'studio' ? 'Explore names for brands, projects, usernames, and worlds.' : tab === 'saved' ? 'Keep your favorites and group them by project.' : 'Choose the words and languages that shape your names.'}</p>
+        </div>
+        <div className="hero-pattern" aria-hidden="true"><span /><span /><span /><span /><span /><span /></div>
+      </div>
+      {storageError && <p className="error" role="alert">{storageWarning}</p>}
+      {tab === 'studio' && <div className="studio-layout">
+        <section className="panel brief-panel" aria-labelledby="brief-title">
+          <div className="brief-heading"><span className="section-icon"><FlaskConical size={19} aria-hidden="true" /></span>
+            <div><h2 id="brief-title">Name brief</h2><p>Give your ideas a starting point.</p></div>
+          </div>
+          <form className="brief-form" onSubmit={event => { event.preventDefault(); run() }}>
+            <fieldset className="mode-picker">
+              <legend>What are you naming?</legend>
+              <div className="mode-buttons">
+                {modes.map(mode => <button type="button" key={mode} aria-pressed={studio.settings.mode === mode} onClick={() => {
+                  studio.setSettings({ mode })
+                  studio.setWeights({ ...modeWeights[mode], ...(studio.custom ? { custom: studio.weights.custom ?? 35 } : {}) })
+                }}>{mode}</button>)}
+              </div>
+            </fieldset>
+            <label>Describe it<textarea rows={3} maxLength={1500} value={studio.settings.brief}
+              placeholder="A sentence about what you’re naming" onChange={event => studio.setSettings({ brief: event.target.value })} /></label>
+            <label>Inspiration words<textarea className="inspiration" rows={2} maxLength={600} value={studio.settings.words}
+              placeholder="Words separated by commas" onChange={event => studio.setSettings({ words: event.target.value })} /></label>
+            <div className="field-grid basic-options">
+              <div className="input-group"><label htmlFor="generation-method">Method</label><span className="select-wrap">
+                <select id="generation-method" value={studio.settings.method} onChange={event => studio.setSettings({ method: event.target.value as Settings['method'] })}>
+                  {methods.map(method => <option key={method} value={method}>{methodNames[method]}</option>)}
+                </select><ChevronDown size={15} aria-hidden="true" />
+              </span></div>
+              <div className="input-group"><label htmlFor="generation-tone">Tone</label><span className="select-wrap">
+                <select id="generation-tone" value={studio.settings.tone} onChange={event => studio.setSettings({ tone: event.target.value as Settings['tone'] })}>
+                  {tones.map(tone => <option key={tone}>{tone}</option>)}
+                </select><ChevronDown size={15} aria-hidden="true" />
+              </span></div>
+            </div>
+            {generator.busy ? <button className="button primary generate" type="button" onClick={() => { generator.cancel(); setStatus('Generation canceled.') }}>
+              <Square size={15} aria-hidden="true" /> Stop generation
+            </button> : <button className="button primary generate" type="submit" disabled={!ready}><Sparkles size={18} aria-hidden="true" /> Generate names</button>}
+            <Advanced settings={studio.settings} update={studio.setSettings} randomize={randomize} />
+            <div className="brief-footer">
+              <button type="button" className="button quiet" onClick={() => navigate('corpora')}><BookOpen size={16} aria-hidden="true" /> Manage corpora</button>
+              <button type="button" className="button quiet" onClick={() => setOverlay('ai')}>AI assist</button>
+            </div>
+          </form>
+        </section>
+        <Results items={generator.results} favorite={studio.collections[0]} onToggle={item => save('favorites', item)} onOpen={setDetails}
+          busy={generator.busy} error={generator.error} runs={generator.runCount} view={layout} setView={setLayout}
+          share={() => setOverlay('share')} exportWorkspace={() => exportResults('json', generator.results, { settings: studio.settings, weights: studio.weights, custom: studio.custom })} />
+      </div>}
+      {tab === 'saved' && <Saved collections={studio.collections} current={current} setCurrent={setCurrentCollection}
+        create={() => setOverlay('collection')} open={setDetails} toggleFavorite={item => save('favorites', item)} />}
+      {tab === 'corpora' && ready && <Corpus notify={setStatus} />}
+      <footer className="site-footer"><span>Nonameclature</span><span>Generation runs on this device.</span></footer>
+    </main>
+    <div className="status-message" role="status" aria-live="polite">{status}</div>
+    {details && <NameDetails item={details} close={() => setDetails(null)} mutate={() => mutate(details)} copy={copy} notify={setStatus}
+      collections={studio.collections} toggle={id => save(id, details)} />}
+    {overlay === 'share' && <ShareDialog close={() => setOverlay(null)} settings={studio.settings} weights={studio.weights} copy={copy} />}
+    {overlay === 'collection' && <CollectionDialog close={() => setOverlay(null)} create={name => {
+      setCurrentCollection(studio.addCollection(name)); setOverlay(null); setStatus(`Opened the ${name} collection.`)
+    }} />}
+    {overlay === 'ai' && <AIDialog close={() => setOverlay(null)} settings={studio.settings} done={names => {
+      setOverlay(null)
+      generator.run({ type: 'external', names, settings: studio.settings, datasets: activeDatasets(studio.weights, studio.custom) })
+    }} />}
+  </>
+}
