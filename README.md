@@ -4,6 +4,8 @@ A local-first naming studio for brands, projects, usernames, characters, and fic
 
 [Open Nonameclature on GitHub Pages](https://subtlesayak.github.io/Nonameclature/)
 
+![Nonameclature’s live studio showing a sample camera brief and a grid of generated names](docs/screenshots/nonameclature-v0.2.png)
+
 ## About
 
 Start with a short brief and a few inspiration words. Nonameclature can blend them, build names from sounds or linguistic roots, or learn spelling patterns from a corpus. Use Hybrid for a mixed batch or pick a single method to explore a direction.
@@ -18,14 +20,34 @@ The studio runs in the browser. Generation, ranking, and saved collections work 
 - **A workspace for shortlisting.** Save favorites in project collections, preview type, hear names with an installed local voice, and generate variations.
 - **Sharing and exports.** Share the exact names in a batch or send a separate configuration link. Download TXT, CSV, results JSON, or a workspace file that includes the settings and custom corpus.
 
-## First use
+## How to use Nonameclature
 
-1. Choose **Brand**, **Project**, **Username**, or **Fantasy**.
-2. Describe what you’re naming, add inspiration words, and select **Generate names**.
-3. Open a result to inspect its score or generate variations. Bookmark the options you want to keep.
-4. Open **Corpora** to add training words, or **Advanced controls** to change the seed, model, filters, and ranking weights.
+### First use
+
+1. On **Studio**, choose **Brand**, **Project**, **Username**, or **Fantasy**.
+2. Describe what you’re naming and add inspiration words separated by commas. For example, try `Lens, Sync, Together` for a camera app.
+3. Leave **Method** on **Hybrid** for a mix of approaches, or choose one method. Select **Generate names**.
+4. To refine a batch, open **Advanced controls** and adjust the length, syllables, novelty, or other filters. Change the seed to try a different batch. If nothing matches, relax a filter and generate again.
 
 A seed reproduces a batch with the same app version, settings, corpora, and compatible Unicode segmentation. The v0.2 changes to multipart generation and novelty sampling can change batches made with older builds.
+
+### Generate from your own corpus
+
+1. Open **Corpora**. Paste into **Training words** and select **Use these words**, or choose **Import file** for a TXT or CSV file.
+2. Use underscores to separate parts that should be learned independently. For example, enter `Mira_Voss, Noli_Ross, Tavi_Mora` to train first and last names separately.
+3. In **Studio → Advanced controls → Corpus combination**, choose **Weighted** to set each corpus’s influence, **Append words** to pool entries, or **Join by position** to pair rows from the selected corpora.
+4. Use the mixer in **Corpora** to set weights or select corpora. To use your corpus on its own, turn off the built-in corpora. Return to **Studio**, select **Markov**, and generate.
+
+### Save and share a shortlist
+
+- Bookmark a result to save it to **Favorites**. Create a project collection from **Saved names → New collection**, then open a result’s details to add it to that collection.
+- Use the arrow on a result card to see its scores, preview its typography, or select **Generate variations**.
+- Open **Export → Share results** for a link to the exact batch. Choose **Share configuration** to send the seed and settings. The brief and inspiration words are optional.
+- Choose **Download TXT**, **Download CSV**, or **Download JSON** to save the results. **Export results and settings** also includes your settings and custom corpus in the file.
+
+### Use it offline
+
+Open the app once while connected and wait for **Offline ready** in the header. You can then reload, generate names, and access saved collections offline in the same browser. Export a shortlist as a file to take it to another device.
 
 ## Privacy and research
 
