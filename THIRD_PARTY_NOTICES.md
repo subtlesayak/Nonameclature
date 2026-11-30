@@ -11,3 +11,10 @@
 The original MarkovNameGenerator demo uses [CC BY-NC 4.0](https://github.com/Tw1ddle/MarkovNameGenerator/blob/c62d781b7d294c3110faf71c8c7f54691fdce236/LICENSE). Its website code, assets, and training data are outside this distribution.
 
 The independently curated corpus entries and descriptive lexicons are provided under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Every built-in corpus carries an ID, language, source, and license in `packages/datasets/index.ts`. An imported corpus remains user-provided and has no inferred license.
+
+## Optional lexical packs
+
+- **Open English WordNet 2025.1** derives from the Global Wordnet Association’s [Open English WordNet 2025 release](https://github.com/globalwordnet/english-wordnet/releases/tag/2025-edition). The pack retains selected headwords, senses, and links. [Open English WordNet attribution and CC BY 4.0 terms](https://github.com/globalwordnet/english-wordnet/blob/2025-edition/LICENSE.md) and the [Princeton WordNet license](https://github.com/globalwordnet/english-wordnet/blob/2025-edition/WNDB_License.txt) accompany it.
+- **CMU Pronouncing Dictionary 7479086.1** derives from the [pinned Carnegie Mellon University dictionary](https://github.com/cmusphinx/cmudict/tree/74790861f652b15e4ac49015a90074ad62a27690). The pack removes variant number suffixes, normalizes its keys, and retains distinct readings. The [CMUdict redistribution notice and disclaimer](https://github.com/cmusphinx/cmudict/blob/74790861f652b15e4ac49015a90074ad62a27690/LICENSE) accompany it.
+
+The [pack builder and provenance guide](docs/lexical-packs.md) explains how to reproduce the files and verify their source hashes.

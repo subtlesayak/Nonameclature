@@ -1,66 +1,41 @@
+import type { LexicalIndex } from '../lexical/index.ts'
+import { associations, roots, type StarterLexeme } from '../lexical/starter.ts'
+import type { LexicalMatch } from '../lexical/types.ts'
 import { editDistance, graphemes, pick, terms, unique } from './text.ts'
 import type { Candidate, Random, Tone } from './types.ts'
 
-type Lexeme = { text: string; meaning: string; tags: string[] }
-const lexeme = (text: string, meaning: string, tags: string): Lexeme => ({ text, meaning, tags: tags.split(' ') })
-
-const roots: Lexeme[] = [
-  lexeme('lumi', 'Latin lumen, light', 'light camera photo lens optics bright glow'),
-  lexeme('photo', 'Greek phōs, light', 'light camera image vision photography'),
-  lexeme('focal', 'Latin focus, hearth', 'focus camera lens vision'),
-  lexeme('chrono', 'Greek khronos, time', 'time schedule clock history'),
-  lexeme('syn', 'Greek syn, together', 'synchronize sync pair team share connection together'),
-  lexeme('nex', 'Latin nexus, a bond', 'together community bond connection connect network link'),
-  lexeme('opsis', 'Greek opsis, sight', 'camera vision optics image watch'),
-  lexeme('terra', 'Latin terra, earth', 'earth land garden nature outdoors travel'),
-  lexeme('aqua', 'Latin aqua, water', 'water ocean river sea'),
-  lexeme('aero', 'Greek aēr, air', 'air sky flight wind travel'),
-  lexeme('son', 'Latin sonus, sound', 'audio sound music voice song'),
-  lexeme('vox', 'Latin vox, voice', 'voice podcast speech conversation audio'),
-  lexeme('nav', 'Latin navis, ship', 'sail navigation boat travel map route'),
-  lexeme('via', 'Latin via, way', 'way travel road route journey navigation'),
-  lexeme('kin', 'Greek kinein, to move', 'motion movement dance exercise energy'),
-  lexeme('polis', 'Greek polis, city', 'city civic local culture town community'),
-  lexeme('memo', 'Latin memoria, memory', 'memory note record journal remember'),
-  lexeme('graph', 'Greek graphein, to write', 'write draw design chart data record'),
-  lexeme('nova', 'Latin novus, new', 'new star space innovation future'),
-  lexeme('folio', 'Latin folium, leaf', 'leaf document portfolio design book page'),
-  lexeme('svara', 'Sanskrit svara, tone or note', 'music voice tone sound language india'),
-  lexeme('jyoti', 'Sanskrit jyotis, light', 'light bright lamp dawn stars india'),
-  lexeme('vana', 'Sanskrit vana, forest', 'forest nature trees garden wilderness india'),
-  lexeme('mitra', 'Sanskrit mitra, friend', 'friend community together trust relationship india'),
-]
-const associations: Lexeme[] = [
-  lexeme('clique', 'a social circle and a play on a camera click', 'camera photo friends group community'),
-  lexeme('exposure', 'light reaching a camera and gaining attention', 'camera photo light attention publicity'),
-  lexeme('focus', 'optical sharpness and deliberate attention', 'camera lens optics productivity clarity'),
-  lexeme('aperture', 'a lens opening that controls how much light gets through', 'camera lens photo optics'),
-  lexeme('camaraderie', 'the trust and friendship found in a group', 'camera friends together link sharing team group community'),
-  lexeme('parallax', 'a shift in appearance when the viewer changes position', 'camera optics astronomy perspective design'),
-  lexeme('osmosis', 'a gradual transfer through a boundary', 'osmo membrane diffusion transfer science'),
-  lexeme('relay', 'passing a signal or handing off to a teammate', 'network signal team handoff connect radio transfer'),
-  lexeme('bridge', 'a physical crossing and a link between systems', 'connect connection app bridge sync network community'),
-  lexeme('weave', 'joining threads into a whole', 'team connection together network texture crafting'),
-  lexeme('kinship', 'the feeling of belonging and connection', 'friend community social together team relationship'),
-  lexeme('waypoint', 'a point of reference along a journey', 'travel map route outdoor navigation hiking'),
-  lexeme('compass', 'a navigation tool and a guide for decisions', 'travel map guidance navigation decisions'),
-  lexeme('pulse', 'a heartbeat, a beat in music, or a recurring signal', 'health fitness music audio signal'),
-  lexeme('groove', 'a record track, a rhythm, and a productive routine', 'music audio habits flow productivity'),
-  lexeme('ledger', 'a record of accounts or a place to keep track', 'money finance expense budget record'),
-  lexeme('nest', 'shelter and a place where things grow', 'home safety birds garden family growth'),
-  lexeme('canopy', 'a layer of leaves or an overhead shelter', 'nature forest garden plants home cover'),
-  lexeme('margin', 'space around a page and room to work', 'write book journal productivity notes design'),
-]
 const stop = new Set('about across after also another because being build could create does every from have idea into make naming names need only other really something than that their them these they thing this through tool used want were what when where which while will with would your app project open source'.split(' '))
 
-export function inspiration(brief: string, words: string) {
+type WordplaySource = StarterLexeme & { evidence?: LexicalMatch }
+
+export function inspiration(brief: string, words: string, lexical?: LexicalIndex) {
   const explicit = unique(terms(words)).filter(word => graphemes(word).length > 1).slice(0, 24)
   const topical = unique(terms(brief)).filter(word => graphemes(word).length > 2 && !stop.has(word)).slice(0, 24)
   const themes = new Set([...explicit, ...topical])
-  const relevant = (lexemes: Lexeme[]) => lexemes.filter(item =>
+  const relevant = (lexemes: StarterLexeme[]) => lexemes.filter(item =>
     item.tags.some(tag => themes.has(tag) || themes.has(tag + 's') || themes.has(tag + 'es')),
   )
-  return { explicit, topical, roots: relevant(roots), associations: relevant(associations) }
+  const local: WordplaySource[] = relevant(associations)
+  const matches = lexical?.related(explicit.length ? explicit : topical, 40, topical) ?? []
+  const known = new Set(local.map(item => item.text))
+  const expanded = matches.filter(match => !known.has(match.word)).map(evidence => ({
+    text: evidence.word, meaning: evidence.gloss, tags: [evidence.via], evidence,
+  }))
+  return { explicit, topical, roots: relevant(roots), associations: [...local, ...expanded], matches }
+}
+
+function preserveSourceWord(first: string, second: string, random: Random) {
+  const a = graphemes(first)
+  const b = graphemes(second)
+  if (a.length < 3 || b.length < 3) return portmanteau(first, second, random)
+  const exactOverlap = Math.min(5, a.length - 1, b.length - 1)
+  for (let size = exactOverlap; size > 1; size--) {
+    if (a.slice(-size).join('') === b.slice(0, size).join('')) return first + b.slice(size).join('')
+  }
+  const keepFirst = a.length <= 5 || (b.length > 5 && random() < .5)
+  return keepFirst
+    ? first + b.slice(-Math.max(3, Math.ceil(.6 * b.length))).join('')
+    : a.slice(0, Math.max(3, Math.ceil(.6 * a.length))).join('') + second
 }
 
 export function portmanteau(first: string, second: string, random: Random) {
@@ -112,14 +87,21 @@ export function phoneticName(tone: Tone, random: Random, syllables = 0) {
   }).join('')
 }
 
-export function createEngines(brief: string, words: string, corpus: readonly string[], tone: Tone, syllables: number) {
-  const vocabulary = inspiration(brief, words)
+export function createEngines(vocabulary: ReturnType<typeof inspiration>, corpus: readonly string[], tone: Tone, syllables: number) {
   const topicWords = unique([...vocabulary.explicit, ...vocabulary.topical])
   const lexicon = unique([...topicWords, ...vocabulary.associations.map(item => item.text)])
   const neutral = corpus.filter(word => /^[a-z]{3,16}$/.test(word))
   const syllableBank = unique([...lexicon, ...neutral].flatMap(syllableParts)).filter(part => part.length >= 2 && part.length <= 5)
-  const explicitBlend = unique([...vocabulary.explicit, ...vocabulary.associations.map(item => item.text)])
+  const explicitBlend = unique([...vocabulary.explicit, ...vocabulary.associations.map(item => item.text)]).filter(word => !word.includes(' '))
   const blendWords = explicitBlend.length > 1 ? explicitBlend : lexicon.length > 1 ? lexicon : unique([...lexicon, ...neutral])
+  const blendEvidence = new Map(vocabulary.matches.map(item => [item.word, item]))
+  const relationsByTerm = new Map<string, string[]>()
+  for (const item of vocabulary.matches) {
+    if (item.weight < .64 || item.word.includes(' ')) continue
+    const words = relationsByTerm.get(item.via) ?? []
+    words.push(item.word)
+    relationsByTerm.set(item.via, words)
+  }
   const rootPool = vocabulary.roots.length ? vocabulary.roots : roots
   const wordplayPool = vocabulary.associations
   const topic = (random: Random) => pick(vocabulary.explicit, random) ?? pick(topicWords, random)
@@ -127,10 +109,18 @@ export function createEngines(brief: string, words: string, corpus: readonly str
     topicWords,
     blend(random: Random): Candidate | undefined {
       const first = topic(random) ?? pick(blendWords, random)
-      const second = pick(blendWords.filter(word => word !== first), random)
-      if (!first || !second) return undefined
-      const name = portmanteau(first, second, random)
-      return name && name !== first && name !== second ? { name, method: 'blend', explanation: `${first} + ${second}`, sources: [first, second] } : undefined
+      if (!first) return undefined
+      const contextual = unique([...vocabulary.explicit, ...(relationsByTerm.get(first) ?? [])]).filter(word => word !== first)
+      const pool = vocabulary.matches.length && contextual.length && random() < .8 ? contextual : blendWords.filter(word => word !== first)
+      const second = pick(pool, random)
+      if (!second) return undefined
+      const name = vocabulary.matches.length && random() < .65
+        ? preserveSourceWord(first, second, random) : portmanteau(first, second, random)
+      const evidence = blendEvidence.get(second)
+      return name && name !== first && name !== second ? {
+        name, method: 'blend', explanation: `${first} + ${second}`, sources: [first, second],
+        ...(evidence ? { evidence } : {}),
+      } : undefined
     },
     phonetic(random: Random): Candidate {
       return { name: phoneticName(tone, random, syllables), method: 'phonetic', explanation: 'Built from sound patterns', sources: [] }
@@ -152,10 +142,13 @@ export function createEngines(brief: string, words: string, corpus: readonly str
     wordplay(random: Random): Candidate | undefined {
       const match = pick(wordplayPool, random)
       if (!match) return undefined
-      const term = topic(random)
+      const term = match.evidence?.via ?? topic(random)
       const plain = random() < 0.63 || !term || match.text === term
       const name = plain ? match.text : portmanteau(term, match.text, random)
-      return name ? { name, method: 'wordplay', explanation: `${match.text} — ${match.meaning}`, sources: [match.text, ...(term ? [term] : [])] } : undefined
+      return name ? {
+        name, method: 'wordplay', explanation: `${match.text} — ${match.meaning}`, sources: [match.text, ...(term ? [term] : [])],
+        ...(match.evidence ? { evidence: match.evidence } : {}),
+      } : undefined
     },
   }
 }

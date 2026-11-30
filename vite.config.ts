@@ -24,6 +24,7 @@ function offlineCache(): Plugin {
       const files = readdirSync(outDir, { recursive: true, withFileTypes: true })
         .filter(entry => entry.isFile() && entry.name !== 'sw.js')
         .map(entry => resolve(entry.parentPath, entry.name).slice(outDir.length + 1).replaceAll('\\', '/'))
+        .filter(file => !file.startsWith('lexical-packs/') || !file.endsWith('/pack.bin'))
         .sort()
       const hash = createHash('sha256')
       for (const file of files) hash.update(file).update(readFileSync(resolve(outDir, file)))

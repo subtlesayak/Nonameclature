@@ -1,0 +1,39 @@
+# Naming quality benchmark
+
+The [benchmark fixtures](../benchmarks/briefs.json) contain eight briefs across brand, project, username, and fantasy naming. The runner generates ten names per brief for three fixed seeds. It records candidate names, methods, sources, and metrics by seed. Keep the fixture, seed choices, and pack versions fixed when comparing engine changes.
+
+```sh
+npm run benchmark -- --label control --runs 3
+npm run benchmark -- --label lexical-packs --runs 3 --lexical-packs
+```
+
+Timing measures in-process generation with packs already decoded, after one warm-up per brief and seed. It excludes downloads and browser rendering. Use the same device and Node version for timing comparisons.
+
+| Metric | How to read it |
+| --- | --- |
+| Visible topic overlap | Fraction of names containing a reference word from the fixture. This is a surface-level relevance proxy. It can miss a good synonym and reward an awkward literal blend. |
+| English reading rate | Fraction of Latin-script names passing vowel and consonant-run checks. A fluent speaker should assess pronounceability and ambiguity. |
+| Diversity | Mean pairwise normalized edit distance within each batch. A higher value means the returned spellings differ more. |
+| Fill rate and duplicate rate | Number returned as a fraction of the requested batch, and duplicate Unicode-normalized names as a fraction of names returned. |
+| Constraint compliance | Fraction meeting the fixture’s length, text, pattern, and syllable constraints. A batch with no results contributes to fill rate and has no compliance value. |
+| Generation time | Median wall time for each repeated batch. The aggregate averages those medians. |
+
+## Initial comparison
+
+The [frozen v0.2 baseline](../benchmarks/v0.2-baseline.json) contains the deterministic result portion. The current engine with packs off matched it byte for byte. Installing the initial packs intentionally changes candidates and ranking. Use the same pack versions as well as the same app, seed, settings, and corpora to reproduce a packed run.
+
+| Metric | v0.2 baseline | WordNet 2025.1 and CMUdict 7479086.1 |
+| --- | ---: | ---: |
+| Visible topic overlap | 23.3% | 74.6% |
+| English reading rate | 99.2% | 99.6% |
+| Diversity | 0.701 | 0.780 |
+| Fill rate | 100% | 100% |
+| Duplicate rate | 0% | 0% |
+| Constraint compliance | 100% | 100% |
+| Generation time on the development machine | 17.1 ms | 16.5 ms |
+
+The first packed run had 17.5% visible overlap. Limiting expansion to the supplied inspiration words where available, checking sense descriptions against the brief, and favoring blends that carry visible source material raised that result. Treat the timing differences as run-to-run measurements.
+
+## Human review
+
+Review output in a shuffled order without displaying the engine or its score. For each candidate, rate brief relevance, ease of saying it aloud, and whether its suggested origin is recognizable. Use 0 for poor, 1 for workable, and 2 for strong. Inspect near-duplicates and note cases where the automated metrics and reviewers disagree. Report the sample size and the language the reviewers assessed.

@@ -92,6 +92,8 @@ Use `--brief`, `--mode`, or `--corpus` for more control. The CLI and browser sha
 ## Project notes and license
 
 - [Architecture and tests](docs/architecture.md)
+- [Lexical packs and attribution](docs/lexical-packs.md)
+- [Naming quality benchmark](docs/quality-benchmark.md)
 - [Upstream fork and port audit](FORK_AUDIT.md)
 - [Roadmap](ROADMAP.md)
 - [License](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md)

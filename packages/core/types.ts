@@ -1,3 +1,5 @@
+import type { LexicalMatch } from '../lexical/types.ts'
+
 export const methods = ['hybrid', 'markov', 'blend', 'phonetic', 'syllable', 'roots', 'wordplay'] as const
 export type Method = typeof methods[number]
 export type Engine = Exclude<Method, 'hybrid'> | 'mutation' | 'ai'
@@ -8,8 +10,8 @@ export type Mix = 'weighted' | 'append' | 'join'
 export type Scores = { relevance: number; pronunciation: number; novelty: number; brevity: number; memorability: number }
 export type Dataset = { id: string; name: string; language: string; source: string; license: string; words: readonly string[] }
 export type WeightedDataset = { dataset: Dataset; weight: number }
-export type Candidate = { name: string; method: Engine; explanation: string; sources: string[] }
-export type Result = Candidate & { score: number; scores: Scores }
+export type Candidate = { name: string; method: Engine; explanation: string; sources: string[]; evidence?: LexicalMatch }
+export type Result = Candidate & { score: number; scores: Scores; pronunciations?: string[] }
 export type Settings = {
   brief: string; words: string; mode: Mode; tone: Tone; method: Method; seed: string
   count: number; timeLimit: number; order: number; prior: number; backoff: boolean; mix: Mix

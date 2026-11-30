@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowUpRight, Copy, Shuffle, Volume2 } from 'lucide-react'
 import { engineNames, type Result, type Scores } from '../../../../packages/core/index.ts'
 import { checkComDomain, checkGitHubProfile, researchLinks, searchGitHub } from '../../../../packages/integrations/research.ts'
+import { packCatalog } from '../../../../packages/lexical/catalog.ts'
 import { inCollection, type Collection } from '../store.ts'
 import { Dialog } from './Dialog.tsx'
 
@@ -20,6 +21,7 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
   const [research, setResearch] = useState<Partial<Record<keyof typeof researchTitles, { status: string; detail: string; links?: { label: string; url: string }[] }>>>({})
   const [searching, setSearching] = useState<keyof typeof researchTitles>()
   const references = researchLinks(item.name)
+  const lexicalSource = packCatalog.find(pack => pack.id === item.evidence?.source)
   const checks = {
     domain: { label: 'Check .com registry', run: checkComDomain },
     github: { label: 'Search public repos', run: searchGitHub },
@@ -42,6 +44,7 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
       <span className={'method method-' + item.method}>{engineNames[item.method]}</span>
       <div className={'type-preview font-' + font} dir="auto">{item.name}</div>
       <p dir="auto">{item.explanation}</p>
+      {item.evidence && <p>Lexical evidence from {lexicalSource?.title ?? item.evidence.source} · {item.evidence.relation} of <bdi>{item.evidence.via}</bdi></p>}
       <div className="button-row">
         <label className="sr-only" htmlFor="preview-font">Preview font</label>
         <select id="preview-font" value={font} onChange={event => setFont(event.target.value as keyof typeof fonts)}>
@@ -63,7 +66,8 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
             <span>{value}</span>
           </div>)}
         </div>
-        <p>Pronounceability and syllables use Latin-script rules. Other scripts receive a neutral pronounceability score.</p>
+        {item.pronunciations?.length ? <p>CMU Dictionary pronunciation (ARPAbet) <code>{item.pronunciations.join(' · ')}</code></p>
+          : <p>Pronounceability and syllables use Latin-script rules for this name. Other scripts receive a neutral pronounceability score.</p>}
       </section>
       <section>
         <h3>Save to a collection</h3>

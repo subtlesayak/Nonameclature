@@ -135,3 +135,18 @@ export function trainMarkov(corpora: readonly WeightedDataset[], settings: Pick<
     return parts.join(' ')
   }
 }
+
+export class MarkovModelCache {
+  private readonly models = new Map<string, ReturnType<typeof trainMarkov>>()
+
+  get(corpora: readonly WeightedDataset[], settings: Pick<Settings, 'order' | 'prior' | 'backoff' | 'mix'>) {
+    const key = JSON.stringify([settings.order, settings.prior, settings.backoff, settings.mix,
+      corpora.map(({ weight, dataset }) => [weight, dataset.words])])
+    const cached = this.models.get(key)
+    if (cached) this.models.delete(key)
+    const model = cached ?? trainMarkov(corpora, settings)
+    this.models.set(key, model)
+    if (this.models.size > 3) this.models.delete(this.models.keys().next().value!)
+    return model
+  }
+}

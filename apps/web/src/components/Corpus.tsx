@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { BookOpen, FileUp, X } from 'lucide-react'
 import { datasets, importCorpus, modeWeights } from '../../../../packages/datasets/index.ts'
 import { useStudio } from '../store.ts'
+import { LexicalPacks } from './LexicalPacks.tsx'
 
 export function Corpus({ notify }: { notify: (message: string) => void }) {
   const { custom, weights, setCustom, setWeights, settings } = useStudio()
@@ -23,7 +24,8 @@ export function Corpus({ notify }: { notify: (message: string) => void }) {
     }
   }
 
-  return <div className="corpus-layout">
+  return <div className="corpora-view">
+    <div className="corpus-layout">
     <section className="panel large-panel" aria-labelledby="mixer-title">
       <div className="section-top"><div><h2 id="mixer-title">Dataset mixer</h2><p>{weighted
         ? 'Adjust how much each corpus influences Markov generation.'
@@ -71,5 +73,7 @@ export function Corpus({ notify }: { notify: (message: string) => void }) {
         }}><X size={16} /> Remove from mixer</button>}
       </form>
     </section>
+    </div>
+    <LexicalPacks notify={notify} />
   </div>
 }

@@ -221,6 +221,7 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
 .empty p { margin: 0; max-width: 29rem; font-size: .9rem; }
 .error { border: 1px solid var(--problem); border-radius: .5rem; padding: .6rem .72rem; color: var(--problem); background: var(--problem-bg); margin: 0 0 .65rem; font-size: .86rem; overflow-wrap: anywhere; }
 .corpus-layout { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); }
+.corpora-view { display: grid; gap: 1rem; }
 .large-panel, .collections { padding: clamp(.9rem, 3vw, 1.35rem); }
 .large-panel .section-top, .collections h2 { margin-bottom: 1rem; }
 .help-guide { display: grid; gap: 1.55rem; max-width: 54rem; margin-inline: auto; }
@@ -242,6 +243,9 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
 .dataset-enabled { grid-column: 1 / -1; justify-self: end; }
 .dataset-control output { font-variant-numeric: tabular-nums; color: var(--accent); text-align: end; font-size: .85rem; }
 .dataset-source { grid-column: 1 / -1; font-size: .74rem; color: var(--muted); overflow-wrap: anywhere; }
+.lexical-pack { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem .9rem; border-top: 1px solid var(--line); padding-block: .8rem; }
+.lexical-pack-links { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .35rem .92rem; font-size: .78rem; }
+.lexical-pack-links a { text-decoration: underline; text-underline-offset: .15em; }
 .file-button { display: inline-flex; position: relative; cursor: pointer; }
 .file-button input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 .file-button:focus-within { outline: 2px solid var(--focus); outline-offset: 3px; }
@@ -319,5 +323,6 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
   .name-card { padding-inline: .56rem; min-height: 145px; }
   .name-list .name-card { display: flex; align-items: stretch; gap: .15rem; }
   .dataset { grid-template-columns: minmax(0, 1fr); }
+  .lexical-pack { grid-template-columns: minmax(0, 1fr); }
   .score-line { grid-template-columns: minmax(5rem, auto) minmax(1.25rem, 1fr) 1.5rem; }
 }

@@ -1,33 +1,56 @@
+import type { LexicalIndex } from '../lexical/index.ts'
+import type { LexicalMatch } from '../lexical/types.ts'
 import { estimateSyllables, graphemes, normalize, similarity } from './text.ts'
 import type { Candidate, Result, Scores, Settings } from './types.ts'
 
 const clamp = (score: number) => Math.min(100, Math.max(0, Math.round(score)))
 
-export function makeScorer(topics: readonly string[], corpus: readonly string[], settings: Settings) {
+function sourceRetention(name: string, term: readonly string[]) {
+  const longest = term.length - 1
+  const minimum = Math.max(3, Math.ceil(term.length / 2))
+  for (let size = longest; size >= minimum; size--) {
+    if (name.includes(term.slice(0, size).join('')) || name.includes(term.slice(-size).join(''))) return size / term.length
+  }
+  return 0
+}
+
+export function makeScorer(topics: readonly string[], corpus: readonly string[], settings: Settings,
+  { lexical, matches = [] }: { lexical?: LexicalIndex; matches?: readonly LexicalMatch[] } = {}) {
   const exact = new Set(corpus.map(normalize))
   const words = [...exact]
   const sampleCount = Math.min(words.length, 320)
   const corpusSamples = Array.from({ length: sampleCount }, (_, index) => graphemes(words[Math.floor(index * words.length / sampleCount)]))
   const topicSamples = topics.map(term => ({ term, letters: graphemes(term) }))
+  const relatedTopics = new Map(matches.map(match => [match.word, match.weight]))
   const totalWeights = Object.values(settings.ranking).reduce((a, b) => a + b, 0)
   return (candidate: Candidate): Result => {
     const name = normalize(candidate.name)
     const letters = graphemes(name)
-    const syllables = estimateSyllables(name)
+    const pronunciations = lexical?.pronunciations(name).slice(0, 3) ?? []
+    const syllables = pronunciations.length ? (pronunciations[0].match(/[012]/g) ?? []).length : estimateSyllables(name)
     const plain = name.normalize('NFD').replace(/\p{M}/gu, '')
     const latin = /^[a-z '_’-]+$/u.test(plain)
     const awkward = (plain.match(/[^aeiouy '_’-]{4,}|[aeiouy]{4,}|(.)\1\1/g) ?? []).length
     const difficultSuffix = /(?<![aeiouy])(?:hip|que|llax)(?=[ _]|$)/u.test(plain)
+    const semanticMatch = [name, ...candidate.sources.map(normalize)].reduce((best, word) => {
+      const relation = relatedTopics.get(word) ?? 0
+      return Math.max(best, (name.includes(word) ? .85 : .66) * relation)
+    }, 0)
     const strongestTopic = topicSamples.reduce((best, { term, letters: tokens }) => {
       const related = candidate.sources.some(source => normalize(source) === term)
+      if (lexical && related) {
+        const carried = name.includes(term) ? 1 : .94 * sourceRetention(name, tokens)
+        return Math.max(best, carried, similarity(letters, tokens))
+      }
       return Math.max(best, related || name.includes(term) ? 1 : similarity(letters, tokens))
-    }, 0)
+    }, semanticMatch)
     const nearestCorpus = exact.has(name) ? 1 : corpusSamples.reduce((best, tokens) => {
       if (1 - Math.abs(letters.length - tokens.length) / Math.max(letters.length, tokens.length, 1) <= best) return best
       return Math.max(best, similarity(letters, tokens))
     }, 0)
     const targetLength = settings.mode === 'Username' ? 7 : settings.mode === 'Fantasy' ? 9 : 8
-    const pronunciation = latin ? clamp(98 - 20 * awkward - (difficultSuffix ? 10 : 0) - 9 * Math.max(0, syllables - 3) - (syllables === 1 && letters.length > 7 ? 14 : 0)) : 65
+    const pronunciation = pronunciations.length ? clamp(98 - 7 * Math.max(0, syllables - 3))
+      : latin ? clamp(98 - 20 * awkward - (difficultSuffix ? 10 : 0) - 9 * Math.max(0, syllables - 3) - (syllables === 1 && letters.length > 7 ? 14 : 0)) : 65
     const scores: Scores = {
       relevance: topicSamples.length ? clamp(28 + 69 * strongestTopic + (candidate.method === 'wordplay' ? 6 : 0)) : 65,
       pronunciation,
@@ -37,6 +60,6 @@ export function makeScorer(topics: readonly string[], corpus: readonly string[],
     }
     const weight = (key: keyof Scores) => totalWeights > 0 ? settings.ranking[key] / totalWeights : 0.2
     const score = clamp((Object.keys(scores) as (keyof Scores)[]).reduce((sum, key) => sum + scores[key] * weight(key), 0))
-    return { ...candidate, scores, score }
+    return { ...candidate, scores, score, ...(pronunciations.length ? { pronunciations } : {}) }
   }
 }

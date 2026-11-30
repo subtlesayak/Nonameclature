@@ -1,0 +1,70 @@
+{
+  "format": 1,
+  "seeds": ["field-notes-01", "copper-fern", "orbit-24"],
+  "cases": [
+    {
+      "id": "repair-cafe",
+      "mode": "Brand",
+      "brief": "A neighborhood repair cafe where volunteers mend broken objects and teach practical skills.",
+      "words": "repair, mend, reuse, neighbor",
+      "anchors": ["fix", "mend", "repair", "reuse", "patch", "hands", "repair", "craft", "neighbor", "second life", "restore"],
+      "filters": { "min": 5, "max": 13 }
+    },
+    {
+      "id": "urban-garden",
+      "mode": "Brand",
+      "brief": "A small seed company for balcony gardens and edible plants in crowded cities.",
+      "words": "seed, balcony, sprout, urban",
+      "anchors": ["seed", "root", "plant", "sprout", "urban", "grow", "leaf", "bloom", "harvest", "garden", "green"],
+      "filters": { "min": 5, "max": 12 }
+    },
+    {
+      "id": "camera-sync",
+      "mode": "Project",
+      "brief": "A camera interoperability utility that synchronizes lenses and cameras without depending on a single manufacturer.",
+      "words": "lens, sync, camera, connection",
+      "anchors": ["lens", "sync", "camera", "optic", "focus", "relay", "bridge", "shutter", "sensor", "frame", "aperture"],
+      "filters": { "min": 5, "max": 13 }
+    },
+    {
+      "id": "offline-trail",
+      "mode": "Project",
+      "brief": "An offline map app that makes route finding simple when hiking and records waypoints.",
+      "words": "trail, map, waypoint, compass",
+      "anchors": ["trail", "map", "route", "waypoint", "compass", "path", "guide", "route", "track", "bearing", "nav"],
+      "filters": { "min": 4, "max": 14, "excludes": "net" }
+    },
+    {
+      "id": "bird-photographer",
+      "mode": "Username",
+      "brief": "A playful handle for a birder who photographs herons by the water at dawn.",
+      "words": "heron, marsh, dawn, bird",
+      "anchors": ["heron", "marsh", "dawn", "bird", "wing", "feather", "water", "reed", "delta", "lens"],
+      "filters": { "min": 5, "max": 12, "regex": "^[a-z0-9_]+$" }
+    },
+    {
+      "id": "software-maker",
+      "mode": "Username",
+      "brief": "A compact public handle for a developer who writes tiny terminal tools and works with text.",
+      "words": "shell, code, terminal, byte",
+      "anchors": ["shell", "code", "terminal", "byte", "prompt", "cli", "script", "text", "hack", "pipe", "loop"],
+      "filters": { "min": 4, "max": 10, "regex": "^[a-z0-9_]+$" }
+    },
+    {
+      "id": "tidal-archive",
+      "mode": "Fantasy",
+      "brief": "A keeper of a moonlit tidal archive whose people catalogue memories carried by the ocean.",
+      "words": "tide, moon, memory, archive",
+      "anchors": ["tide", "moon", "memory", "archive", "sea", "luna", "tale", "river", "echo", "water", "scribe"],
+      "filters": { "min": 5, "max": 14 }
+    },
+    {
+      "id": "forest-haven",
+      "mode": "Fantasy",
+      "brief": "A settlement in an old forest with warm lights and a quiet river running under the paths.",
+      "words": "willow, fern, river, refuge",
+      "anchors": ["willow", "fern", "river", "refuge", "grove", "forest", "wood", "home", "haven", "light", "brook"],
+      "filters": { "min": 4, "max": 14 }
+    }
+  ]
+}

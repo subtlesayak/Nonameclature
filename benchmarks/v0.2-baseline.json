@@ -1,0 +1,2268 @@
+{
+  "format": 1,
+  "label": "v0.2-baseline",
+  "seeds": [
+    "field-notes-01",
+    "copper-fern",
+    "orbit-24"
+  ],
+  "cases": [
+    {
+      "id": "repair-cafe",
+      "mode": "Brand",
+      "batches": [
+        {
+          "seed": "field-notes-01",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0.3,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.644,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "Viarepair",
+              "method": "roots",
+              "sources": [
+                "via",
+                "repair"
+              ]
+            },
+            {
+              "name": "Menpair",
+              "method": "blend",
+              "sources": [
+                "mend",
+                "repair"
+              ]
+            },
+            {
+              "name": "Reuhbor",
+              "method": "blend",
+              "sources": [
+                "reuse",
+                "neighbor"
+              ]
+            },
+            {
+              "name": "Repaireuse",
+              "method": "blend",
+              "sources": [
+                "repair",
+                "reuse"
+              ]
+            },
+            {
+              "name": "Repaighbor",
+              "method": "blend",
+              "sources": [
+                "repair",
+                "neighbor"
+              ]
+            },
+            {
+              "name": "Reusighbor",
+              "method": "blend",
+              "sources": [
+                "reuse",
+                "neighbor"
+              ]
+            },
+            {
+              "name": "Novamend",
+              "method": "roots",
+              "sources": [
+                "nova",
+                "mend"
+              ]
+            },
+            {
+              "name": "Menighbor",
+              "method": "blend",
+              "sources": [
+                "mend",
+                "neighbor"
+              ]
+            },
+            {
+              "name": "Mepair",
+              "method": "blend",
+              "sources": [
+                "mend",
+                "repair"
+              ]
+            },
+            {
+              "name": "Menhbor",
+              "method": "blend",
+              "sources": [
+                "mend",
+                "neighbor"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": "copper-fern",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0.4,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.706,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "Neighbend",
+              "method": "blend",
+              "sources": [
+                "neighbor",
+                "mend"
+              ]
+            },
+            {
+              "name": "Reighbor",
+              "method": "blend",
+              "sources": [
+                "reuse",
+                "neighbor"
+              ]
+            },
+            {
+              "name": "Reughbor",
+              "method": "blend",
+              "sources": [
+                "reuse",
+                "neighbor"
+              ]
+            },
+            {
+              "name": "Repaind",
+              "method": "blend",
+              "sources": [
+                "repair",
+                "mend"
+              ]
+            },
+            {
+              "name": "Crumendawn",
+              "method": "markov",
+              "sources": []
+            },
+            {
+              "name": "Repaireuse",
+              "method": "blend",
+              "sources": [
+                "repair",
+                "reuse"
+              ]
+            },
+            {
+              "name": "Mepair",
+              "method": "blend",
+              "sources": [
+                "mend",
+                "repair"
+              ]
+            },
+            {
+              "name": "Reuend",
+              "method": "blend",
+              "sources": [
+                "reuse",
+                "mend"
+              ]
+            },
+            {
+              "name": "Sonmend",
+              "method": "roots",
+              "sources": [
+                "son",
+                "mend"
+              ]
+            },
+            {
+              "name": "Neighboreuse",
+              "method": "blend",
+              "sources": [
+                "neighbor",
+                "reuse"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": "orbit-24",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0.8,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.743,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "Opsismend",
+              "method": "roots",
+              "sources": [
+                "opsis",
+                "mend"
+              ]
+            },
+            {
+              "name": "Reusend",
+              "method": "blend",
+              "sources": [
+                "reuse",
+                "mend"
+              ]
+            },
+            {
+              "name": "Aquamend",
+              "method": "roots",
+              "sources": [
+                "aqua",
+                "mend"
+              ]
+            },
+            {
+              "name": "Repaireuse",
+              "method": "blend",
+              "sources": [
+                "repair",
+                "reuse"
+              ]
+            },
+            {
+              "name": "Memoreuse",
+              "method": "roots",
+              "sources": [
+                "memo",
+                "reuse"
+              ]
+            },
+            {
+              "name": "Rephbor",
+              "method": "blend",
+              "sources": [
+                "repair",
+                "neighbor"
+              ]
+            },
+            {
+              "name": "Meneighbor",
+              "method": "blend",
+              "sources": [
+                "mend",
+                "neighbor"
+              ]
+            },
+            {
+              "name": "Graphreuse",
+              "method": "roots",
+              "sources": [
+                "graph",
+                "reuse"
+              ]
+            },
+            {
+              "name": "Nexneighbor",
+              "method": "roots",
+              "sources": [
+                "nex",
+                "neighbor"
+              ]
+            },
+            {
+              "name": "Meuse",
+              "method": "blend",
+              "sources": [
+                "mend",
+                "reuse"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "urban-garden",
+      "mode": "Brand",
+      "batches": [
+        {
+          "seed": "field-notes-01",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0.1,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.662,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "Urbnopy",
+              "method": "wordplay",
+              "sources": [
+                "canopy",
+                "urban"
+              ]
+            },
+            {
+              "name": "Urbarout",
+              "method": "blend",
+              "sources": [
+                "urban",
+                "sprout"
+              ]
+            },
+            {
+              "name": "Seelcony",
+              "method": "blend",
+              "sources": [
+                "seed",
+                "balcony"
+              ]
+            },
+            {
+              "name": "Balcopy",
+              "method": "wordplay",
+              "sources": [
+                "canopy",
+                "balcony"
+              ]
+            },
+            {
+              "name": "Seenopy",
+              "method": "wordplay",
+              "sources": [
+                "canopy",
+                "seed"
+              ]
+            },
+            {
+              "name": "Vanaseed",
+              "method": "roots",
+              "sources": [
+                "vana",
+                "seed"
+              ]
+            },
+            {
+              "name": "Balcout",
+              "method": "blend",
+              "sources": [
+                "balcony",
+                "sprout"
+              ]
+            },
+            {
+              "name": "Selcony",
+              "method": "blend",
+              "sources": [
+                "seed",
+                "balcony"
+              ]
+            },
+            {
+              "name": "Balcrout",
+              "method": "blend",
+              "sources": [
+                "balcony",
+                "sprout"
+              ]
+            },
+            {
+              "name": "Canopy",
+              "method": "wordplay",
+              "sources": [
+                "canopy",
+                "sprout"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": "copper-fern",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.667,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "Balcnopy",
+              "method": "wordplay",
+              "sources": [
+                "canopy",
+                "balcony"
+              ]
+            },
+            {
+              "name": "Urbarout",
+              "method": "blend",
+              "sources": [
+                "urban",
+                "sprout"
+              ]
+            },
+            {
+              "name": "Urbopy",
+              "method": "wordplay",
+              "sources": [
+                "canopy",
+                "urban"
+              ]
+            },
+            {
+              "name": "Balconest",
+              "method": "blend",
+              "sources": [
+                "balcony",
+                "nest"
+              ]
+            },
+            {
+              "name": "Balcoeed",
+              "method": "blend",
+              "sources": [
+                "balcony",
+                "seed"
+              ]
+            },
+            {
+              "name": "Urbaeed",
+              "method": "blend",
+              "sources": [
+                "urban",
+                "seed"
+              ]
+            },
+            {
+              "name": "Balcout",
+              "method": "blend",
+              "sources": [
+                "balcony",
+                "sprout"
+              ]
+            },
+            {
+              "name": "Balcorout",
+              "method": "blend",
+              "sources": [
+                "balcony",
+                "sprout"
+              ]
+            },
+            {
+              "name": "Canopy",
+              "method": "wordplay",
+              "sources": [
+                "canopy",
+                "sprout"
+              ]
+            },
+            {
+              "name": "Secony",
+              "method": "blend",
+              "sources": [
+                "seed",
+                "balcony"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": "orbit-24",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0.3,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.697,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "Urbanest",
+              "method": "wordplay",
+              "sources": [
+                "nest",
+                "urban"
+              ]
+            },
+            {
+              "name": "Sprourban",
+              "method": "blend",
+              "sources": [
+                "sprout",
+                "urban"
+              ]
+            },
+            {
+              "name": "Balconest",
+              "method": "wordplay",
+              "sources": [
+                "nest",
+                "balcony"
+              ]
+            },
+            {
+              "name": "Balcoed",
+              "method": "blend",
+              "sources": [
+                "balcony",
+                "seed"
+              ]
+            },
+            {
+              "name": "Seecony",
+              "method": "blend",
+              "sources": [
+                "seed",
+                "balcony"
+              ]
+            },
+            {
+              "name": "Balcout",
+              "method": "blend",
+              "sources": [
+                "balcony",
+                "sprout"
+              ]
+            },
+            {
+              "name": "Balcoopy",
+              "method": "blend",
+              "sources": [
+                "balcony",
+                "canopy"
+              ]
+            },
+            {
+              "name": "Canopy",
+              "method": "wordplay",
+              "sources": [
+                "canopy",
+                "sprout"
+              ]
+            },
+            {
+              "name": "Seeopy",
+              "method": "wordplay",
+              "sources": [
+                "canopy",
+                "seed"
+              ]
+            },
+            {
+              "name": "Urbanopy",
+              "method": "blend",
+              "sources": [
+                "urban",
+                "canopy"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "camera-sync",
+      "mode": "Project",
+      "batches": [
+        {
+          "seed": "field-notes-01",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0.2,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.767,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "Exposure",
+              "method": "wordplay",
+              "sources": [
+                "exposure",
+                "sync"
+              ]
+            },
+            {
+              "name": "Lenallax",
+              "method": "blend",
+              "sources": [
+                "lens",
+                "parallax"
+              ]
+            },
+            {
+              "name": "Synclique",
+              "method": "wordplay",
+              "sources": [
+                "clique",
+                "sync"
+              ]
+            },
+            {
+              "name": "Lenrture",
+              "method": "wordplay",
+              "sources": [
+                "aperture",
+                "lens"
+              ]
+            },
+            {
+              "name": "Parallax",
+              "method": "wordplay",
+              "sources": [
+                "parallax",
+                "connection"
+              ]
+            },
+            {
+              "name": "Syposure",
+              "method": "wordplay",
+              "sources": [
+                "exposure",
+                "sync"
+              ]
+            },
+            {
+              "name": "Aperture",
+              "method": "wordplay",
+              "sources": [
+                "aperture",
+                "lens"
+              ]
+            },
+            {
+              "name": "Conneallax",
+              "method": "wordplay",
+              "sources": [
+                "parallax",
+                "connection"
+              ]
+            },
+            {
+              "name": "Carallax",
+              "method": "blend",
+              "sources": [
+                "camera",
+                "parallax"
+              ]
+            },
+            {
+              "name": "Cameique",
+              "method": "blend",
+              "sources": [
+                "camera",
+                "clique"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": "copper-fern",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0.1,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.687,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "Exposure",
+              "method": "wordplay",
+              "sources": [
+                "exposure",
+                "lens"
+              ]
+            },
+            {
+              "name": "Lexposure",
+              "method": "blend",
+              "sources": [
+                "lens",
+                "exposure"
+              ]
+            },
+            {
+              "name": "Synclique",
+              "method": "wordplay",
+              "sources": [
+                "clique",
+                "sync"
+              ]
+            },
+            {
+              "name": "Conneeave",
+              "method": "blend",
+              "sources": [
+                "connection",
+                "weave"
+              ]
+            },
+            {
+              "name": "Lerture",
+              "method": "blend",
+              "sources": [
+                "lens",
+                "aperture"
+              ]
+            },
+            {
+              "name": "Conneave",
+              "method": "blend",
+              "sources": [
+                "connection",
+                "weave"
+              ]
+            },
+            {
+              "name": "Lenique",
+              "method": "blend",
+              "sources": [
+                "lens",
+                "clique"
+              ]
+            },
+            {
+              "name": "Connecus",
+              "method": "blend",
+              "sources": [
+                "connection",
+                "focus"
+              ]
+            },
+            {
+              "name": "Synsure",
+              "method": "blend",
+              "sources": [
+                "sync",
+                "exposure"
+              ]
+            },
+            {
+              "name": "Conneceave",
+              "method": "blend",
+              "sources": [
+                "connection",
+                "weave"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": "orbit-24",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0.4,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.789,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "Lexposure",
+              "method": "wordplay",
+              "sources": [
+                "exposure",
+                "lens"
+              ]
+            },
+            {
+              "name": "Exposure",
+              "method": "wordplay",
+              "sources": [
+                "exposure",
+                "connection"
+              ]
+            },
+            {
+              "name": "Aperture",
+              "method": "wordplay",
+              "sources": [
+                "aperture",
+                "lens"
+              ]
+            },
+            {
+              "name": "Synclique",
+              "method": "blend",
+              "sources": [
+                "sync",
+                "clique"
+              ]
+            },
+            {
+              "name": "Parallax",
+              "method": "wordplay",
+              "sources": [
+                "parallax",
+                "connection"
+              ]
+            },
+            {
+              "name": "Photolens",
+              "method": "roots",
+              "sources": [
+                "photo",
+                "lens"
+              ]
+            },
+            {
+              "name": "Lenosure",
+              "method": "blend",
+              "sources": [
+                "lens",
+                "exposure"
+              ]
+            },
+            {
+              "name": "Lenction",
+              "method": "blend",
+              "sources": [
+                "lens",
+                "connection"
+              ]
+            },
+            {
+              "name": "Sysure",
+              "method": "wordplay",
+              "sources": [
+                "exposure",
+                "sync"
+              ]
+            },
+            {
+              "name": "Focallens",
+              "method": "roots",
+              "sources": [
+                "focal",
+                "lens"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "offline-trail",
+      "mode": "Project",
+      "batches": [
+        {
+          "seed": "field-notes-01",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0.4,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.672,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "Waypoint",
+              "method": "wordplay",
+              "sources": [
+                "waypoint",
+                "compass"
+              ]
+            },
+            {
+              "name": "Waypoiap",
+              "method": "blend",
+              "sources": [
+                "waypoint",
+                "map"
+              ]
+            },
+            {
+              "name": "Maypoint",
+              "method": "blend",
+              "sources": [
+                "map",
+                "waypoint"
+              ]
+            },
+            {
+              "name": "Traypoint",
+              "method": "blend",
+              "sources": [
+                "trail",
+                "waypoint"
+              ]
+            },
+            {
+              "name": "Trapass",
+              "method": "blend",
+              "sources": [
+                "trail",
+                "compass"
+              ]
+            },
+            {
+              "name": "Waypompass",
+              "method": "blend",
+              "sources": [
+                "waypoint",
+                "compass"
+              ]
+            },
+            {
+              "name": "Mampass",
+              "method": "blend",
+              "sources": [
+                "map",
+                "compass"
+              ]
+            },
+            {
+              "name": "Austrail",
+              "method": "syllable",
+              "sources": [
+                "aus",
+                "trail"
+              ]
+            },
+            {
+              "name": "Compass",
+              "method": "wordplay",
+              "sources": [
+                "compass",
+                "compass"
+              ]
+            },
+            {
+              "name": "Viatrail",
+              "method": "roots",
+              "sources": [
+                "via",
+                "trail"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": "copper-fern",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0.3,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.599,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "Waypoint",
+              "method": "wordplay",
+              "sources": [
+                "waypoint",
+                "trail"
+              ]
+            },
+            {
+              "name": "Maypoint",
+              "method": "wordplay",
+              "sources": [
+                "waypoint",
+                "map"
+              ]
+            },
+            {
+              "name": "Waypoap",
+              "method": "blend",
+              "sources": [
+                "waypoint",
+                "map"
+              ]
+            },
+            {
+              "name": "Waypmpass",
+              "method": "blend",
+              "sources": [
+                "waypoint",
+                "compass"
+              ]
+            },
+            {
+              "name": "Mapoint",
+              "method": "blend",
+              "sources": [
+                "map",
+                "waypoint"
+              ]
+            },
+            {
+              "name": "Mampass",
+              "method": "blend",
+              "sources": [
+                "map",
+                "compass"
+              ]
+            },
+            {
+              "name": "Waypompass",
+              "method": "blend",
+              "sources": [
+                "waypoint",
+                "compass"
+              ]
+            },
+            {
+              "name": "Waypdger",
+              "method": "blend",
+              "sources": [
+                "waypoint",
+                "ledger"
+              ]
+            },
+            {
+              "name": "Compass",
+              "method": "wordplay",
+              "sources": [
+                "compass",
+                "map"
+              ]
+            },
+            {
+              "name": "Compadger",
+              "method": "blend",
+              "sources": [
+                "compass",
+                "ledger"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": "orbit-24",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0.2,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.63,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "Waypoint",
+              "method": "wordplay",
+              "sources": [
+                "waypoint",
+                "map"
+              ]
+            },
+            {
+              "name": "Maypoint",
+              "method": "wordplay",
+              "sources": [
+                "waypoint",
+                "map"
+              ]
+            },
+            {
+              "name": "Traypoint",
+              "method": "wordplay",
+              "sources": [
+                "waypoint",
+                "trail"
+              ]
+            },
+            {
+              "name": "Traipoint",
+              "method": "blend",
+              "sources": [
+                "trail",
+                "waypoint"
+              ]
+            },
+            {
+              "name": "Waypodger",
+              "method": "blend",
+              "sources": [
+                "waypoint",
+                "ledger"
+              ]
+            },
+            {
+              "name": "Waypompass",
+              "method": "blend",
+              "sources": [
+                "waypoint",
+                "compass"
+              ]
+            },
+            {
+              "name": "Mampass",
+              "method": "blend",
+              "sources": [
+                "map",
+                "compass"
+              ]
+            },
+            {
+              "name": "Trampass",
+              "method": "blend",
+              "sources": [
+                "trail",
+                "compass"
+              ]
+            },
+            {
+              "name": "Comppoint",
+              "method": "blend",
+              "sources": [
+                "compass",
+                "waypoint"
+              ]
+            },
+            {
+              "name": "Viatrail",
+              "method": "roots",
+              "sources": [
+                "via",
+                "trail"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bird-photographer",
+      "mode": "Username",
+      "batches": [
+        {
+          "seed": "field-notes-01",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0.2,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.697,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "heroawn",
+              "method": "blend",
+              "sources": [
+                "heron",
+                "dawn"
+              ]
+            },
+            {
+              "name": "birdawn",
+              "method": "blend",
+              "sources": [
+                "bird",
+                "dawn"
+              ]
+            },
+            {
+              "name": "fornalord",
+              "method": "markov",
+              "sources": []
+            },
+            {
+              "name": "marsheron",
+              "method": "blend",
+              "sources": [
+                "marsh",
+                "heron"
+              ]
+            },
+            {
+              "name": "herawn",
+              "method": "blend",
+              "sources": [
+                "heron",
+                "dawn"
+              ]
+            },
+            {
+              "name": "pulthe",
+              "method": "syllable",
+              "sources": [
+                "pul",
+                "the"
+              ]
+            },
+            {
+              "name": "hersh",
+              "method": "blend",
+              "sources": [
+                "heron",
+                "marsh"
+              ]
+            },
+            {
+              "name": "birsh",
+              "method": "blend",
+              "sources": [
+                "bird",
+                "marsh"
+              ]
+            },
+            {
+              "name": "darsh",
+              "method": "blend",
+              "sources": [
+                "dawn",
+                "marsh"
+              ]
+            },
+            {
+              "name": "herwn",
+              "method": "blend",
+              "sources": [
+                "heron",
+                "dawn"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": "copper-fern",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0,
+          "englishReadingRate": 0.9,
+          "meanDiversity": 0.647,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "herorsh",
+              "method": "blend",
+              "sources": [
+                "heron",
+                "marsh"
+              ]
+            },
+            {
+              "name": "herarsh",
+              "method": "blend",
+              "sources": [
+                "heron",
+                "marsh"
+              ]
+            },
+            {
+              "name": "biron",
+              "method": "blend",
+              "sources": [
+                "bird",
+                "heron"
+              ]
+            },
+            {
+              "name": "herosh",
+              "method": "blend",
+              "sources": [
+                "heron",
+                "marsh"
+              ]
+            },
+            {
+              "name": "dawird",
+              "method": "blend",
+              "sources": [
+                "dawn",
+                "bird"
+              ]
+            },
+            {
+              "name": "daron",
+              "method": "blend",
+              "sources": [
+                "dawn",
+                "heron"
+              ]
+            },
+            {
+              "name": "dawrd",
+              "method": "blend",
+              "sources": [
+                "dawn",
+                "bird"
+              ]
+            },
+            {
+              "name": "marwn",
+              "method": "blend",
+              "sources": [
+                "marsh",
+                "dawn"
+              ]
+            },
+            {
+              "name": "hersh",
+              "method": "blend",
+              "sources": [
+                "heron",
+                "marsh"
+              ]
+            },
+            {
+              "name": "dawrsh",
+              "method": "blend",
+              "sources": [
+                "dawn",
+                "marsh"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": "orbit-24",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0.1,
+          "englishReadingRate": 0.9,
+          "meanDiversity": 0.663,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "daird",
+              "method": "blend",
+              "sources": [
+                "dawn",
+                "bird"
+              ]
+            },
+            {
+              "name": "heroawn",
+              "method": "blend",
+              "sources": [
+                "heron",
+                "dawn"
+              ]
+            },
+            {
+              "name": "dawird",
+              "method": "blend",
+              "sources": [
+                "dawn",
+                "bird"
+              ]
+            },
+            {
+              "name": "marsheron",
+              "method": "blend",
+              "sources": [
+                "marsh",
+                "heron"
+              ]
+            },
+            {
+              "name": "herawn",
+              "method": "blend",
+              "sources": [
+                "heron",
+                "dawn"
+              ]
+            },
+            {
+              "name": "daron",
+              "method": "blend",
+              "sources": [
+                "dawn",
+                "heron"
+              ]
+            },
+            {
+              "name": "herwn",
+              "method": "blend",
+              "sources": [
+                "heron",
+                "dawn"
+              ]
+            },
+            {
+              "name": "darsh",
+              "method": "blend",
+              "sources": [
+                "dawn",
+                "marsh"
+              ]
+            },
+            {
+              "name": "dawon",
+              "method": "blend",
+              "sources": [
+                "dawn",
+                "heron"
+              ]
+            },
+            {
+              "name": "herrsh",
+              "method": "blend",
+              "sources": [
+                "heron",
+                "marsh"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "software-maker",
+      "mode": "Username",
+      "batches": [
+        {
+          "seed": "field-notes-01",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.744,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "bytrgin",
+              "method": "wordplay",
+              "sources": [
+                "margin",
+                "byte"
+              ]
+            },
+            {
+              "name": "codrgin",
+              "method": "blend",
+              "sources": [
+                "code",
+                "margin"
+              ]
+            },
+            {
+              "name": "codhell",
+              "method": "blend",
+              "sources": [
+                "code",
+                "shell"
+              ]
+            },
+            {
+              "name": "sheinal",
+              "method": "blend",
+              "sources": [
+                "shell",
+                "terminal"
+              ]
+            },
+            {
+              "name": "codgin",
+              "method": "wordplay",
+              "sources": [
+                "margin",
+                "code"
+              ]
+            },
+            {
+              "name": "bytgin",
+              "method": "wordplay",
+              "sources": [
+                "margin",
+                "byte"
+              ]
+            },
+            {
+              "name": "terminte",
+              "method": "blend",
+              "sources": [
+                "terminal",
+                "byte"
+              ]
+            },
+            {
+              "name": "coinal",
+              "method": "blend",
+              "sources": [
+                "code",
+                "terminal"
+              ]
+            },
+            {
+              "name": "margin",
+              "method": "wordplay",
+              "sources": [
+                "margin",
+                "shell"
+              ]
+            },
+            {
+              "name": "sheyte",
+              "method": "blend",
+              "sources": [
+                "shell",
+                "byte"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": "copper-fern",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.628,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "codhell",
+              "method": "blend",
+              "sources": [
+                "code",
+                "shell"
+              ]
+            },
+            {
+              "name": "termigin",
+              "method": "wordplay",
+              "sources": [
+                "margin",
+                "terminal"
+              ]
+            },
+            {
+              "name": "codrgin",
+              "method": "blend",
+              "sources": [
+                "code",
+                "margin"
+              ]
+            },
+            {
+              "name": "shegin",
+              "method": "wordplay",
+              "sources": [
+                "margin",
+                "shell"
+              ]
+            },
+            {
+              "name": "termingin",
+              "method": "blend",
+              "sources": [
+                "terminal",
+                "margin"
+              ]
+            },
+            {
+              "name": "shelinal",
+              "method": "blend",
+              "sources": [
+                "shell",
+                "terminal"
+              ]
+            },
+            {
+              "name": "sherminal",
+              "method": "blend",
+              "sources": [
+                "shell",
+                "terminal"
+              ]
+            },
+            {
+              "name": "shergin",
+              "method": "wordplay",
+              "sources": [
+                "margin",
+                "shell"
+              ]
+            },
+            {
+              "name": "codargin",
+              "method": "blend",
+              "sources": [
+                "code",
+                "margin"
+              ]
+            },
+            {
+              "name": "codinal",
+              "method": "blend",
+              "sources": [
+                "code",
+                "terminal"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": "orbit-24",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.697,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "bytrgin",
+              "method": "wordplay",
+              "sources": [
+                "margin",
+                "byte"
+              ]
+            },
+            {
+              "name": "coargin",
+              "method": "blend",
+              "sources": [
+                "code",
+                "margin"
+              ]
+            },
+            {
+              "name": "cominal",
+              "method": "blend",
+              "sources": [
+                "code",
+                "terminal"
+              ]
+            },
+            {
+              "name": "shelminal",
+              "method": "blend",
+              "sources": [
+                "shell",
+                "terminal"
+              ]
+            },
+            {
+              "name": "terminyte",
+              "method": "blend",
+              "sources": [
+                "terminal",
+                "byte"
+              ]
+            },
+            {
+              "name": "sheminal",
+              "method": "blend",
+              "sources": [
+                "shell",
+                "terminal"
+              ]
+            },
+            {
+              "name": "codinal",
+              "method": "blend",
+              "sources": [
+                "code",
+                "terminal"
+              ]
+            },
+            {
+              "name": "sheyte",
+              "method": "blend",
+              "sources": [
+                "shell",
+                "byte"
+              ]
+            },
+            {
+              "name": "margin",
+              "method": "wordplay",
+              "sources": [
+                "margin",
+                "shell"
+              ]
+            },
+            {
+              "name": "byargin",
+              "method": "blend",
+              "sources": [
+                "byte",
+                "margin"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tidal-archive",
+      "mode": "Fantasy",
+      "batches": [
+        {
+          "seed": "field-notes-01",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0.4,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.781,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "Archiide",
+              "method": "blend",
+              "sources": [
+                "archive",
+                "tide"
+              ]
+            },
+            {
+              "name": "Memotide",
+              "method": "roots",
+              "sources": [
+                "memo",
+                "tide"
+              ]
+            },
+            {
+              "name": "Aquaarchive",
+              "method": "roots",
+              "sources": [
+                "aqua",
+                "archive"
+              ]
+            },
+            {
+              "name": "Memive",
+              "method": "blend",
+              "sources": [
+                "memory",
+                "archive"
+              ]
+            },
+            {
+              "name": "Arether",
+              "method": "markov",
+              "sources": []
+            },
+            {
+              "name": "Memoon",
+              "method": "blend",
+              "sources": [
+                "memory",
+                "moon"
+              ]
+            },
+            {
+              "name": "Memomemory",
+              "method": "roots",
+              "sources": [
+                "memo",
+                "memory"
+              ]
+            },
+            {
+              "name": "Urwhories",
+              "method": "syllable",
+              "sources": [
+                "ur",
+                "who",
+                "ries"
+              ]
+            },
+            {
+              "name": "Amcivet",
+              "method": "syllable",
+              "sources": [
+                "am",
+                "ci",
+                "vet"
+              ]
+            },
+            {
+              "name": "Copmitdal",
+              "method": "syllable",
+              "sources": [
+                "cop",
+                "mit",
+                "dal"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": "copper-fern",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0.4,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.705,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "Moomory",
+              "method": "blend",
+              "sources": [
+                "moon",
+                "memory"
+              ]
+            },
+            {
+              "name": "Archoon",
+              "method": "blend",
+              "sources": [
+                "archive",
+                "moon"
+              ]
+            },
+            {
+              "name": "Aquatide",
+              "method": "roots",
+              "sources": [
+                "aqua",
+                "tide"
+              ]
+            },
+            {
+              "name": "Memomoon",
+              "method": "roots",
+              "sources": [
+                "memo",
+                "moon"
+              ]
+            },
+            {
+              "name": "Memorchive",
+              "method": "blend",
+              "sources": [
+                "memory",
+                "archive"
+              ]
+            },
+            {
+              "name": "Moohive",
+              "method": "blend",
+              "sources": [
+                "moon",
+                "archive"
+              ]
+            },
+            {
+              "name": "Archide",
+              "method": "blend",
+              "sources": [
+                "archive",
+                "tide"
+              ]
+            },
+            {
+              "name": "Memotide",
+              "method": "roots",
+              "sources": [
+                "memo",
+                "tide"
+              ]
+            },
+            {
+              "name": "Aquamoon",
+              "method": "roots",
+              "sources": [
+                "aqua",
+                "moon"
+              ]
+            },
+            {
+              "name": "Archiory",
+              "method": "blend",
+              "sources": [
+                "archive",
+                "memory"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": "orbit-24",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.629,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "Archioon",
+              "method": "blend",
+              "sources": [
+                "archive",
+                "moon"
+              ]
+            },
+            {
+              "name": "Archide",
+              "method": "blend",
+              "sources": [
+                "archive",
+                "tide"
+              ]
+            },
+            {
+              "name": "Memoide",
+              "method": "blend",
+              "sources": [
+                "memory",
+                "tide"
+              ]
+            },
+            {
+              "name": "Memorchive",
+              "method": "blend",
+              "sources": [
+                "memory",
+                "archive"
+              ]
+            },
+            {
+              "name": "Archoon",
+              "method": "blend",
+              "sources": [
+                "archive",
+                "moon"
+              ]
+            },
+            {
+              "name": "Tichive",
+              "method": "blend",
+              "sources": [
+                "tide",
+                "archive"
+              ]
+            },
+            {
+              "name": "Memoride",
+              "method": "blend",
+              "sources": [
+                "memory",
+                "tide"
+              ]
+            },
+            {
+              "name": "Moomory",
+              "method": "blend",
+              "sources": [
+                "moon",
+                "memory"
+              ]
+            },
+            {
+              "name": "Mohive",
+              "method": "blend",
+              "sources": [
+                "moon",
+                "archive"
+              ]
+            },
+            {
+              "name": "Memive",
+              "method": "blend",
+              "sources": [
+                "memory",
+                "archive"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "forest-haven",
+      "mode": "Fantasy",
+      "batches": [
+        {
+          "seed": "field-notes-01",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0.4,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.824,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "Jyotifern",
+              "method": "roots",
+              "sources": [
+                "jyoti",
+                "fern"
+              ]
+            },
+            {
+              "name": "Williver",
+              "method": "blend",
+              "sources": [
+                "willow",
+                "river"
+              ]
+            },
+            {
+              "name": "Refnopy",
+              "method": "blend",
+              "sources": [
+                "refuge",
+                "canopy"
+              ]
+            },
+            {
+              "name": "Ferfuge",
+              "method": "blend",
+              "sources": [
+                "fern",
+                "refuge"
+              ]
+            },
+            {
+              "name": "Photoriver",
+              "method": "roots",
+              "sources": [
+                "photo",
+                "river"
+              ]
+            },
+            {
+              "name": "Riveern",
+              "method": "blend",
+              "sources": [
+                "river",
+                "fern"
+              ]
+            },
+            {
+              "name": "Vanarefuge",
+              "method": "roots",
+              "sources": [
+                "vana",
+                "refuge"
+              ]
+            },
+            {
+              "name": "Feranopy",
+              "method": "blend",
+              "sources": [
+                "fern",
+                "canopy"
+              ]
+            },
+            {
+              "name": "Andlei",
+              "method": "markov",
+              "sources": []
+            },
+            {
+              "name": "Aquariver",
+              "method": "roots",
+              "sources": [
+                "aqua",
+                "river"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": "copper-fern",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0.2,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.775,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "Feposure",
+              "method": "blend",
+              "sources": [
+                "fern",
+                "exposure"
+              ]
+            },
+            {
+              "name": "Vanafern",
+              "method": "roots",
+              "sources": [
+                "vana",
+                "fern"
+              ]
+            },
+            {
+              "name": "Williver",
+              "method": "blend",
+              "sources": [
+                "willow",
+                "river"
+              ]
+            },
+            {
+              "name": "Aquafern",
+              "method": "roots",
+              "sources": [
+                "aqua",
+                "fern"
+              ]
+            },
+            {
+              "name": "Refuopy",
+              "method": "blend",
+              "sources": [
+                "refuge",
+                "canopy"
+              ]
+            },
+            {
+              "name": "Willosure",
+              "method": "blend",
+              "sources": [
+                "willow",
+                "exposure"
+              ]
+            },
+            {
+              "name": "Ferfuge",
+              "method": "blend",
+              "sources": [
+                "fern",
+                "refuge"
+              ]
+            },
+            {
+              "name": "Fersure",
+              "method": "blend",
+              "sources": [
+                "fern",
+                "exposure"
+              ]
+            },
+            {
+              "name": "Wilnopy",
+              "method": "blend",
+              "sources": [
+                "willow",
+                "canopy"
+              ]
+            },
+            {
+              "name": "Wilopy",
+              "method": "blend",
+              "sources": [
+                "willow",
+                "canopy"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": "orbit-24",
+          "returned": 10,
+          "fillRate": 1,
+          "semanticAnchorRate": 0.4,
+          "englishReadingRate": 1,
+          "meanDiversity": 0.777,
+          "duplicateRate": 0,
+          "constraintCompliance": 1,
+          "names": [
+            {
+              "name": "Photofern",
+              "method": "roots",
+              "sources": [
+                "photo",
+                "fern"
+              ]
+            },
+            {
+              "name": "Rotheel",
+              "method": "syllable",
+              "sources": [
+                "ro",
+                "the",
+                "el"
+              ]
+            },
+            {
+              "name": "Refullow",
+              "method": "blend",
+              "sources": [
+                "refuge",
+                "willow"
+              ]
+            },
+            {
+              "name": "Vanarefuge",
+              "method": "roots",
+              "sources": [
+                "vana",
+                "refuge"
+              ]
+            },
+            {
+              "name": "Feiver",
+              "method": "blend",
+              "sources": [
+                "fern",
+                "river"
+              ]
+            },
+            {
+              "name": "Photorefuge",
+              "method": "roots",
+              "sources": [
+                "photo",
+                "refuge"
+              ]
+            },
+            {
+              "name": "Riverefuge",
+              "method": "blend",
+              "sources": [
+                "river",
+                "refuge"
+              ]
+            },
+            {
+              "name": "Rivexposure",
+              "method": "blend",
+              "sources": [
+                "river",
+                "exposure"
+              ]
+            },
+            {
+              "name": "Ferlow",
+              "method": "blend",
+              "sources": [
+                "fern",
+                "willow"
+              ]
+            },
+            {
+              "name": "Rivrn",
+              "method": "blend",
+              "sources": [
+                "river",
+                "fern"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "aggregate": {
+    "fillRate": 1,
+    "semanticAnchorRate": 0.233,
+    "englishReadingRate": 0.992,
+    "meanDiversity": 0.701,
+    "duplicateRate": 0,
+    "constraintCompliance": 1,
+    "medianMilliseconds": null
+  }
+}

@@ -1,5 +1,6 @@
+import type { LexicalIndex } from '../lexical/index.ts'
 import { createEngines, inspiration, mutateName } from './engines.ts'
-import { markovTrainingRows, trainMarkov } from './markov.ts'
+import { markovTrainingRows, trainMarkov, type MarkovModelCache } from './markov.ts'
 import { makeScorer } from './scoring.ts'
 import { estimateSyllables, graphemes, normalize, pick, seededRandom, similarity, titleCase, unique } from './text.ts'
 import { defaultSettings, methods, type Candidate, type Dataset, type Engine, type Mode, type Result, type Settings, type WeightedDataset } from './types.ts'
@@ -37,7 +38,7 @@ export function sanitizeSettings(value: unknown): Settings {
   }
 }
 
-function constraints(settings: Settings) {
+function constraints(settings: Settings, lexical?: LexicalIndex) {
   let regex: RegExp | undefined
   try {
     if (settings.regex) regex = new RegExp(settings.regex, 'iu')
@@ -51,11 +52,13 @@ function constraints(settings: Settings) {
   const target = graphemes(canonicalName(settings.target, settings.mode))
   return (name: string) => {
     const tokens = graphemes(name)
-    return tokens.length >= settings.min && tokens.length <= settings.max
+    const matches = tokens.length >= settings.min && tokens.length <= settings.max
       && name.startsWith(prefix) && name.endsWith(suffix) && name.includes(include)
       && (!exclude || !name.includes(exclude)) && (!regex || regex.test(name))
       && (!target.length || 100 * similarity(tokens, target) >= settings.similarity)
-      && (!settings.syllables || estimateSyllables(name) === settings.syllables)
+    if (!matches || !settings.syllables) return matches
+    const known = lexical?.syllables(name)
+    return known?.length ? known.includes(settings.syllables) : estimateSyllables(name) === settings.syllables
   }
 }
 
@@ -66,23 +69,27 @@ const hybridMethods: Record<Settings['mode'], Engine[]> = {
   Fantasy: ['markov', 'syllable', 'phonetic', 'roots', 'markov', 'blend'],
 }
 
-export function generate(input: Settings, corpora: readonly WeightedDataset[], shouldCancel = () => false): Result[] {
+export type GenerateOptions = { lexical?: LexicalIndex; modelCache?: MarkovModelCache }
+
+export function generate(input: Settings, corpora: readonly WeightedDataset[], shouldCancel = () => false,
+  { lexical, modelCache }: GenerateOptions = {}): Result[] {
   const settings = sanitizeSettings(input)
   const active = corpora.filter(({ weight }) => weight > 0 && Number.isFinite(weight))
   const training = unique(active.flatMap(({ dataset }) => dataset.words))
-  const vocabulary = inspiration(settings.brief, settings.words)
+  const vocabulary = inspiration(settings.brief, settings.words, lexical)
   const topics = unique([...vocabulary.explicit, ...vocabulary.topical])
   const random = seededRandom(settings.seed)
-  const engine = createEngines(settings.brief, settings.words, training, settings.tone, settings.syllables)
+  const engine = createEngines(vocabulary, training, settings.tone, settings.syllables)
   const useMarkov = settings.method === 'markov' || settings.method === 'hybrid'
   const prompts: Dataset = { id: 'prompt', name: 'Inspiration words', language: 'und', source: 'Current brief', license: 'User-provided', words: topics }
   const markovInputs = topics.length && (!active.length || (settings.method === 'hybrid' && settings.mix === 'weighted'))
     ? [...active, { dataset: prompts, weight: active.length ? 12 : 100 }] : active
-  const markov = useMarkov ? trainMarkov(markovInputs, settings) : undefined
-  const valid = constraints(settings)
-  const score = makeScorer(topics, training.map(name => canonicalName(name, settings.mode)), settings)
+  const markov = useMarkov ? modelCache?.get(markovInputs, settings) ?? trainMarkov(markovInputs, settings) : undefined
+  const valid = constraints(settings, lexical)
+  const scoreContext = { lexical, matches: vocabulary.matches }
+  const score = makeScorer(topics, training.map(name => canonicalName(name, settings.mode)), settings, scoreContext)
   const markovScore = useMarkov ? makeScorer(topics, unique([...markovTrainingRows(markovInputs, settings.mix), ...training])
-    .map(name => canonicalName(name, settings.mode)), settings) : score
+    .map(name => canonicalName(name, settings.mode)), settings, scoreContext) : score
   const pool = new Set<string>()
   const results: Result[] = []
   const attempts = Math.min(720, Math.max(100, settings.count * 30))
@@ -114,11 +121,11 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
   }).slice(0, settings.count)
 }
 
-export function variants(name: string, input: Settings, corpora: readonly WeightedDataset[]) {
+export function variants(name: string, input: Settings, corpora: readonly WeightedDataset[], lexical?: LexicalIndex) {
   const settings = sanitizeSettings(input)
   const baseName = canonicalName(name, settings.mode)
-  const score = makeScorer([baseName], corpora.flatMap(({ dataset }) => dataset.words.map(word => canonicalName(word, settings.mode))), settings)
-  const valid = constraints(settings)
+  const score = makeScorer([baseName], corpora.flatMap(({ dataset }) => dataset.words.map(word => canonicalName(word, settings.mode))), settings, { lexical })
+  const valid = constraints(settings, lexical)
   return mutateName(baseName, seededRandom(settings.seed + '|' + baseName), settings.tone)
     .filter(candidate => valid(candidate.name))
     .map(candidate => score({ ...candidate, name: displayName(candidate.name, settings.mode) }))
@@ -126,11 +133,12 @@ export function variants(name: string, input: Settings, corpora: readonly Weight
     .sort((a, b) => b.score - a.score)
 }
 
-export function scoreExternal(names: readonly string[], input: Settings, corpora: readonly WeightedDataset[]) {
+export function scoreExternal(names: readonly string[], input: Settings, corpora: readonly WeightedDataset[], lexical?: LexicalIndex) {
   const settings = sanitizeSettings(input)
-  const valid = constraints(settings)
-  const source = inspiration(settings.brief, settings.words)
-  const score = makeScorer([...source.explicit, ...source.topical], corpora.flatMap(({ dataset }) => dataset.words.map(word => canonicalName(word, settings.mode))), settings)
+  const valid = constraints(settings, lexical)
+  const source = inspiration(settings.brief, settings.words, lexical)
+  const score = makeScorer([...source.explicit, ...source.topical], corpora.flatMap(({ dataset }) => dataset.words.map(word => canonicalName(word, settings.mode))), settings,
+    { lexical, matches: source.matches })
   return unique(names.map(name => canonicalName(name, settings.mode)))
     .filter(name => /^[\p{L}\p{N}][\p{L}\p{M}\p{N} '_’-]*$/u.test(name) && valid(name))
     .map(name => score({ name: displayName(name, settings.mode),

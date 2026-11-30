@@ -1,18 +1,27 @@
 import { generate, scoreExternal, variants, type Result, type Settings, type WeightedDataset } from '../../../packages/core/index.ts'
+import { MarkovModelCache } from '../../../packages/core/markov.ts'
+import { loadInstalledIndex } from './lexicalPacks.ts'
 
-export type WorkerRequest = { settings: Settings; datasets: WeightedDataset[] } & (
+export type WorkerTask = { settings: Settings; datasets: WeightedDataset[] } & (
   { type: 'generate' } | { type: 'mutate'; name: string } | { type: 'external'; names: string[] }
 )
-export type WorkerResponse = { ok: true; results: Result[] } | { ok: false; error: string }
+export type WorkerRequest = WorkerTask & { id: number }
+export type WorkerResponse = { id: number } & ({ ok: true; results: Result[] } | { ok: false; error: string })
 
-self.addEventListener('message', (event: MessageEvent<WorkerRequest>) => {
+const modelCache = new MarkovModelCache()
+let installed: Awaited<ReturnType<typeof loadInstalledIndex>> | undefined
+
+self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
+  const task = event.data
   try {
-    const { settings, datasets } = event.data
-    const results = event.data.type === 'mutate' ? variants(event.data.name, settings, datasets)
-      : event.data.type === 'external' ? scoreExternal(event.data.names, settings, datasets)
-        : generate(settings, datasets)
-    self.postMessage({ ok: true, results } satisfies WorkerResponse)
+    try { installed = await loadInstalledIndex(installed) } catch { installed = undefined }
+    const { settings, datasets, id } = task
+    const lexical = installed?.index
+    const results = task.type === 'mutate' ? variants(task.name, settings, datasets, lexical)
+      : task.type === 'external' ? scoreExternal(task.names, settings, datasets, lexical)
+        : generate(settings, datasets, undefined, { lexical, modelCache })
+    self.postMessage({ id, ok: true, results } satisfies WorkerResponse)
   } catch (error) {
-    self.postMessage({ ok: false, error: error instanceof Error ? error.message : 'Generation failed. Try a simpler configuration.' } satisfies WorkerResponse)
+    self.postMessage({ id: task.id, ok: false, error: error instanceof Error ? error.message : 'Generation failed. Try a simpler configuration.' } satisfies WorkerResponse)
   }
 })
