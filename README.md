@@ -35,6 +35,12 @@ The studio advances an unchanged seed after a completed run, using suffixes such
 
 Open **History** above the results to review up to 20 completed batches in the same browser. Reopening a batch keeps your current brief and controls in place.
 
+### Explore the Wordplay Lab
+
+Open **Wordplay Lab**, choose a technique, and enter a few source words or a phrase. Try `camera, camaraderie` for **Cameraderie**, `art, smart` to expose the word inside **Smart**, or `Local Archive and Sync Toolkit` for **LAST**. The Lab also generates compounds, sound-alikes, double meanings, and variations of familiar words.
+
+Download Open English WordNet for dictionary senses and the CMU Pronouncing Dictionary for homophones and rhymes. Both packs run offline once installed. Open a result’s details for its source words, dictionary definitions, or pronunciation evidence. Lab batches keep their own results and appear in the shared generation history. The Lab follows the Studio’s naming mode and filters. Lower the minimum length for short acronyms and clippings.
+
 ### Generate from your own corpus
 
 1. Open **Corpora**. Paste into **Training words** and select **Use these words**, or choose **Import file** for a TXT or CSV file.

@@ -1,4 +1,4 @@
-import { engineNames, type Result } from '../../../../packages/core/index.ts'
+import { resultMethodName, type Result } from '../../../../packages/core/index.ts'
 import { Dialog } from './Dialog.tsx'
 import { scoreLabels } from './scoreLabels.ts'
 
@@ -16,7 +16,7 @@ export function Comparison({ items, close }: { items: Result[]; close: () => voi
             {scoreLabels.map(([key, label]) => <tr key={key}><th scope="row">{label}</th>
               {items.map(item => <td key={item.name}>{item.scores[key]}</td>)}
             </tr>)}
-            <tr><th scope="row">Method</th>{items.map(item => <td key={item.name}>{engineNames[item.method]}</td>)}</tr>
+            <tr><th scope="row">Method</th>{items.map(item => <td key={item.name}>{resultMethodName(item)}</td>)}</tr>
           </tbody>
         </table>
       </div>

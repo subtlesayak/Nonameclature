@@ -110,6 +110,7 @@ a { color: var(--accent); text-underline-offset: .2em; }
 }
 .brief-heading p, .section-top p, .dataset p { color: var(--muted); margin: .23rem 0 0; font-size: .84rem; line-height: 1.42; }
 .brief-form, .stack { display: grid; gap: .97rem; }
+.field-hint { margin: -.5rem 0 0; color: var(--muted); font-size: .8rem; }
 label, legend { font-size: .82rem; font-weight: 635; }
 label, .input-group { display: grid; align-content: start; min-width: 0; gap: .4rem; }
 legend { padding: 0; margin-bottom: .45rem; }
@@ -307,6 +308,9 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
 .detail-body h3 { font-size: .95rem; font-weight: 660; margin: 0 0 .55rem; }
 .detail-body h3 strong { float: inline-end; font-variant-numeric: tabular-nums; color: var(--accent); }
 .detail-body section + section { padding-top: .7rem; border-top: 1px solid var(--line); }
+.wordplay-readings { list-style: disc; margin: .4rem 0 0; padding-inline-start: 1rem; font-size: .86rem; }
+.wordplay-readings li + li { margin-top: .36rem; }
+.wordplay-readings small { display: block; color: var(--muted); }
 .score-line-list, .research-list { display: grid; gap: .4rem; margin-bottom: .48rem; }
 .score-line { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 1.8rem; align-items:center; gap: .5rem; font-size: .8rem; }
 .score-line meter { width: 100%; accent-color: var(--accent); }

@@ -1,4 +1,4 @@
-import { engineNames, graphemes, sanitizeSettings, type Dataset, type Result, type Settings } from '../../../packages/core/index.ts'
+import { graphemes, resultMethodName, sanitizeSettings, type Dataset, type Result, type Settings, type WordplayMode } from '../../../packages/core/index.ts'
 import { datasets } from '../../../packages/datasets/index.ts'
 
 const maxShareLength = 32_000
@@ -52,13 +52,13 @@ export function csvResults(results: readonly Result[]) {
     return '"' + text.replaceAll('"', '""') + '"'
   }
   return [['Name', 'Method', 'Heuristic score', 'Explanation'], ...results.map(item => [
-    item.name, engineNames[item.method], item.score, item.explanation,
+    item.name, resultMethodName(item), item.score, item.explanation,
   ])].map(row => row.map(safeCell).join(',')).join('\r\n')
 }
 
 export function exportResults(
   kind: 'txt' | 'csv' | 'json', results: readonly Result[],
-  workspace?: { settings: Settings; weights: Record<string, number>; custom?: Dataset; lexicalPacks?: { id: string; version: string }[] },
+  workspace?: { settings: Settings; weights: Record<string, number>; custom?: Dataset; lexicalPacks?: { id: string; version: string }[]; wordplayMode?: WordplayMode },
 ) {
   const text = kind === 'json' ? JSON.stringify({ version: 1, ...workspace, results }, null, 2)
     : kind === 'csv' ? csvResults(results) : results.map(item => item.name).join('\n')

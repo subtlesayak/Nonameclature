@@ -80,10 +80,10 @@ export const useStudio = create<Studio>()(persist((set, get) => ({
   history: [],
   setSettings: update => set(state => ({ settings: { ...state.settings, ...update } })),
   setSeedLocked: seedLocked => set({ seedLocked }),
-  recordBatch: ({ settings, weights, results, lexicalPacks }) => set(state => ({
+  recordBatch: ({ settings, weights, results, lexicalPacks, wordplayMode }) => set(state => ({
     history: [{
       id: crypto.randomUUID(), createdAt: Date.now(), usedCustom: (weights.custom ?? 0) > 0,
-      settings, weights, results, lexicalPacks,
+      settings, weights, results, lexicalPacks, wordplayMode,
     }, ...state.history].slice(0, 20),
   })),
   clearHistory: () => set({ history: [] }),

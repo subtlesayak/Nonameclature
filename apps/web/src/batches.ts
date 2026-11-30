@@ -1,4 +1,6 @@
-import type { Dataset, Result, Settings } from '../../../packages/core/index.ts'
+import type { Dataset, Result, Settings, WordplayMode } from '../../../packages/core/index.ts'
+
+export type ResultView = 'studio' | 'wordplay'
 
 export type Batch = {
   settings: Settings
@@ -7,6 +9,7 @@ export type Batch = {
   results: Result[]
   lexicalPacks: { id: string; version: string }[]
   variationOf?: string
+  wordplayMode?: WordplayMode
 }
 
 export type HistoryEntry = Omit<Batch, 'custom' | 'variationOf'> & {

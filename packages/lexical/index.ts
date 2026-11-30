@@ -31,7 +31,7 @@ function rhymeKey(pronunciation: string) {
   return ''
 }
 
-export type WordSense = { part: PartOfSpeech; gloss: string; source: string }
+export type WordSense = { part: PartOfSpeech; gloss: string; source: string; members: readonly string[] }
 export class LexicalIndex {
   private readonly semantics: SemanticPack[]
   private readonly phonetics: PronunciationPack[]
@@ -51,8 +51,8 @@ export class LexicalIndex {
     const senses = new Map<string, WordSense>()
     for (const pack of this.semantics) {
       for (const id of this.references(pack, word)) {
-        const [part, gloss] = pack.senses[id]
-        senses.set(part + ':' + gloss, { part, gloss, source: pack.id })
+        const [part, gloss, members] = pack.senses[id]
+        senses.set(part + ':' + gloss, { part, gloss, source: pack.id, members })
       }
     }
     return [...senses.values()]
@@ -129,6 +129,22 @@ export class LexicalIndex {
 
   rhymes(word: string, limit = 12): string[] {
     return this.soundMatches(word, 'rhymes', limit)
+  }
+
+  soundEvidence(word: string, other: string, relation: 'homophone' | 'rhyme') {
+    const key = relation === 'homophone' ? (value: string) => value : rhymeKey
+    const first = normalize(word)
+    const second = normalize(other)
+    for (const pack of this.phonetics) {
+      const a = Object.hasOwn(pack.pronunciations, first) ? pack.pronunciations[first] : []
+      const b = Object.hasOwn(pack.pronunciations, second) ? pack.pronunciations[second] : []
+      for (const original of a) {
+        const pattern = key(original)
+        if (!pattern) continue
+        const replacement = b.find(value => key(value) === pattern)
+        if (replacement) return { source: pack.id, original, replacement, relation }
+      }
+    }
   }
 
   private soundMatches(word: string, mode: 'homophones' | 'rhymes', limit: number) {

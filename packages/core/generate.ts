@@ -3,7 +3,8 @@ import { createEngines, inspiration, mutateName } from './engines.ts'
 import { markovTrainingRows, trainMarkov, type MarkovModelCache } from './markov.ts'
 import { makeScorer } from './scoring.ts'
 import { estimateSyllables, graphemes, normalize, pick, seededRandom, similarity, titleCase, unique } from './text.ts'
-import { defaultSettings, methods, type Candidate, type Dataset, type Engine, type Mode, type Result, type Settings, type WeightedDataset } from './types.ts'
+import { defaultSettings, methods, type Candidate, type Dataset, type Engine, type Mode, type Result, type Settings, type WeightedDataset, type WordplayMode, type WordplayTechnique } from './types.ts'
+import { wordplayProposals } from './wordplay.ts'
 
 const tones = ['Clever & playful', 'Clean & direct', 'Elegant & warm', 'Bold & unusual'] as const
 const modes = ['Brand', 'Project', 'Username', 'Fantasy'] as const
@@ -129,6 +130,52 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
     }
   }
   return results.sort(compare).slice(0, settings.count)
+}
+
+export function generateWordplay(input: Settings, corpora: readonly WeightedDataset[], mode: WordplayMode,
+  { lexical }: { lexical?: LexicalIndex } = {}): Result[] {
+  const settings = sanitizeSettings(input)
+  const { proposals, topics, matches } = wordplayProposals(settings, mode, lexical)
+  const training = unique(corpora.filter(item => item.weight > 0 && Number.isFinite(item.weight))
+    .flatMap(({ dataset }) => dataset.words.map(word => canonicalName(word, settings.mode))))
+  const score = makeScorer(topics, training, settings, { lexical, matches })
+  const valid = constraints(settings, lexical)
+  const random = seededRandom(settings.seed + '|wordplay')
+  const target = graphemes(canonicalName(settings.target, settings.mode))
+  const groups = new Map<WordplayTechnique, {
+    result: Result; key: string; tokens: string[]; merit: number; closest: number; technique: WordplayTechnique
+  }[]>()
+  for (const { candidate, confidence } of proposals) {
+    const name = canonicalName(candidate.name, settings.mode)
+    if (!valid(name)) continue
+    const technique = candidate.wordplay.technique
+    const display = technique === 'acronym' && settings.mode !== 'Username' ? name.toUpperCase() : displayName(name, settings.mode)
+    const result = score({ ...candidate, name: display })
+    if (result.scores.novelty < settings.novelty) continue
+    const key = name.replace(/[\s_’-]/gu, '')
+    const tokens = graphemes(key)
+    const targetMatch = target.length ? similarity(graphemes(name), target) : 0
+    const merit = .65 * result.score + 35 * confidence + 24 * targetMatch + .15 * random()
+    const group = groups.get(technique) ?? []
+    group.push({ result, key, tokens, merit, closest: 0, technique })
+    groups.set(technique, group)
+  }
+  const pool = [...groups.values()].flatMap(group => group.sort((a, b) => b.merit - a.merit).slice(0, Math.max(12, settings.count)))
+  const selected = new Map<WordplayTechnique, number>()
+  const seen = new Set<string>()
+  const results: Result[] = []
+  while (pool.length && results.length < settings.count) {
+    const rank = (item: typeof pool[number]) => item.merit
+      - 30 * Math.max(0, item.closest - .45) - Math.min(15, 5 * (selected.get(item.technique) ?? 0))
+    pool.sort((a, b) => rank(b) - rank(a))
+    const first = pool.shift()!
+    if (seen.has(first.key)) continue
+    seen.add(first.key)
+    results.push(first.result)
+    selected.set(first.technique, (selected.get(first.technique) ?? 0) + 1)
+    for (const item of pool) item.closest = Math.max(item.closest, similarity(item.tokens, first.tokens))
+  }
+  return results
 }
 
 export function variants(name: string, input: Settings, corpora: readonly WeightedDataset[], lexical?: LexicalIndex) {

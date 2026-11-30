@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, Copy, Shuffle, Volume2 } from 'lucide-react'
-import { engineNames, type Result } from '../../../../packages/core/index.ts'
+import { resultMethodName, type Result } from '../../../../packages/core/index.ts'
 import { checkComDomain, checkGitHubProfile, researchLinks, searchGitHub } from '../../../../packages/integrations/research.ts'
 import { packCatalog } from '../../../../packages/lexical/catalog.ts'
 import { inCollection, type Collection } from '../store.ts'
@@ -9,6 +9,7 @@ import { scoreLabels } from './scoreLabels.ts'
 
 const researchTitles = { domain: 'Domains', github: 'GitHub', username: 'Usernames', trademark: 'Trademark' }
 const fonts = { editorial: 'Editorial', modern: 'Modern', mono: 'Monospace' }
+const sourceTitle = (id: string) => packCatalog.find(pack => pack.id === id)?.title ?? id
 
 export function NameDetails({ item, close, mutate, copy, notify, collections, toggle }: {
   item: Result; close: () => void; mutate: () => void; copy: (text: string) => Promise<boolean>; notify: (message: string) => void
@@ -19,7 +20,6 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
   const [research, setResearch] = useState<Partial<Record<keyof typeof researchTitles, { status: string; detail: string; links?: { label: string; url: string }[] }>>>({})
   const [searching, setSearching] = useState<keyof typeof researchTitles>()
   const references = researchLinks(item.name)
-  const lexicalSource = packCatalog.find(pack => pack.id === item.evidence?.source)
   const checks = {
     domain: { label: 'Check .com registry', run: checkComDomain },
     github: { label: 'Search public repos', run: searchGitHub },
@@ -39,10 +39,10 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
   }
   return <Dialog title="Name details" close={close}>
     <div className="detail-preview">
-      <span className={'method method-' + item.method}>{engineNames[item.method]}</span>
+      <span className={'method method-' + item.method}>{resultMethodName(item)}</span>
       <div className={'type-preview font-' + font} dir="auto">{item.name}</div>
       <p dir="auto">{item.explanation}</p>
-      {item.evidence && <p>Lexical evidence from {lexicalSource?.title ?? item.evidence.source} · {item.evidence.relation} of <bdi>{item.evidence.via}</bdi></p>}
+      {item.evidence && <p>Lexical evidence from {sourceTitle(item.evidence.source)} · {item.evidence.relation} of <bdi>{item.evidence.via}</bdi></p>}
       <div className="button-row">
         <label className="sr-only" htmlFor="preview-font">Preview font</label>
         <select id="preview-font" value={font} onChange={event => setFont(event.target.value as keyof typeof fonts)}>
@@ -55,6 +55,15 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
       {copyStatus.startsWith('Select') && <label>Name to copy<input readOnly value={item.name} onFocus={event => event.target.select()} /></label>}
     </div>
     <div className="detail-body stack">
+      {item.wordplay && <section>
+        <h3>Wordplay sources</h3>
+        <p>{item.sources.map((word, index) => <span key={index}>{index > 0 ? ' · ' : ''}<bdi>{word}</bdi></span>)}</p>
+        {item.wordplay.readings && <ul className="wordplay-readings">
+          {item.wordplay.readings.map(({ gloss, source }) => <li key={gloss}><span dir="auto">{gloss}</span> <small>{sourceTitle(source)}</small></li>)}
+        </ul>}
+        {item.wordplay.sound && <p>Dictionary {item.wordplay.sound.relation} in {sourceTitle(item.wordplay.sound.source)}.{' '}
+          <code>{item.wordplay.sound.original}</code> and <code>{item.wordplay.sound.replacement}</code> (ARPAbet).</p>}
+      </section>}
       <section>
         <h3>Heuristic scores <strong>{item.score}/100</strong></h3>
         <div className="score-line-list">

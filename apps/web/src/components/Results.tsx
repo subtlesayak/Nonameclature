@@ -1,6 +1,6 @@
 import { ArrowUpRight, Bookmark, Check, ChevronDown, Download, Grid2X2, History, List, Shuffle } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { engineNames, type Result } from '../../../../packages/core/index.ts'
+import { resultMethodName, type Result } from '../../../../packages/core/index.ts'
 import { inCollection, type Collection } from '../store.ts'
 import { exportNames, exportResults } from '../sharing.ts'
 import { Comparison } from './Comparison.tsx'
@@ -17,7 +17,7 @@ export function NameCard({ item, favorite, toggle, open, disabled = false, selec
 }) {
   return <article className="name-card">
     <div className="name-card-top">
-      <span className={'method method-' + item.method}>{engineNames[item.method]}</span>
+      <span className={'method method-' + item.method}>{resultMethodName(item)}</span>
       <button type="button" className={'icon-button bookmark' + (favorite ? ' saved' : '')} onClick={toggle}
         disabled={disabled}
         aria-label={'Favorite ' + item.name} aria-pressed={favorite}><Bookmark size={18} fill={favorite ? 'currentColor' : 'none'} /></button>

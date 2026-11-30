@@ -11,6 +11,15 @@ export function Help() {
       <p>Each unlocked run advances the seed if you leave it unchanged. Enter a new seed to start from it. To reproduce a batch, use the same seed, app version, settings, corpora, and lexical packs.</p>
       <p>Choose <strong>History</strong> above the results to reopen one of your last 20 generated batches. History stays on this device.</p>
     </section>
+    <section aria-labelledby="help-wordplay">
+      <h2 id="help-wordplay">Try the Wordplay Lab</h2>
+      <ol>
+        <li>Open <strong>Wordplay Lab</strong> and choose a technique or <strong>Mix techniques</strong>. The Lab shares the Studio’s brief, naming mode, and filters.</li>
+        <li>Give it words or a phrase to work with. Try <em>camera, camaraderie</em> for blends, <em>art, smart</em> for embedded words, or <em>Local Archive and Sync Toolkit</em> for initials.</li>
+        <li>For dictionary meanings or sound-alikes, download <strong>Open English WordNet</strong> or the <strong>CMU Pronouncing Dictionary</strong> from <strong>Corpora</strong>. Installed packs work offline.</li>
+        <li>Select <strong>Generate wordplay</strong> and open a result to see the source words and any dictionary evidence. Save names to your shortlist or find the batch in <strong>History</strong>.</li>
+      </ol>
+    </section>
     <section aria-labelledby="help-corpus">
       <h2 id="help-corpus">Generate from your own corpus</h2>
       <ol>

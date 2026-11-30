@@ -10,7 +10,21 @@ export type Mix = 'weighted' | 'append' | 'join'
 export type Scores = { relevance: number; pronunciation: number; novelty: number; brevity: number; memorability: number }
 export type Dataset = { id: string; name: string; language: string; source: string; license: string; words: readonly string[] }
 export type WeightedDataset = { dataset: Dataset; weight: number }
-export type Candidate = { name: string; method: Engine; explanation: string; sources: string[]; evidence?: LexicalMatch }
+export const wordplayTechniques = {
+  portmanteau: 'Portmanteau', embedded: 'Embedded word', double: 'Double meaning', phonetic: 'Phonetic substitution',
+  compound: 'Compound', acronym: 'Acronym', variation: 'Word variation',
+} as const
+export type WordplayTechnique = keyof typeof wordplayTechniques
+export type WordplayMode = WordplayTechnique | 'all'
+export type WordplayDetails = {
+  technique: WordplayTechnique
+  readings?: { gloss: string; source: string }[]
+  sound?: { source: string; original: string; replacement: string; relation: 'homophone' | 'rhyme' }
+}
+export type Candidate = {
+  name: string; method: Engine; explanation: string; sources: string[]
+  evidence?: LexicalMatch; wordplay?: WordplayDetails
+}
 export type Result = Candidate & { score: number; scores: Scores; pronunciations?: string[] }
 export type Settings = {
   brief: string; words: string; mode: Mode; tone: Tone; method: Method; seed: string
@@ -27,4 +41,7 @@ export const defaultSettings: Settings = {
 export const engineNames: Record<Engine, string> = {
   markov: 'Markov', blend: 'Portmanteau', phonetic: 'Phonetic', syllable: 'Syllable',
   roots: 'Linguistic roots', wordplay: 'Wordplay', mutation: 'Variation', ai: 'AI-assisted',
+}
+export function resultMethodName(item: Pick<Candidate, 'method' | 'wordplay'>) {
+  return item.wordplay ? wordplayTechniques[item.wordplay.technique] : engineNames[item.method]
 }

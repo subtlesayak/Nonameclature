@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { sanitizeSettings, type Dataset, type Result } from '../../../packages/core/index.ts'
-import type { Batch } from './batches.ts'
+import type { Batch, ResultView } from './batches.ts'
 import type { WorkerRequest, WorkerResponse, WorkerTask } from './generation.worker.ts'
 
 export function useGeneration() {
   const instance = useRef<Worker | null>(null)
   const sequence = useRef(0)
   const active = useRef<{ id: number; timer: number } | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [runningView, setRunningView] = useState<ResultView>()
+  const [requestView, setRequestView] = useState<ResultView>('studio')
   const [error, setError] = useState('')
   const [batch, setBatch] = useState<Batch>()
-  const [variation, setVariation] = useState<Batch>()
+  const [labBatch, setLabBatch] = useState<Batch>()
+  const [variation, setVariation] = useState<{ batch: Batch; view: ResultView }>()
   const [preview, setPreview] = useState<Result[]>()
 
   function clearRequest() {
@@ -26,11 +28,13 @@ export function useGeneration() {
 
   useEffect(() => stop, [])
 
-  function run(task: WorkerTask, { onComplete, custom }: { onComplete?: (batch: Batch) => void; custom?: Dataset } = {}) {
+  function run(task: WorkerTask, { onComplete, custom, view = task.type === 'wordplay' ? 'wordplay' : 'studio' }:
+    { onComplete?: (batch: Batch) => void; custom?: Dataset; view?: ResultView } = {}) {
     if (active.current) stop()
     setPreview(undefined)
     setError('')
-    setBusy(true)
+    setRunningView(view)
+    setRequestView(view)
     try {
       const worker = instance.current ??= new Worker(new URL('./generation.worker.ts', import.meta.url), { type: 'module' })
       const id = ++sequence.current
@@ -43,7 +47,7 @@ export function useGeneration() {
         }
         if (stopWorker) stop()
         else clearRequest()
-        setBusy(false)
+        setRunningView(undefined)
         setPreview(undefined)
         if (message.type === 'error') {
           setError(message.error)
@@ -56,11 +60,13 @@ export function useGeneration() {
           results: message.results,
           lexicalPacks: message.lexicalPacks,
           variationOf: task.type === 'mutate' ? task.name : undefined,
+          wordplayMode: task.type === 'wordplay' ? task.mode : undefined,
         }
-        if (completed.variationOf) setVariation(completed)
+        if (completed.variationOf) setVariation({ batch: completed, view })
         else {
-          setBatch(completed)
-          setVariation(undefined)
+          if (view === 'wordplay') setLabBatch(completed)
+          else setBatch(completed)
+          setVariation(previous => previous?.view === view ? undefined : previous)
         }
         onComplete?.(completed)
       }
@@ -76,16 +82,16 @@ export function useGeneration() {
       worker.postMessage({ ...task, settings, id } satisfies WorkerRequest)
     } catch {
       stop()
-      setBusy(false)
+      setRunningView(undefined)
       setError('Unable to start the generator. Try a browser that supports Web Workers.')
     }
   }
 
   function cancel() {
     if (active.current) stop()
-    setBusy(false)
+    setRunningView(undefined)
     setPreview(undefined)
   }
   function dismissVariation() { setVariation(undefined); setError('') }
-  return { busy, error, batch, variation, preview, run, cancel, dismissVariation }
+  return { busy: !!runningView, runningView, requestView, error, batch, labBatch, variation, preview, run, cancel, dismissVariation }
 }

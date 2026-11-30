@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { Bookmark, BookOpen, ChevronDown, Circle, CircleHelp, Command, FlaskConical, Layers3, Sparkles, Square } from 'lucide-react'
-import { methods, type Dataset, type Mode, type Result, type Settings } from '../../../packages/core/index.ts'
+import { Bookmark, BookOpen, ChevronDown, Circle, CircleHelp, Command, FlaskConical, Layers3, Sparkles, Square, WandSparkles } from 'lucide-react'
+import { methods, type Dataset, type Mode, type Result, type Settings, type WordplayMode } from '../../../packages/core/index.ts'
 import { activeDatasets, datasets, modeWeights } from '../../../packages/datasets/index.ts'
 import { nextSeed, type Batch, type HistoryEntry } from './batches.ts'
 import { Advanced } from './components/Advanced.tsx'
@@ -10,6 +10,7 @@ import { History } from './components/History.tsx'
 import { NameDetails } from './components/NameDetails.tsx'
 import { AIDialog, CollectionDialog, ShareDialog } from './components/OptionsDialogs.tsx'
 import { Results, Saved, SharedNames } from './components/Results.tsx'
+import { WordplayLab } from './components/WordplayLab.tsx'
 import { exportResults, readNamesShare, readShare } from './sharing.ts'
 import { hasStorageFailure, inCollection, storageWarning, useStudio } from './store.ts'
 import { useGeneration } from './useGeneration.ts'
@@ -20,9 +21,13 @@ const methodNames = {
   syllable: 'Syllable', roots: 'Linguistic roots', wordplay: 'Wordplay',
 }
 const tones: Settings['tone'][] = ['Clever & playful', 'Clean & direct', 'Elegant & warm', 'Bold & unusual']
-const tabs = [{ key: 'studio', label: 'Studio', icon: FlaskConical }, { key: 'saved', label: 'Saved names', icon: Bookmark }, { key: 'corpora', label: 'Corpora', icon: Layers3 }] as const
+const tabs = [
+  { key: 'studio', label: 'Studio', icon: FlaskConical }, { key: 'wordplay', label: 'Wordplay Lab', icon: WandSparkles },
+  { key: 'saved', label: 'Saved names', icon: Bookmark }, { key: 'corpora', label: 'Corpora', icon: Layers3 },
+] as const
 const mastheads = {
   studio: { title: <>A name worth <em>keeping.</em></>, description: 'Explore names for brands, projects, usernames, and worlds.' },
+  wordplay: { title: 'Wordplay Lab', description: 'Blend words and explore hidden meanings, rhymes, and sound-alikes.' },
   saved: { title: 'Saved names', description: 'Keep your favorites and group them by project.' },
   corpora: { title: 'Corpora', description: 'Choose the words and languages that shape your names.' },
   help: { title: 'How to use Nonameclature', description: 'Generate names, train on your own words, and share a shortlist.' },
@@ -42,6 +47,7 @@ export function App() {
   const [details, setDetails] = useState<Result | null>(null)
   const [sharedNames, setSharedNames] = useState<string[]>()
   const [historical, setHistorical] = useState<HistoryEntry>()
+  const [wordplayMode, setWordplayMode] = useState<WordplayMode>('all')
   const [currentCollection, setCurrentCollection] = useState('favorites')
   const [online, setOnline] = useState(navigator.onLine)
   const [status, setStatus] = useState('')
@@ -56,7 +62,11 @@ export function App() {
   const activeController = useRef(navigator.serviceWorker?.controller)
   const current = studio.collections.find(collection => collection.id === currentCollection) ?? studio.collections[0]
   const masthead = mastheads[helpOpen ? 'help' : tab]
-  const shown = generator.variation ?? historical ?? generator.batch
+  const resultView = tab === 'wordplay' ? 'wordplay' : 'studio'
+  const variation = generator.variation?.view === resultView ? generator.variation.batch : undefined
+  const pastBatch = historical && !!historical.wordplayMode === (resultView === 'wordplay') ? historical : undefined
+  const shown = variation ?? pastBatch ?? (resultView === 'wordplay' ? generator.labBatch : generator.batch)
+  const busyHere = generator.runningView === resultView
   const generationDisabled = !ready || generator.busy
 
   function announceBatch(batch: Batch) {
@@ -145,11 +155,11 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    if (!ready || helpOpen || tab !== 'studio' || initialRun.current) return
+    if (!ready || helpOpen || tab !== 'studio' || initialRun.current || generator.busy) return
     initialRun.current = true
     const { settings, weights, custom } = useStudio.getState()
     generate(settings, weights, custom)
-  }, [ready, helpOpen, tab])
+  }, [ready, helpOpen, tab, generator.busy])
 
   useEffect(() => {
     document.title = helpOpen ? 'Help | Nonameclature' : 'Nonameclature | Naming studio'
@@ -182,6 +192,25 @@ export function App() {
     setSharedNames(undefined)
     generate({ ...studio.settings, seed }, studio.weights, studio.custom, true)
   }
+  function runWordplay() {
+    if (generationDisabled) return
+    const seed = !studio.seedLocked && studio.settings.seed === generator.labBatch?.settings.seed
+      ? nextSeed(studio.settings.seed) : studio.settings.seed
+    studio.setSettings({ seed })
+    setHistorical(undefined)
+    generator.run({ type: 'wordplay', mode: wordplayMode, settings: { ...studio.settings, seed },
+      datasets: activeDatasets(studio.weights, studio.custom) }, {
+      custom: studio.custom,
+      onComplete: batch => {
+        useStudio.getState().recordBatch(batch)
+        announceBatch(batch)
+      },
+    })
+  }
+  function cancelGeneration() {
+    generator.cancel()
+    setStatus('Generation canceled.')
+  }
   function randomize(count: number) {
     if (generationDisabled) return
     const options = [...datasets]
@@ -208,15 +237,38 @@ export function App() {
   function mutate(item: Result) {
     setDetails(null)
     setSharedNames(undefined)
-    navigate('studio')
+    navigate(resultView)
     generator.run({ type: 'mutate', name: item.name, settings: studio.settings, datasets: activeDatasets(studio.weights, studio.custom) }, {
       custom: studio.custom,
+      view: resultView,
       onComplete: batch => {
         announceBatch(batch)
         focusResults()
       },
     })
   }
+
+  const resultPanel = <Results
+    title={variation ? <>Variations of <bdi>{variation.variationOf}</bdi></> : pastBatch ? 'Past results'
+      : resultView === 'wordplay' ? 'Wordplay results' : undefined}
+    description={pastBatch && !variation
+      ? `Seed ${pastBatch.settings.seed || '(empty)'}${pastBatch.usedCustom ? ' · Custom corpus used' : ''}` : undefined}
+    items={(busyHere ? generator.preview : undefined) ?? shown?.results ?? []} favorite={studio.collections[0]}
+    onToggle={item => save('favorites', item)} onOpen={setDetails}
+    busy={busyHere} error={generator.requestView === resultView ? generator.error : ''}
+    hasBatch={!!shown} view={layout} setView={setLayout}
+    openHistory={() => setOverlay('history')}
+    back={variation || pastBatch ? () => {
+      if (variation) generator.dismissVariation()
+      else setHistorical(undefined)
+      focusResults()
+    } : undefined}
+    share={resultView === 'studio' && !pastBatch && !variation ? () => setOverlay('share') : undefined}
+    shareNames={() => setOverlay('shareNames')}
+    exportWorkspace={shown ? () => exportResults('json', shown.results, {
+      settings: shown.settings, weights: shown.weights, lexicalPacks: shown.lexicalPacks, wordplayMode: shown.wordplayMode,
+      custom: 'custom' in shown ? shown.custom : undefined,
+    }) : undefined} />
 
   return <>
     <a className="skip-link" href="#main">Skip to content</a>
@@ -282,9 +334,9 @@ export function App() {
                   </select><ChevronDown size={15} aria-hidden="true" />
                 </span></div>
               </div>
-              {generator.busy ? <button className="button primary generate" type="button" onClick={() => { generator.cancel(); setStatus('Generation canceled.') }}>
+              {busyHere ? <button className="button primary generate" type="button" onClick={cancelGeneration}>
                 <Square size={15} aria-hidden="true" /> Stop generation
-              </button> : <button className="button primary generate" type="submit" disabled={!ready}><Sparkles size={18} aria-hidden="true" /> Generate names</button>}
+              </button> : <button className="button primary generate" type="submit" disabled={generationDisabled}><Sparkles size={18} aria-hidden="true" /> Generate names</button>}
               <Advanced settings={studio.settings} update={studio.setSettings} randomize={randomize}
                 seedLocked={studio.seedLocked} lockSeed={studio.setSeedLocked} generationDisabled={generationDisabled} />
               <div className="brief-footer">
@@ -293,24 +345,12 @@ export function App() {
               </div>
             </form>
           </section>
-          {sharedNames ? <SharedNames names={sharedNames} /> : <Results
-            title={generator.variation ? <>Variations of <bdi>{generator.variation.variationOf}</bdi></> : historical ? 'Past results' : undefined}
-            description={historical && !generator.variation
-              ? `Seed ${historical.settings.seed || '(empty)'}${historical.usedCustom ? ' · Custom corpus used' : ''}` : undefined}
-            items={generator.preview ?? shown?.results ?? []} favorite={studio.collections[0]} onToggle={item => save('favorites', item)} onOpen={setDetails}
-            busy={generator.busy} error={generator.error} hasBatch={!!shown} view={layout} setView={setLayout}
-            openHistory={() => setOverlay('history')}
-            back={generator.variation || historical ? () => {
-              if (generator.variation) generator.dismissVariation()
-              else setHistorical(undefined)
-              focusResults()
-            } : undefined}
-            share={!historical && !generator.variation ? () => setOverlay('share') : undefined}
-            shareNames={() => setOverlay('shareNames')}
-            exportWorkspace={shown ? () => exportResults('json', shown.results, {
-              settings: shown.settings, weights: shown.weights, lexicalPacks: shown.lexicalPacks,
-              custom: 'custom' in shown ? shown.custom : undefined,
-            }) : undefined} />}
+          {sharedNames ? <SharedNames names={sharedNames} /> : resultPanel}
+        </div>}
+        {tab === 'wordplay' && <div className="studio-layout">
+          <WordplayLab settings={studio.settings} update={studio.setSettings} mode={wordplayMode} selectMode={setWordplayMode}
+            run={runWordplay} cancel={cancelGeneration} busy={busyHere} disabled={generationDisabled} openCorpora={() => navigate('corpora')} />
+          {resultPanel}
         </div>}
         {tab === 'saved' && <Saved collections={studio.collections} current={current} setCurrent={setCurrentCollection}
           create={() => setOverlay('collection')} open={setDetails} toggleFavorite={item => save('favorites', item)} />}
@@ -329,8 +369,10 @@ export function App() {
       setStatus('Generation history cleared.')
     }} open={entry => {
       generator.dismissVariation()
+      setSharedNames(undefined)
       setHistorical(entry)
       setOverlay(null)
+      navigate(entry.wordplayMode ? 'wordplay' : 'studio')
       focusResults()
     }} />}
     {overlay === 'collection' && <CollectionDialog close={() => setOverlay(null)} create={name => {

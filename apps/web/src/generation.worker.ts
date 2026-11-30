@@ -1,10 +1,10 @@
-import { generate, scoreExternal, variants, type Result, type Settings, type WeightedDataset } from '../../../packages/core/index.ts'
+import { generate, generateWordplay, scoreExternal, variants, type Result, type Settings, type WeightedDataset, type WordplayMode } from '../../../packages/core/index.ts'
 import { MarkovModelCache } from '../../../packages/core/markov.ts'
 import type { Batch } from './batches.ts'
 import { loadInstalledIndex } from './lexicalPacks.ts'
 
 export type WorkerTask = { settings: Settings; datasets: WeightedDataset[] } & (
-  { type: 'generate' } | { type: 'mutate'; name: string } | { type: 'external'; names: string[] }
+  { type: 'generate' } | { type: 'mutate'; name: string } | { type: 'external'; names: string[] } | { type: 'wordplay'; mode: WordplayMode }
 )
 export type WorkerRequest = WorkerTask & { id: number }
 export type WorkerResponse = { id: number } & (
@@ -24,6 +24,7 @@ self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
     const lexical = installed?.index
     const results = task.type === 'mutate' ? variants(task.name, settings, datasets, lexical)
       : task.type === 'external' ? scoreExternal(task.names, settings, datasets, lexical)
+      : task.type === 'wordplay' ? generateWordplay(settings, datasets, task.mode, { lexical })
         : generate(settings, datasets, undefined, {
           lexical, modelCache,
           onProgress: results => self.postMessage({ id, type: 'preview', results } satisfies WorkerResponse),
