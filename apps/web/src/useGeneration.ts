@@ -25,6 +25,7 @@ export function useGeneration() {
     try {
       const worker = new Worker(new URL('./generation.worker.ts', import.meta.url), { type: 'module' })
       const done = (message: WorkerResponse) => {
+        if (active.current?.worker !== worker) return
         stop()
         setBusy(false)
         if (message.ok) { setResults(message.results); setRunCount(count => count + 1) }

@@ -61,6 +61,7 @@ type Studio = {
   settings: Settings; weights: Record<string, number>; custom?: Dataset; collections: Collection[]
   setSettings: (settings: Partial<Settings>) => void
   setWeights: (weights: Record<string, number>) => void
+  setConfiguration: (settings: Settings, weights: Record<string, number>) => void
   setCustom: (custom?: Dataset) => void
   addCollection: (name: string) => string
   toggleSaved: (id: string, result: Result) => void
@@ -72,6 +73,7 @@ export const useStudio = create<Studio>()(persist((set, get) => ({
   collections: [favorites],
   setSettings: update => set(state => ({ settings: { ...state.settings, ...update } })),
   setWeights: weights => set({ weights }),
+  setConfiguration: (settings, weights) => set({ settings, weights }),
   setCustom: custom => set(state => ({ custom, weights: { ...state.weights, custom: custom ? 35 : 0 } })),
   addCollection: name => {
     const match = get().collections.find(collection => collection.name.toLowerCase() === name.toLowerCase())

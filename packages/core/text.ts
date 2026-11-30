@@ -61,7 +61,10 @@ export function similarity(a: readonly string[], b: readonly string[]) {
 }
 export function estimateSyllables(word: string): number {
   const plain = normalize(word).normalize('NFD').replace(/\p{M}/gu, '')
-  if (!/^[a-z'’-]+$/u.test(plain)) return 0
-  const count = (plain.replace(/(?<=[^aeiouy])e$/, '').match(/[aeiouy]+/g) ?? []).length
-  return Math.max(1, count)
+  const parts = plain.split(/[ _]+/u)
+  if (!parts.every(part => /^[a-z'’-]+$/u.test(part))) return 0
+  return parts.reduce((count, part) => {
+    const vowels = part.replace(/(?<=[^aeiouy])e$/, '').match(/[aeiouy]+/g)
+    return count + Math.max(1, vowels?.length ?? 0)
+  }, 0)
 }

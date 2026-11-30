@@ -1,8 +1,8 @@
 import { createEngines, inspiration, mutateName } from './engines.ts'
-import { trainMarkov } from './markov.ts'
+import { markovTrainingRows, trainMarkov } from './markov.ts'
 import { makeScorer } from './scoring.ts'
 import { estimateSyllables, graphemes, normalize, pick, seededRandom, similarity, titleCase, unique } from './text.ts'
-import { defaultSettings, methods, type Candidate, type Dataset, type Engine, type Result, type Settings, type WeightedDataset } from './types.ts'
+import { defaultSettings, methods, type Candidate, type Dataset, type Engine, type Mode, type Result, type Settings, type WeightedDataset } from './types.ts'
 
 const tones = ['Clever & playful', 'Clean & direct', 'Elegant & warm', 'Bold & unusual'] as const
 const modes = ['Brand', 'Project', 'Username', 'Fantasy'] as const
@@ -12,6 +12,8 @@ const range = (value: unknown, fallback: number, min: number, max: number) =>
 const string = (value: unknown, fallback: string, max: number) => typeof value === 'string' ? value.slice(0, max) : fallback
 const option = <T extends string>(values: readonly T[], value: unknown, fallback: T) =>
   values.includes(value as T) ? value as T : fallback
+const canonicalName = (name: string, mode: Mode) => normalize(name).replace(/[\s_]+/gu, mode === 'Username' ? '_' : ' ')
+const displayName = (name: string, mode: Mode) => mode === 'Username' ? name : name.split(' ').map(titleCase).join(' ')
 
 export function sanitizeSettings(value: unknown): Settings {
   const raw = (value && typeof value === 'object' ? value : {}) as Partial<Settings>
@@ -42,11 +44,11 @@ function constraints(settings: Settings) {
   } catch {
     throw new Error('Enter a valid regular expression in Advanced controls.')
   }
-  const prefix = normalize(settings.starts)
-  const suffix = normalize(settings.ends)
-  const include = normalize(settings.includes)
-  const exclude = normalize(settings.excludes)
-  const target = graphemes(normalize(settings.target))
+  const prefix = canonicalName(settings.starts, settings.mode)
+  const suffix = canonicalName(settings.ends, settings.mode)
+  const include = canonicalName(settings.includes, settings.mode)
+  const exclude = canonicalName(settings.excludes, settings.mode)
+  const target = graphemes(canonicalName(settings.target, settings.mode))
   return (name: string) => {
     const tokens = graphemes(name)
     return tokens.length >= settings.min && tokens.length <= settings.max
@@ -74,11 +76,13 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
   const engine = createEngines(settings.brief, settings.words, training, settings.tone, settings.syllables)
   const useMarkov = settings.method === 'markov' || settings.method === 'hybrid'
   const prompts: Dataset = { id: 'prompt', name: 'Inspiration words', language: 'und', source: 'Current brief', license: 'User-provided', words: topics }
-  const markovInputs = topics.length && (settings.method === 'hybrid' || !active.length)
+  const markovInputs = topics.length && (!active.length || (settings.method === 'hybrid' && settings.mix === 'weighted'))
     ? [...active, { dataset: prompts, weight: active.length ? 12 : 100 }] : active
   const markov = useMarkov ? trainMarkov(markovInputs, settings) : undefined
   const valid = constraints(settings)
-  const score = makeScorer(topics, training, settings)
+  const score = makeScorer(topics, training.map(name => canonicalName(name, settings.mode)), settings)
+  const markovScore = useMarkov ? makeScorer(topics, unique([...markovTrainingRows(markovInputs, settings.mix), ...training])
+    .map(name => canonicalName(name, settings.mode)), settings) : score
   const pool = new Set<string>()
   const results: Result[] = []
   const attempts = Math.min(720, Math.max(100, settings.count * 30))
@@ -91,13 +95,16 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
       if (name) candidate = { name, method, explanation: 'Learned from the active corpora', sources: [] }
     } else if (method !== 'ai' && method !== 'mutation') candidate = engine[method](random)
     if (!candidate) continue
-    const name = normalize(candidate.name)
+    const name = canonicalName(candidate.name, settings.mode)
     if (pool.has(name) || !valid(name)) continue
-    pool.add(name)
-    const ranked = score({ ...candidate, name: settings.mode === 'Username' ? name : titleCase(name) })
-    if (ranked.scores.novelty >= settings.novelty) results.push(ranked)
+    const scorer = method === 'markov' ? markovScore : score
+    const ranked = scorer({ ...candidate, name: displayName(name, settings.mode) })
+    if (ranked.scores.novelty >= settings.novelty) {
+      pool.add(name)
+      results.push(ranked)
+    }
   }
-  const target = graphemes(normalize(settings.target))
+  const target = graphemes(canonicalName(settings.target, settings.mode))
   return results.sort((a, b) => {
     if (target.length) {
       const difference = similarity(graphemes(normalize(b.name)), target) - similarity(graphemes(normalize(a.name)), target)
@@ -109,11 +116,12 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
 
 export function variants(name: string, input: Settings, corpora: readonly WeightedDataset[]) {
   const settings = sanitizeSettings(input)
-  const score = makeScorer([normalize(name)], corpora.flatMap(({ dataset }) => dataset.words), settings)
+  const baseName = canonicalName(name, settings.mode)
+  const score = makeScorer([baseName], corpora.flatMap(({ dataset }) => dataset.words.map(word => canonicalName(word, settings.mode))), settings)
   const valid = constraints(settings)
-  return mutateName(normalize(name), seededRandom(settings.seed + '|' + normalize(name)), settings.tone)
+  return mutateName(baseName, seededRandom(settings.seed + '|' + baseName), settings.tone)
     .filter(candidate => valid(candidate.name))
-    .map(candidate => score({ ...candidate, name: settings.mode === 'Username' ? candidate.name : titleCase(candidate.name) }))
+    .map(candidate => score({ ...candidate, name: displayName(candidate.name, settings.mode) }))
     .filter(candidate => candidate.scores.novelty >= settings.novelty)
     .sort((a, b) => b.score - a.score)
 }
@@ -122,9 +130,10 @@ export function scoreExternal(names: readonly string[], input: Settings, corpora
   const settings = sanitizeSettings(input)
   const valid = constraints(settings)
   const source = inspiration(settings.brief, settings.words)
-  const score = makeScorer([...source.explicit, ...source.topical], corpora.flatMap(({ dataset }) => dataset.words), settings)
-  return unique(names.map(normalize)).filter(name => /^[\p{L}\p{M}\p{N}'’-]+$/u.test(name) && valid(name))
-    .map(name => score({ name: settings.mode === 'Username' ? name : titleCase(name),
+  const score = makeScorer([...source.explicit, ...source.topical], corpora.flatMap(({ dataset }) => dataset.words.map(word => canonicalName(word, settings.mode))), settings)
+  return unique(names.map(name => canonicalName(name, settings.mode)))
+    .filter(name => /^[\p{L}\p{N}][\p{L}\p{M}\p{N} '_’-]*$/u.test(name) && valid(name))
+    .map(name => score({ name: displayName(name, settings.mode),
       method: 'ai', explanation: 'Suggested by your selected provider', sources: [] }))
     .filter(candidate => candidate.scores.novelty >= settings.novelty)
     .sort((a, b) => b.score - a.score).slice(0, settings.count)

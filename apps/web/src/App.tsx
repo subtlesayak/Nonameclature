@@ -6,8 +6,8 @@ import { Advanced } from './components/Advanced.tsx'
 import { Corpus } from './components/Corpus.tsx'
 import { NameDetails } from './components/NameDetails.tsx'
 import { AIDialog, CollectionDialog, ShareDialog } from './components/OptionsDialogs.tsx'
-import { Results, Saved } from './components/Results.tsx'
-import { exportResults, readShare } from './sharing.ts'
+import { Results, Saved, SharedNames } from './components/Results.tsx'
+import { exportResults, readNamesShare, readShare } from './sharing.ts'
 import { hasStorageFailure, inCollection, storageWarning, useStudio } from './store.ts'
 import { useGeneration } from './useGeneration.ts'
 
@@ -19,7 +19,7 @@ const methodNames = {
 const tones: Settings['tone'][] = ['Clever & playful', 'Clean & direct', 'Elegant & warm', 'Bold & unusual']
 const tabs = [{ key: 'studio', label: 'Studio', icon: FlaskConical }, { key: 'saved', label: 'Saved names', icon: Bookmark }, { key: 'corpora', label: 'Corpora', icon: Layers3 }] as const
 type View = typeof tabs[number]['key']
-type Overlay = 'share' | 'collection' | 'ai' | null
+type Overlay = 'share' | 'shareNames' | 'collection' | 'ai' | null
 
 export function App() {
   const studio = useStudio()
@@ -28,6 +28,7 @@ export function App() {
   const [layout, setLayout] = useState<'grid' | 'list'>('grid')
   const [overlay, setOverlay] = useState<Overlay>(null)
   const [details, setDetails] = useState<Result | null>(null)
+  const [sharedNames, setSharedNames] = useState<string[]>()
   const [currentCollection, setCurrentCollection] = useState('favorites')
   const [online, setOnline] = useState(navigator.onLine)
   const [status, setStatus] = useState('')
@@ -40,21 +41,39 @@ export function App() {
 
   useEffect(() => {
     let live = true
+    let loaded = false
+    function applyLink() {
+      const hash = window.location.hash
+      const names = readNamesShare(hash)
+      if (names) {
+        generator.cancel()
+        setSharedNames(names)
+        setTab('studio')
+        setStatus('Shared names loaded.')
+        return true
+      }
+      const shared = readShare(hash)
+      if (shared) {
+        setSharedNames(undefined)
+        setTab('studio')
+        useStudio.getState().setConfiguration(shared.settings, shared.weights)
+        setStatus('Shared configuration loaded.')
+        generator.run({ type: 'generate', settings: shared.settings, datasets: activeDatasets(shared.weights) })
+        return true
+      }
+      if (hash.startsWith('#config=') || hash.startsWith('#names=')) setStatus('Could not load this share link.')
+      return false
+    }
+    const onHashChange = () => { if (loaded) applyLink() }
     async function load() {
       try { await useStudio.persist.rehydrate() } catch { setStorageError(true) }
       if (!live) return
       setStorageError(hasStorageFailure())
-      const shared = readShare(window.location.hash)
-      const state = useStudio.getState()
-      const settings = shared?.settings ?? state.settings
-      const weights = shared?.weights ?? state.weights
-      if (shared) {
-        state.setSettings(settings)
-        state.setWeights(weights)
-        setStatus('Shared configuration loaded.')
-      } else if (window.location.hash.startsWith('#config=')) setStatus('Could not load the shared configuration.')
+      loaded = true
       setReady(true)
-      generator.run({ type: 'generate', settings, datasets: activeDatasets(weights, shared ? undefined : state.custom) })
+      if (applyLink()) return
+      const { settings, weights, custom } = useStudio.getState()
+      generator.run({ type: 'generate', settings, datasets: activeDatasets(weights, custom) })
     }
     void load()
     const checkNetwork = () => setOnline(navigator.onLine)
@@ -62,6 +81,7 @@ export function App() {
     window.addEventListener('online', checkNetwork)
     window.addEventListener('offline', checkNetwork)
     window.addEventListener('nonameclature:storage', checkStorage)
+    window.addEventListener('hashchange', onHashChange)
     const checkCache = () => setOfflineReady(!!navigator.serviceWorker?.controller)
     navigator.serviceWorker?.addEventListener('controllerchange', checkCache)
     checkCache()
@@ -70,6 +90,7 @@ export function App() {
       window.removeEventListener('online', checkNetwork)
       window.removeEventListener('offline', checkNetwork)
       window.removeEventListener('nonameclature:storage', checkStorage)
+      window.removeEventListener('hashchange', onHashChange)
       navigator.serviceWorker?.removeEventListener('controllerchange', checkCache)
     }
   }, [])
@@ -87,6 +108,7 @@ export function App() {
     setTab(next)
   }
   function run(settings = studio.settings, weights = studio.weights) {
+    setSharedNames(undefined)
     generator.run({ type: 'generate', settings, datasets: activeDatasets(weights, studio.custom) })
   }
   function randomize(count: number) {
@@ -94,8 +116,7 @@ export function App() {
     const choice = Array.from({ length: count }, () => options.splice(crypto.getRandomValues(new Uint32Array(1))[0] % options.length, 1)[0])
     const weights = Object.fromEntries(choice.map(item => [item.id, 100]))
     const settings = { ...studio.settings, method: 'markov' as const, seed: crypto.randomUUID().slice(0, 8) }
-    studio.setSettings(settings)
-    studio.setWeights(weights)
+    studio.setConfiguration(settings, weights)
     run(settings, weights)
     setStatus('Selected ' + choice.map(item => item.name).join(' and ') + '.')
   }
@@ -112,6 +133,7 @@ export function App() {
   }
   function mutate(item: Result) {
     setDetails(null)
+    setSharedNames(undefined)
     navigate('studio')
     generator.run({ type: 'mutate', name: item.name, settings: studio.settings, datasets: activeDatasets(studio.weights, studio.custom) })
   }
@@ -152,8 +174,7 @@ export function App() {
               <legend>What are you naming?</legend>
               <div className="mode-buttons">
                 {modes.map(mode => <button type="button" key={mode} aria-pressed={studio.settings.mode === mode} onClick={() => {
-                  studio.setSettings({ mode })
-                  studio.setWeights({ ...modeWeights[mode], ...(studio.custom ? { custom: studio.weights.custom ?? 35 } : {}) })
+                  studio.setConfiguration({ ...studio.settings, mode }, { ...modeWeights[mode], ...(studio.custom ? { custom: studio.weights.custom ?? 35 } : {}) })
                 }}>{mode}</button>)}
               </div>
             </fieldset>
@@ -183,9 +204,10 @@ export function App() {
             </div>
           </form>
         </section>
-        <Results items={generator.results} favorite={studio.collections[0]} onToggle={item => save('favorites', item)} onOpen={setDetails}
+        {sharedNames ? <SharedNames names={sharedNames} /> : <Results items={generator.results} favorite={studio.collections[0]} onToggle={item => save('favorites', item)} onOpen={setDetails}
           busy={generator.busy} error={generator.error} runs={generator.runCount} view={layout} setView={setLayout}
-          share={() => setOverlay('share')} exportWorkspace={() => exportResults('json', generator.results, { settings: studio.settings, weights: studio.weights, custom: studio.custom })} />
+          share={() => setOverlay('share')} shareNames={() => setOverlay('shareNames')}
+          exportWorkspace={() => exportResults('json', generator.results, { settings: studio.settings, weights: studio.weights, custom: studio.custom })} />}
       </div>}
       {tab === 'saved' && <Saved collections={studio.collections} current={current} setCurrent={setCurrentCollection}
         create={() => setOverlay('collection')} open={setDetails} toggleFavorite={item => save('favorites', item)} />}
@@ -195,12 +217,14 @@ export function App() {
     <div className="status-message" role="status" aria-live="polite">{status}</div>
     {details && <NameDetails item={details} close={() => setDetails(null)} mutate={() => mutate(details)} copy={copy} notify={setStatus}
       collections={studio.collections} toggle={id => save(id, details)} />}
-    {overlay === 'share' && <ShareDialog close={() => setOverlay(null)} settings={studio.settings} weights={studio.weights} copy={copy} />}
+    {(overlay === 'share' || overlay === 'shareNames') && <ShareDialog close={() => setOverlay(null)} settings={studio.settings}
+      weights={studio.weights} copy={copy} names={overlay === 'shareNames' ? generator.results.map(result => result.name) : undefined} />}
     {overlay === 'collection' && <CollectionDialog close={() => setOverlay(null)} create={name => {
       setCurrentCollection(studio.addCollection(name)); setOverlay(null); setStatus(`Opened the ${name} collection.`)
     }} />}
     {overlay === 'ai' && <AIDialog close={() => setOverlay(null)} settings={studio.settings} done={names => {
       setOverlay(null)
+      setSharedNames(undefined)
       generator.run({ type: 'external', names, settings: studio.settings, datasets: activeDatasets(studio.weights, studio.custom) })
     }} />}
   </>

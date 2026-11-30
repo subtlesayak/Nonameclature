@@ -1,7 +1,14 @@
 import { ArrowUpRight, Bookmark, Check, ChevronDown, Download, Grid2X2, List, Shuffle } from 'lucide-react'
 import { engineNames, type Result } from '../../../../packages/core/index.ts'
 import { inCollection, type Collection } from '../store.ts'
-import { exportResults } from '../sharing.ts'
+import { exportNames, exportResults } from '../sharing.ts'
+
+function closeMenu(target: HTMLElement) {
+  const menu = target.closest('details')
+  if (!menu) return
+  menu.open = false
+  menu.querySelector('summary')?.focus()
+}
 
 export function NameCard({ item, favorite, toggle, open }: {
   item: Result; favorite: boolean; toggle: () => void; open: () => void
@@ -21,32 +28,41 @@ export function NameCard({ item, favorite, toggle, open }: {
   </article>
 }
 
-export function ExportMenu({ results, exportWorkspace, share }: {
-  results: Result[]; exportWorkspace?: () => void; share?: () => void
+export function ExportMenu({ results, exportWorkspace, share, shareNames }: {
+  results: Result[]; exportWorkspace?: () => void; share?: () => void; shareNames?: () => void
 }) {
-  return <details className="menu">
+  return <details className="menu" onKeyDown={event => {
+    if (event.key === 'Escape' && event.currentTarget.open) {
+      event.preventDefault()
+      closeMenu(event.currentTarget)
+    }
+  }}>
     <summary className="button secondary"><Download size={16} aria-hidden="true" /> Export <ChevronDown size={14} aria-hidden="true" /></summary>
     <div className="menu-popup">
       {(['txt', 'csv', 'json'] as const).map(kind => <button type="button" key={kind} disabled={!results.length}
-        onClick={event => { exportResults(kind, results); event.currentTarget.closest('details')?.removeAttribute('open') }}>
+        onClick={event => { exportResults(kind, results); closeMenu(event.currentTarget) }}>
         Download {kind.toUpperCase()}
       </button>)}
       {exportWorkspace && <button type="button" onClick={event => {
-        event.currentTarget.closest('details')?.removeAttribute('open')
+        closeMenu(event.currentTarget)
         exportWorkspace()
       }}>Export results and settings</button>}
       {share && <button type="button" onClick={event => {
-        event.currentTarget.closest('details')?.removeAttribute('open')
+        closeMenu(event.currentTarget)
         share()
       }}>Share configuration</button>}
+      {shareNames && <button type="button" disabled={!results.length} onClick={event => {
+        closeMenu(event.currentTarget)
+        shareNames()
+      }}>Share results</button>}
     </div>
   </details>
 }
 
-export function Results({ items, favorite, onToggle, onOpen, busy, error, runs, view, setView, exportWorkspace, share }: {
+export function Results({ items, favorite, onToggle, onOpen, busy, error, runs, view, setView, exportWorkspace, share, shareNames }: {
   items: Result[]; favorite: Collection | undefined; onToggle: (item: Result) => void; onOpen: (item: Result) => void
   busy: boolean; error: string; runs: number; view: 'grid' | 'list'; setView: (view: 'grid' | 'list') => void
-  exportWorkspace: () => void; share: () => void
+  exportWorkspace: () => void; share: () => void; shareNames: () => void
 }) {
   return <section className="results" aria-labelledby="results-title" aria-busy={busy}>
     <header className="section-top results-header">
@@ -59,7 +75,7 @@ export function Results({ items, favorite, onToggle, onOpen, busy, error, runs, 
           <button className="icon-button" type="button" aria-label="Grid view" aria-pressed={view === 'grid'} onClick={() => setView('grid')}><Grid2X2 size={17} /></button>
           <button className="icon-button" type="button" aria-label="List view" aria-pressed={view === 'list'} onClick={() => setView('list')}><List size={19} /></button>
         </div>
-        <ExportMenu results={items} exportWorkspace={exportWorkspace} share={share} />
+        <ExportMenu results={items} exportWorkspace={exportWorkspace} share={share} shareNames={shareNames} />
       </div>
     </header>
     {error && <p className="error" role="alert">{error}</p>}
@@ -71,6 +87,18 @@ export function Results({ items, favorite, onToggle, onOpen, busy, error, runs, 
     <div className={view === 'grid' ? 'name-grid' : 'name-list'}>
       {items.map(item => <NameCard key={item.name} item={item} favorite={inCollection(favorite, item)} toggle={() => onToggle(item)} open={() => onOpen(item)} />)}
     </div>
+  </section>
+}
+
+export function SharedNames({ names }: { names: readonly string[] }) {
+  return <section className="panel large-panel" aria-labelledby="shared-names-title">
+    <header className="section-top">
+      <div><h2 id="shared-names-title">Shared names</h2><p>{names.length} {names.length === 1 ? 'name' : 'names'}</p></div>
+      <button type="button" className="button secondary" onClick={() => exportNames(names)}><Download size={16} aria-hidden="true" /> Download TXT</button>
+    </header>
+    <ul className="shared-names" aria-label="Shared name list">
+      {names.map(name => <li key={name}><bdi>{name}</bdi></li>)}
+    </ul>
   </section>
 }
 

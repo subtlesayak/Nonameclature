@@ -1,12 +1,14 @@
 import { graphemes, normalize } from './text.ts'
 import type { Random, Settings, WeightedDataset } from './types.ts'
 
+export const maxNameParts = 8
 const START = '\u0002'
 const END = '\u0003'
 const contextKey = (history: readonly string[], order: number) => order ? history.slice(-order).join('\u0001') : ''
 type Counts = Map<string, number>
 type Distribution = { tokens: string[]; cumulative: number[]; total: number }
 type Contexts = Map<string, Distribution>
+type Corpus = { words: readonly string[]; weight: number }
 
 function model(words: readonly string[], order: number) {
   const contexts = new Map<string, Counts>()
@@ -27,17 +29,12 @@ function model(words: readonly string[], order: number) {
   return contexts
 }
 
-function combine(corpora: readonly WeightedDataset[], order: number, mode: Settings['mix']) {
-  if (mode === 'join') {
-    const size = corpora.length ? Math.min(...corpora.map(({ dataset }) => dataset.words.length)) : 0
-    const joined = Array.from({ length: size }, (_, i) => corpora.map(({ dataset }) => dataset.words[i]).join('_'))
-    return model(joined, order)
-  }
-  if (mode === 'append') return model(corpora.flatMap(({ dataset }) => dataset.words), order)
+function combine(corpora: readonly Corpus[], order: number, weighted: boolean) {
+  if (!weighted) return model(corpora.flatMap(({ words }) => words), order)
   const combined = new Map<string, Counts>()
   const totalWeight = corpora.reduce((sum, { weight }) => sum + weight, 0)
-  for (const { dataset, weight } of corpora) {
-    for (const [context, counts] of model(dataset.words, order)) {
+  for (const { words, weight } of corpora) {
+    for (const [context, counts] of model(words, order)) {
       const total = [...counts.values()].reduce((sum, amount) => sum + amount, 0)
       const mixed = combined.get(context) ?? new Map<string, number>()
       for (const [token, count] of counts) mixed.set(token, (mixed.get(token) ?? 0) + 100 * weight / totalWeight * count / total)
@@ -66,21 +63,14 @@ function sample(distribution: Distribution, random: Random) {
   return distribution.tokens[low]
 }
 
-export function trainMarkov(corpora: readonly WeightedDataset[], settings: Pick<Settings, 'order' | 'prior' | 'backoff' | 'mix'>) {
-  const order = Number.isFinite(settings.order) ? Math.max(1, Math.min(5, Math.trunc(settings.order))) : 2
-  const prior = Number.isFinite(settings.prior) ? Math.max(0, Math.min(1, settings.prior)) : 0
-  const active = corpora.filter(({ dataset, weight }) => dataset.words.length && Number.isFinite(weight) && weight > 0)
-  const compiled: Contexts = new Map(
-    [...combine(active, order, settings.mix)].map(([context, counts]) => [context, compile(counts)]),
-  )
+function makeSampler(compiled: Contexts, order: number, prior: number, backoff: boolean) {
   const alphabet = compiled.get('')?.tokens ?? []
-  return function generateWord(random: Random, max: number): string | undefined {
+  return function generatePart(random: Random, limit: number) {
     const history = Array<string>(order).fill(START)
     const result: string[] = []
-    const limit = Math.max(1, Math.min(64, max))
     for (let index = 0; index <= limit; index++) {
       let distribution: Distribution | undefined
-      for (let level = order; level >= (settings.backoff ? 0 : order); level--) {
+      for (let level = order; level >= (backoff ? 0 : order); level--) {
         distribution = compiled.get(contextKey(history, level))
         if (distribution) break
       }
@@ -89,11 +79,59 @@ export function trainMarkov(corpora: readonly WeightedDataset[], settings: Pick<
       const priorMass = prior * alphabet.length
       const noise = priorMass && random() * (distribution.total + priorMass) < priorMass
       const token = noise ? alphabet[Math.floor(random() * alphabet.length)] : sample(distribution, random)
-      if (token === END) return result.join('') || undefined
+      if (token === END) return result.length ? { text: result.join(''), length: result.length } : undefined
       if (index === limit) return undefined
       result.push(token)
       history.push(token)
     }
     return undefined
+  }
+}
+
+function toRows(corpora: readonly WeightedDataset[], mix: Settings['mix']): Corpus[] {
+  const active = corpora.filter(({ dataset, weight }) => dataset.words.length && Number.isFinite(weight) && weight > 0)
+  if (mix !== 'join' || active.length < 2) return active.map(({ dataset, weight }) => ({ words: dataset.words, weight }))
+  const size = Math.min(...active.map(({ dataset }) => dataset.words.length))
+  const words = Array.from({ length: size }, (_, i) => active.map(({ dataset }) => dataset.words[i]).join('_'))
+  return [{ words, weight: 1 }]
+}
+
+export function markovTrainingRows(corpora: readonly WeightedDataset[], mix: Settings['mix']) {
+  return toRows(corpora, mix).flatMap(({ words }) => words)
+}
+
+export function trainMarkov(corpora: readonly WeightedDataset[], settings: Pick<Settings, 'order' | 'prior' | 'backoff' | 'mix'>) {
+  const order = Number.isFinite(settings.order) ? Math.max(1, Math.min(5, Math.trunc(settings.order))) : 2
+  const prior = Number.isFinite(settings.prior) ? Math.max(0, Math.min(1, settings.prior)) : 0
+  const columns: Corpus[][] = []
+  for (const { words, weight } of toRows(corpora, settings.mix)) {
+    const positions: string[][] = []
+    for (const word of words) {
+      const parts = word.split('_')
+      if (parts.length > maxNameParts) continue
+      parts.forEach((part, index) => {
+        if (part) (positions[index] ??= []).push(part)
+      })
+    }
+    positions.forEach((parts, index) => (columns[index] ??= []).push({ words: parts, weight }))
+  }
+  const samplers = columns.filter(Boolean).map(column => {
+    const compiled = new Map([...combine(column, order, settings.mix === 'weighted')]
+      .map(([context, counts]) => [context, compile(counts)]))
+    return makeSampler(compiled, order, prior, settings.backoff)
+  })
+  return (random: Random, max: number) => {
+    if (!Number.isFinite(max) || max < 1 || !samplers.length) return undefined
+    let remaining = Math.min(64, Math.trunc(max)) - (samplers.length - 1)
+    const parts: string[] = []
+    for (let index = 0; index < samplers.length; index++) {
+      const limit = remaining - (samplers.length - index - 1)
+      if (limit < 1) return undefined
+      const part = samplers[index](random, limit)
+      if (!part) return undefined
+      parts.push(part.text)
+      remaining -= part.length
+    }
+    return parts.join(' ')
   }
 }

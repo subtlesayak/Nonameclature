@@ -5,7 +5,9 @@ const clamp = (score: number) => Math.min(100, Math.max(0, Math.round(score)))
 
 export function makeScorer(topics: readonly string[], corpus: readonly string[], settings: Settings) {
   const exact = new Set(corpus.map(normalize))
-  const corpusSamples = [...exact].slice(0, 320).map(graphemes)
+  const words = [...exact]
+  const sampleCount = Math.min(words.length, 320)
+  const corpusSamples = Array.from({ length: sampleCount }, (_, index) => graphemes(words[Math.floor(index * words.length / sampleCount)]))
   const topicSamples = topics.map(term => ({ term, letters: graphemes(term) }))
   const totalWeights = Object.values(settings.ranking).reduce((a, b) => a + b, 0)
   return (candidate: Candidate): Result => {
@@ -13,9 +15,9 @@ export function makeScorer(topics: readonly string[], corpus: readonly string[],
     const letters = graphemes(name)
     const syllables = estimateSyllables(name)
     const plain = name.normalize('NFD').replace(/\p{M}/gu, '')
-    const latin = /^[a-z'’-]+$/u.test(plain)
-    const awkward = (plain.match(/[^aeiouy'’-]{4,}|[aeiouy]{4,}|(.)\1\1/g) ?? []).length
-    const difficultSuffix = /(?<![aeiouy])(?:hip|que|llax)$/u.test(plain)
+    const latin = /^[a-z '_’-]+$/u.test(plain)
+    const awkward = (plain.match(/[^aeiouy '_’-]{4,}|[aeiouy]{4,}|(.)\1\1/g) ?? []).length
+    const difficultSuffix = /(?<![aeiouy])(?:hip|que|llax)(?=[ _]|$)/u.test(plain)
     const strongestTopic = topicSamples.reduce((best, { term, letters: tokens }) => {
       const related = candidate.sources.some(source => normalize(source) === term)
       return Math.max(best, related || name.includes(term) ? 1 : similarity(letters, tokens))

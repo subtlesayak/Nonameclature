@@ -87,6 +87,14 @@ These stand-alone repositories have separate histories. The branch tips pin the 
 - `Model.hx` scans observations repeatedly and rebuilds totals for every draw. The port counts transitions once, precomputes cumulative weights, and samples them with binary search and a seeded generator.
 - The demo trains and generates on its application thread. The new interface trains and generates in a Web Worker.
 
+## Legacy behavior carried over
+
+- The demo's append and join modes combine corpora before training. Its underscore syntax trains each name position independently. Nonameclature retains these modes and adds probability-weighted mixing. Project and fantasy results use spaces between parts. Username results use underscores.
+- The demo can share just its output. Nonameclature has a names-only link and a separate configuration link. A workspace export includes the settings, results, and custom corpus for an intentional file transfer.
+- Models retain configurable order, prior, backoff, result count, runtime limit, length and substring filters, regex matching, and similarity sorting. Built-in examples have individual provenance records. Legacy corpora with mixed or unverified licensing remain outside the distribution.
+
+The behavior comparison uses the pinned [demo generation code](https://github.com/Tw1ddle/MarkovNameGenerator/blob/c62d781b7d294c3110faf71c8c7f54691fdce236/source/Main.hx) and [sharing code](https://github.com/Tw1ddle/MarkovNameGenerator/blob/c62d781b7d294c3110faf71c8c7f54691fdce236/source/ShareResults.hx).
+
 ## Repeat the comparison
 
 Query `https://api.github.com/repos/Tw1ddle/MarkovNameGenerator/forks?per_page=100` and `https://api.github.com/repos/Tw1ddle/markov-namegen-lib/forks?per_page=100` and follow any pagination. Fetch the upstream branch and each `full_name`/ `default_branch` pair into distinct local refs. Compare the refs with `git rev-list --left-right --count`, then inspect unique commits and their file changes. Record the upstream and fork tip hashes alongside the counts.

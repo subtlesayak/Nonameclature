@@ -9,6 +9,7 @@ export function Corpus({ notify }: { notify: (message: string) => void }) {
   const [error, setError] = useState('')
   const source = [...datasets, ...(custom ? [custom] : [])]
   const total = source.reduce((sum, dataset) => sum + (weights[dataset.id] ?? 0), 0)
+  const weighted = settings.mix === 'weighted'
 
   function save(text: string, name: string) {
     try {
@@ -24,7 +25,9 @@ export function Corpus({ notify }: { notify: (message: string) => void }) {
 
   return <div className="corpus-layout">
     <section className="panel large-panel" aria-labelledby="mixer-title">
-      <div className="section-top"><div><h2 id="mixer-title">Dataset mixer</h2><p>Adjust the influence of each corpus for Markov generation.</p></div>
+      <div className="section-top"><div><h2 id="mixer-title">Dataset mixer</h2><p>{weighted
+        ? 'Adjust how much each corpus influences Markov generation.'
+        : 'Choose which corpora to include. Switch to Weighted in Advanced controls to set their influence.'}</p></div>
         <button className="button secondary" onClick={() => setWeights({ ...modeWeights[settings.mode], ...(custom ? { custom: 35 } : {}) })}>Reset weights</button>
       </div>
       <div className="dataset-list">
@@ -33,16 +36,21 @@ export function Corpus({ notify }: { notify: (message: string) => void }) {
             <h3>{dataset.name}</h3><p>{dataset.words.length} words · {dataset.license}</p>
           </div></div>
           <div className="dataset-control">
-            <input type="range" aria-label={dataset.name + ' weight'} min={0} max={100} value={weights[dataset.id] ?? 0}
-              onChange={event => setWeights({ ...weights, [dataset.id]: event.target.valueAsNumber })} />
-            <output aria-label={dataset.name + ' influence'}>{total ? Math.round(100 * (weights[dataset.id] ?? 0) / total) : 0}%</output>
+            {weighted ? <>
+              <input type="range" aria-label={dataset.name + ' weight'} min={0} max={100} value={weights[dataset.id] ?? 0}
+                onChange={event => setWeights({ ...weights, [dataset.id]: event.target.valueAsNumber })} />
+              <output aria-label={dataset.name + ' influence'}>{total ? Math.round(100 * (weights[dataset.id] ?? 0) / total) : 0}%</output>
+            </> : <label className="check dataset-enabled">
+              <input type="checkbox" aria-label={'Include ' + dataset.name} checked={(weights[dataset.id] ?? 0) > 0}
+                onChange={event => setWeights({ ...weights, [dataset.id]: event.target.checked ? 35 : 0 })} /> Include
+            </label>}
           </div>
           <div className="dataset-source">{dataset.source} · {dataset.language}</div>
         </div>)}
       </div>
     </section>
     <section className="panel large-panel" aria-labelledby="custom-title">
-      <div className="section-top"><div><h2 id="custom-title">Custom corpus</h2><p>Paste words or import a plain text or CSV file. Your corpus stays on this device.</p></div></div>
+      <div className="section-top"><div><h2 id="custom-title">Custom corpus</h2><p>Paste words or import a text or CSV file. Use underscores to separate name parts, as in Mira_Voss. Your corpus stays on this device.</p></div></div>
       <form className="stack" onSubmit={event => { event.preventDefault(); save(draft, 'Pasted words') }}>
         <label>Training words<textarea rows={9} value={draft} maxLength={750000} placeholder="lumen, iris, vista…" onChange={event => setDraft(event.target.value)} /></label>
         <div className="button-row">

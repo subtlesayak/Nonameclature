@@ -27,10 +27,23 @@ describe('Markov model', () => {
     const r1 = seededRandom('same'), r2 = seededRandom('same')
     expect(Array.from({ length: 30 }, () => a(r1, 18))).toEqual(Array.from({ length: 30 }, () => b(r2, 18)))
   })
+  it('changes the probability of an initial token when corpus weights change', () => {
+    const a = corpus(['amber']), b = corpus(['velor'])
+    const weights = (first: number) => [{ dataset: a, weight: first }, { dataset: b, weight: 100 - first }]
+    expect(trainMarkov(weights(75), markov)(() => .5, 10)).toBe('amber')
+    expect(trainMarkov(weights(25), markov)(() => .5, 10)).toBe('velor')
+  })
   it('joins corpora by position and stops at the shorter corpus', () => {
     const sample = trainMarkov([{ dataset: corpus(['foo', 'extra']), weight: 1 }, { dataset: corpus(['bar']), weight: 1 }],
       { ...markov, order: 5, mix: 'join' })
-    expect(sample(() => 0.5, 24)).toBe('foo_bar')
+    expect(sample(() => 0.5, 24)).toBe('foo bar')
+    expect(sample(() => 0.5, 6)).toBeUndefined()
+  })
+  it('trains the components of underscored rows independently', () => {
+    const sample = trainMarkov([{ dataset: corpus(['mira_voss', 'noli_ross']), weight: 1 }], { ...markov, order: 5 })
+    const random = seededRandom('multipart')
+    const output = new Set(Array.from({ length: 60 }, () => sample(random, 16)))
+    expect(output).toEqual(new Set(['mira voss', 'mira ross', 'noli voss', 'noli ross']))
   })
   it('treats combining marks and Malayalam syllables as grapheme clusters', () => {
     expect(graphemes('e\u0301')).toHaveLength(1)
@@ -58,6 +71,13 @@ describe('generation and corpus handling', () => {
     expect(editDistance(graphemes('ab'), graphemes('ba'))).toBe(1)
     expect(() => generate({ ...camera, regex: '[' }, inputs)).toThrow(/valid regular expression/)
   })
+  it('formats multipart names and rejects training rows and prompt copies', () => {
+    const rows = [{ dataset: corpus(['mira_voss', 'noli_ross']), weight: 1 }]
+    const settings = { ...defaultSettings, ...markov, method: 'markov' as const, order: 5, novelty: 1, syllables: 3, starts: 'mi' }
+    expect(generate(settings, rows).map(result => result.name)).toEqual(['Mira Ross'])
+    expect(generate({ ...settings, mode: 'Username' }, rows).map(result => result.name)).toEqual(['mira_ross'])
+    expect(generate({ ...settings, words: 'mira', syllables: 0 }, [])).toEqual([])
+  })
   it('supports every procedural method and bounded variants', () => {
     for (const method of ['markov', 'blend', 'phonetic', 'syllable', 'roots', 'wordplay'] as const) {
       const result = generate({ ...camera, method }, inputs)
@@ -70,8 +90,8 @@ describe('generation and corpus handling', () => {
     expect(result.every(item => item.method === 'mutation' && item.name !== 'Lensync')).toBe(true)
   })
   it('imports Unicode and validates metadata, duplicates, and empty input', () => {
-    const dataset = importCorpus('Élan, e\u0301lan, നിലാവ്\nvela\n😀', 'corpus.csv')
-    expect(dataset).toMatchObject({ words: ['élan', 'നിലാവ്', 'vela'], source: 'corpus.csv', license: 'User-provided' })
+    const dataset = importCorpus('Élan, e\u0301lan, നിലാവ്\nvela\nMira_Voss\nfoo__bar\n😀', 'corpus.csv')
+    expect(dataset).toMatchObject({ words: ['élan', 'നിലാവ്', 'vela', 'mira_voss'], source: 'corpus.csv', license: 'User-provided' })
     expect(() => importCorpus('only', 'file.txt')).toThrow(/two distinct/)
     expect(datasets.every(dataset => dataset.source && dataset.license && dataset.language)).toBe(true)
     expect(sanitizeSettings({ mode: 'invalid', count: 0, min: 29, max: 4, ranking: { novelty: 200 } }))
