@@ -26,7 +26,10 @@ export function makeScorer(topics: readonly string[], corpus: readonly string[],
   return (candidate: Candidate): Result => {
     const name = normalize(candidate.name)
     const letters = graphemes(name)
-    const pronunciations = lexical?.pronunciations(name).slice(0, 3) ?? []
+    const sourceForm = candidate.evidence?.form
+    const otherLanguage = !!sourceForm && (sourceForm.language !== 'en'
+      || (!!sourceForm.origin && normalize(sourceForm.origin.form) === name && name !== sourceForm.form))
+    const pronunciations = otherLanguage ? [] : lexical?.pronunciations(name).slice(0, 3) ?? []
     const syllables = pronunciations.length ? (pronunciations[0].match(/[012]/g) ?? []).length : estimateSyllables(name)
     const plain = name.normalize('NFD').replace(/\p{M}/gu, '')
     const latin = /^[a-z '_’-]+$/u.test(plain)
@@ -49,7 +52,7 @@ export function makeScorer(topics: readonly string[], corpus: readonly string[],
       return Math.max(best, similarity(letters, tokens))
     }, 0)
     const targetLength = settings.mode === 'Username' ? 7 : settings.mode === 'Fantasy' ? 9 : 8
-    const pronunciation = pronunciations.length ? clamp(98 - 7 * Math.max(0, syllables - 3))
+    const pronunciation = otherLanguage ? 65 : pronunciations.length ? clamp(98 - 7 * Math.max(0, syllables - 3))
       : latin ? clamp(98 - 20 * awkward - (difficultSuffix ? 10 : 0) - 9 * Math.max(0, syllables - 3) - (syllables === 1 && letters.length > 7 ? 14 : 0)) : 65
     const scores: Scores = {
       relevance: topicSamples.length ? clamp(28 + 69 * strongestTopic + (candidate.method === 'wordplay' ? 6 : 0)) : 65,

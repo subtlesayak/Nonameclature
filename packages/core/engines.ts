@@ -1,27 +1,40 @@
 import type { LexicalIndex } from '../lexical/index.ts'
 import { associations, roots, type StarterLexeme } from '../lexical/starter.ts'
 import type { LexicalMatch } from '../lexical/types.ts'
-import { editDistance, graphemes, pick, terms, unique } from './text.ts'
-import type { Candidate, Random, Tone } from './types.ts'
+import { editDistance, graphemes, normalize, pick, terms, unique } from './text.ts'
+import { defaultSettings, type Candidate, type Random, type Settings, type Tone } from './types.ts'
 
 const stop = new Set('about across after also another because being build could create does every from have idea into make naming names need only other really something than that their them these they thing this through tool used want were what when where which while will with would your app project open source'.split(' '))
+const lexicalConnectors = new Set('and are but for how the via was who why yet'.split(' '))
 
 type WordplaySource = StarterLexeme & { evidence?: LexicalMatch }
 
-export function inspiration(brief: string, words: string, lexical?: LexicalIndex) {
+export function inspiration(brief: string, words: string, lexical?: LexicalIndex,
+  { method, vocabularyLanguage, vocabularyScript }: Pick<Settings, 'method' | 'vocabularyLanguage' | 'vocabularyScript'> = defaultSettings) {
   const explicit = unique(terms(words)).filter(word => graphemes(word).length > 1).slice(0, 24)
   const topical = unique(terms(brief)).filter(word => graphemes(word).length > 2 && !stop.has(word)).slice(0, 24)
   const themes = new Set([...explicit, ...topical])
   const relevant = (lexemes: StarterLexeme[]) => lexemes.filter(item =>
     item.tags.some(tag => themes.has(tag) || themes.has(tag + 's') || themes.has(tag + 'es')),
   )
-  const local: WordplaySource[] = relevant(associations)
-  const matches = lexical?.related(explicit.length ? explicit : topical, 40, topical) ?? []
+  const anchors = explicit.length ? explicit : topical
+  const phrases = words.split(/[,;\n]/u).map(normalize).filter(word => word.includes(' ')).slice(0, 12)
+  const cues = unique([...phrases, ...anchors]).filter(word => !lexicalConnectors.has(word))
+  const useVocabulary = vocabularyLanguage !== 'en' || method === 'roots'
+  const forms = useVocabulary ? lexical?.vocabulary(cues, vocabularyLanguage, vocabularyScript)
+    .filter(match => vocabularyLanguage !== 'en' || !!match.form?.origin) ?? [] : []
+  const metaphor = method === 'wordplay' && vocabularyLanguage === 'en' ? lexical?.metaphors(anchors, topical) ?? [] : []
+  const specialized = [...metaphor, ...(vocabularyLanguage === 'en' ? [] : forms)]
+  const specializedWords = new Set(specialized.map(match => match.word))
+  const local: WordplaySource[] = relevant(associations).filter(item => !specializedWords.has(item.text))
+  const relations = lexical?.related(anchors, 40, topical) ?? []
+  const matches = [...relations.filter(match => !specializedWords.has(match.word)), ...specialized]
   const known = new Set(local.map(item => item.text))
   const expanded = matches.filter(match => !known.has(match.word)).map(evidence => ({
     text: evidence.word, meaning: evidence.gloss, tags: [evidence.via], evidence,
   }))
-  return { explicit, topical, roots: relevant(roots), associations: [...local, ...expanded], matches }
+  const selectedVocabulary = vocabularyLanguage !== 'en' && (lexical?.hasVocabulary(vocabularyLanguage) ?? false)
+  return { explicit, topical, roots: relevant(roots), forms, selectedVocabulary, associations: [...local, ...expanded], matches }
 }
 
 function preserveSourceWord(first: string, second: string, random: Random) {
@@ -104,6 +117,7 @@ export function createEngines(vocabulary: ReturnType<typeof inspiration>, corpus
   }
   const rootPool = vocabulary.roots.length ? vocabulary.roots : roots
   const wordplayPool = vocabulary.associations
+  const metaphorPool = wordplayPool.filter(item => item.evidence?.relation === 'metaphor')
   const topic = (random: Random) => pick(vocabulary.explicit, random) ?? pick(topicWords, random)
   return {
     topicWords,
@@ -131,6 +145,28 @@ export function createEngines(vocabulary: ReturnType<typeof inspiration>, corpus
       return { name: parts.join(''), method: 'syllable', explanation: parts.join(' · '), sources: parts }
     },
     roots(random: Random): Candidate | undefined {
+      const sourced = vocabulary.forms.length ? pick(vocabulary.forms, random) : undefined
+      if (sourced?.form) {
+        const origin = sourced.form.origin
+        const donor = origin && sourced.form.language === 'en' && normalize(origin.form) !== sourced.word && random() < .35
+        if (donor) return {
+          name: normalize(origin.form), method: 'roots',
+          explanation: `Recorded ${origin.language} source of “${sourced.word}”`,
+          sources: [sourced.via, sourced.word, origin.form], evidence: sourced,
+        }
+        const other = random() < .58 ? undefined : pick(vocabulary.forms.filter(item => item.via !== sourced.via), random)
+        const join = sourced.word === sourced.form.native && other?.word === other?.form?.native ? '' : ' '
+        return other ? {
+          name: sourced.word + join + other.word, method: 'roots',
+          explanation: `“${sourced.word}” (${sourced.gloss}) + “${other.word}” (${other.gloss})`,
+          sources: [sourced.via, sourced.word, other.via, other.word], evidence: sourced,
+          contributingEvidence: [other],
+        } : {
+          name: sourced.word, method: 'roots', explanation: `“${sourced.word}” is listed for “${sourced.gloss}”`,
+          sources: [sourced.via, sourced.word], evidence: sourced,
+        }
+      }
+      if (vocabulary.selectedVocabulary) return undefined
       const first = pick(rootPool, random)
       if (!first) return undefined
       const second = pick(roots.filter(item => item !== first), random)
@@ -140,10 +176,10 @@ export function createEngines(vocabulary: ReturnType<typeof inspiration>, corpus
       return { name: first.text + tail, method: 'roots', explanation: `${first.meaning} + ${term ?? second?.meaning}`, sources: [first.text, tail] }
     },
     wordplay(random: Random): Candidate | undefined {
-      const match = pick(wordplayPool, random)
+      const match = pick(metaphorPool.length && random() < .32 ? metaphorPool : wordplayPool, random)
       if (!match) return undefined
       const term = match.evidence?.via ?? topic(random)
-      const plain = random() < 0.63 || !term || match.text === term
+      const plain = random() < 0.63 || !term || match.text === term || !!match.evidence?.form || match.evidence?.relation === 'metaphor'
       const name = plain ? match.text : portmanteau(term, match.text, random)
       return name ? {
         name, method: 'wordplay', explanation: `${match.text} — ${match.meaning}`, sources: [match.text, ...(term ? [term] : [])],

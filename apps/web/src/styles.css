@@ -111,6 +111,8 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .brief-heading p, .section-top p, .dataset p { color: var(--muted); margin: .23rem 0 0; font-size: .84rem; line-height: 1.42; }
 .brief-form, .stack { display: grid; gap: .97rem; }
 .field-hint { margin: -.5rem 0 0; color: var(--muted); font-size: .8rem; }
+.lexical-preferences { margin-block: 1rem; padding: .65rem; border: 1px solid var(--line); border-radius: .55rem; }
+.lexical-preferences p { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: .84rem; }
 label, legend { font-size: .82rem; font-weight: 635; }
 label, .input-group { display: grid; align-content: start; min-width: 0; gap: .4rem; }
 legend { padding: 0; margin-bottom: .45rem; }

@@ -10,20 +10,26 @@ import { LexicalIndex } from '../packages/lexical/index.ts'
 import { readPack } from '../packages/lexical/types.ts'
 
 type Brief = { id: string; mode: Mode; brief: string; words: string; anchors: string[]; filters: Partial<Settings> }
-const suite = JSON.parse(readFileSync(new URL('./briefs.json', import.meta.url), 'utf8')) as {
-  format: number; seeds: string[]; cases: Brief[]
-}
 const { values } = parseArgs({ options: {
   runs: { type: 'string', default: '3' }, label: { type: 'string', default: 'current' }, 'without-timing': { type: 'boolean' },
   'lexical-packs': { type: 'boolean' },
+  packs: { type: 'string' },
+  suite: { type: 'string', default: 'core' },
 } })
+if (values.suite !== 'core' && values.suite !== 'vocabulary') throw Error('Choose core or vocabulary for --suite.')
+const fixture = values.suite === 'vocabulary' ? './vocabulary-briefs.json' : './briefs.json'
+const suite = JSON.parse(readFileSync(new URL(fixture, import.meta.url), 'utf8')) as {
+  format: number; seeds: string[]; cases: Brief[]
+}
 const runs = Number(values.runs)
 if (!Number.isInteger(runs) || runs < 1 || runs > 30) throw new Error('Choose between 1 and 30 timing runs.')
-const packs = values['lexical-packs'] ? packCatalog.map(manifest => {
+const selectedPacks = values.packs?.split(',') ?? (values['lexical-packs'] ? packCatalog.map(pack => pack.id) : [])
+if (selectedPacks.some(id => !packCatalog.some(pack => pack.id === id))) throw Error('Unknown lexical pack in --packs.')
+const packs = packCatalog.filter(pack => selectedPacks.includes(pack.id)).map(manifest => {
   const bytes = readFileSync(new URL('../apps/web/public/' + manifest.path, import.meta.url))
   if (createHash('sha256').update(bytes).digest('hex') !== manifest.sha256) throw Error('Pack checksum does not match its catalog.')
   return readPack(gunzipSync(bytes).toString('utf8'), manifest)
-}) : []
+})
 const lexical = packs.length ? new LexicalIndex(packs) : undefined
 
 const average = (numbers: number[]) => numbers.length
@@ -87,6 +93,7 @@ const aggregate = Object.fromEntries(measures.map(measure => [
 ]))
 console.log(JSON.stringify({
   format: suite.format, label: values.label, seeds: suite.seeds, cases, aggregate,
+  ...(values.suite === 'vocabulary' ? { suite: 'vocabulary' } : {}),
   ...(packs.length ? { packs: packs.map(({ id, version }) => ({ id, version })) } : {}),
   ...(!values['without-timing'] ? { timing: { runs, node: process.version } } : {}),
 }, null, 2))

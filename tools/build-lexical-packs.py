@@ -2,10 +2,13 @@
 """Build versioned lexical packs from the verified upstream snapshot files."""
 
 import argparse
+import csv
 import gzip
 import hashlib
+import io
 import json
 import re
+import unicodedata
 from collections import defaultdict
 from pathlib import Path
 from zipfile import ZipFile
@@ -17,6 +20,20 @@ WORDNET_RELEASE = "2025-edition"
 WORDNET_REPO = "https://github.com/globalwordnet/english-wordnet"
 CMU_REVISION = "74790861f652b15e4ac49015a90074ad62a27690"
 CMU_REPO = "https://github.com/cmusphinx/cmudict"
+WOLD_REPO = "https://github.com/lexibank/wold"
+WOLD_VERSION = "v4.2"
+WOLD_DOI = "https://doi.org/10.5281/zenodo.21415389"
+METAPHOR_SOURCE = ROOT / "packages/lexical/data/metaphors.json"
+METAPHOR_URL = "https://github.com/subtlesayak/Nonameclature/blob/main/packages/lexical/data/metaphors.json"
+LANGUAGES = {
+    "English": ("en", "English"),
+    "Dutch": ("nl", "Dutch"),
+    "Romanian": ("ro", "Romanian"),
+    "Swahili": ("sw", "Swahili"),
+    "Indonesian": ("id", "Indonesian"),
+    "Japanese": ("ja", "Japanese"),
+    "MandarinChinese": ("zh", "Mandarin Chinese"),
+}
 
 SHA256 = {
     "english-wordnet-2025-json.zip": "7d749f6e2c39e6970e4997839dcf6e42fd281f3c2fae0171d2192bae8cfa4b51",
@@ -24,6 +41,7 @@ SHA256 = {
     "oewn-WNDB_License.txt": "df30ec18fbabcdaf031b79ea026d3e6b959010cffe6dd7be9ac137822175b904",
     "cmudict.dict": "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22",
     "cmudict-LICENSE": "bd4ce8e44170a5f9f481310ca85c51de3c4f851a65e679b40e603b143bd3542a",
+    "wold-v4.2.zip": "d0349d227c58bd86dbdc11d773553f4d9013bd657a948799230de2650422d704",
 }
 
 RELATIONS = {
@@ -49,8 +67,8 @@ def load_inputs(source):
     return inputs
 
 
-def header(id_, version, kind):
-    return dict(format=1, id=id_, version=version, language="en", kind=kind)
+def header(id_, version, kind, language="en"):
+    return dict(format=1, id=id_, version=version, language=language, kind=kind)
 
 
 def make_wordnet(input_dir):
@@ -105,6 +123,106 @@ def make_cmudict(data):
     return {**header("cmudict", "7479086.1", "pronunciation"), "pronunciations": dict(entries)}
 
 
+def clean(text):
+    return unicodedata.normalize("NFC", " ".join(text.split()))
+
+
+def naming_form(text):
+    return text and len(text) <= 50 and len(text.split()) <= 2 and all(
+        unicodedata.category(letter)[0] in "LM" or letter in " -'’" for letter in text
+    )
+
+
+def make_wold(data):
+    with ZipFile(io.BytesIO(data)) as archive:
+        def read_table(path):
+            with io.TextIOWrapper(archive.open("wold-4.2/" + path), encoding="utf-8") as file:
+                return list(csv.DictReader(file))
+
+        parameters = {row["ID"]: row for row in read_table("cldf/parameters.csv")}
+        donors = defaultdict(set)
+        for row in read_table("cldf/borrowings.csv"):
+            donor = clean(row["Source_word"])
+            language = clean(row["Source_languoid"])
+            if (row["Source_certain"] == "yes" and row["Source_relation"] == "immediate"
+                and language and language not in {"Unidentified", "Unknown"} and naming_form(donor)):
+                donors[row["Target_Form_ID"]].add((language, donor))
+
+        forms = []
+        scripts = set()
+        for row in read_table("cldf/forms.csv"):
+            if row["Language_ID"] not in LANGUAGES or not row["Local_ID"].isdigit():
+                continue
+            code, _ = LANGUAGES[row["Language_ID"]]
+            form = clean(row["Form"]).lower()
+            native = clean(row["original_script"].split(",", 1)[0])
+            # WOLD Mandarin uses numeric tone notation. Keep the source reading separately.
+            display = re.sub(r"[1-5]", "", form) if code == "zh" else form
+            if not naming_form(display) or len(display) < 2:
+                continue
+            parameter = parameters[row["Parameter_ID"]]
+            gloss = clean(parameter["Name"])
+            label = re.sub(r"^(the |a |an )", "", gloss.lower())
+            if not naming_form(label):
+                continue
+            # Keep exact concept labels. Split senses with the same English spelling remain separate upstream.
+            entry = dict(form=display, language=code, gloss=gloss, labels=[label], record=row["Local_ID"])
+            if naming_form(native) and native != display:
+                entry["native"] = native
+                scripts.add(code)
+            if display != form:
+                entry["reading"] = form
+            if row["Borrowed_score"] == "1.0" and len(donors[row["ID"]]) == 1:
+                donor_language, donor_form = next(iter(donors[row["ID"]]))
+                entry["origin"] = dict(language=donor_language, form=donor_form)
+            forms.append(entry)
+
+        contributors = {row["Name"]: row["Contributors"] for row in read_table("raw/contributions.csv")}
+        credits = "\n".join(f"- {label}: {contributors[label]}" for _, label in LANGUAGES.values())
+        notice = (
+            "World Loanword Vocabulary is adapted from the World Loanword Database.\n\n"
+            "Haspelmath, Martin & Tadmor, Uri (eds.). 2009. World Loanword Database.\n"
+            "Leipzig: Max Planck Institute for Evolutionary Anthropology. https://wold.clld.org/\n"
+            f"CLDF dataset v4.2 (Lexibank), {WOLD_DOI}.\n\n"
+            f"Contributors of the selected vocabulary lists:\n{credits}\n\n"
+            "Nonameclature selected seven languages, normalized and filtered display forms and concept labels, "
+            "and kept a donor only for clearly borrowed entries with one supported immediate source in the dataset. "
+            "Mandarin display forms omit numeric tones; their WOLD notation is retained in the pack. "
+            "The first listed native spelling is used when available.\n\n"
+            "The adapted data is licensed under CC BY 4.0. https://creativecommons.org/licenses/by/4.0/\n"
+        ).encode("utf-8")
+        license_text = archive.read("wold-4.2/LICENSE")
+    pack = {**header("wold", "4.2.1", "vocabulary", "mul"), "forms": forms}
+    languages = [dict(code=code, label=label, **({"alternateScript": True} if code in scripts else {}))
+                 for code, label in LANGUAGES.values()]
+    return write_pack(pack, {
+        "title": "World Loanword Vocabulary",
+        "description": "Vocabulary in seven languages with selected loanword origins and original script forms.",
+        "languages": languages,
+        "source": {"title": "World Loanword Database, Lexibank CLDF v4.2", "revision": WOLD_VERSION,
+                   "url": WOLD_DOI, "sha256": SHA256["wold-v4.2.zip"]},
+    }, [
+        ("ATTRIBUTION.txt", "World Loanword Database attribution", WOLD_DOI, notice),
+        ("LICENSE.txt", "World Loanword Database CC BY 4.0 license", WOLD_REPO + "/blob/v4.2/LICENSE", license_text),
+    ])
+
+
+def make_metaphors():
+    data = METAPHOR_SOURCE.read_bytes()
+    source = json.loads(data)
+    pack = {**header("metaphors", source["version"], "metaphors"), "metaphors": source["metaphors"]}
+    return write_pack(pack, {
+        "title": "Naming Metaphors",
+        "description": "Concrete images for themes such as connection, repair, privacy, sound, and exploration.",
+        "source": {"title": "Nonameclature metaphor vocabulary", "revision": source["version"],
+                   "url": METAPHOR_URL, "sha256": digest(data)},
+    }, [
+        ("LICENSE.txt", "Nonameclature metaphor vocabulary CC0 notice", "https://creativecommons.org/publicdomain/zero/1.0/",
+         b"Nonameclature Naming Metaphors data is dedicated to the public domain under CC0 1.0.\n"
+         b"https://creativecommons.org/publicdomain/zero/1.0/\n"),
+    ])
+
+
 def write_pack(pack, metadata, licenses):
     folder = PUBLIC / "lexical-packs" / pack["id"] / pack["version"]
     folder.mkdir(parents=True, exist_ok=True)
@@ -120,7 +238,8 @@ def write_pack(pack, metadata, licenses):
     return {
         **{key: pack[key] for key in ("format", "id", "version", "language", "kind")},
         **metadata,
-        "entries": len(pack["terms"] if pack["kind"] == "semantics" else pack["pronunciations"]),
+        "entries": len(pack[{"semantics": "terms", "pronunciation": "pronunciations",
+                             "vocabulary": "forms", "metaphors": "metaphors"}[pack["kind"]]]),
         "bytes": len(payload),
         "uncompressedBytes": len(packed),
         "sha256": digest(payload),
@@ -134,7 +253,7 @@ def write_pack(pack, metadata, licenses):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("input_dir", type=Path, help="Folder containing the five pinned input files")
+    parser.add_argument("input_dir", type=Path, help="Folder containing the pinned input files")
     args = parser.parse_args()
     inputs = load_inputs(args.input_dir)
     catalog = [
@@ -156,6 +275,8 @@ def main():
         }, [
             ("LICENSE.txt", "Carnegie Mellon University dictionary license", CMU_REPO + "/blob/" + CMU_REVISION + "/LICENSE", inputs["cmudict-LICENSE"]),
         ]),
+        make_wold(inputs["wold-v4.2.zip"]),
+        make_metaphors(),
     ]
     CATALOG.write_text(
         "import type { PackManifest } from './types.ts'\n\n"

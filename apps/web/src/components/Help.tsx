@@ -20,6 +20,15 @@ export function Help() {
         <li>Select <strong>Generate wordplay</strong> and open a result to see the source words and any dictionary evidence. Save names to your shortlist or find the batch in <strong>History</strong>.</li>
       </ol>
     </section>
+    <section aria-labelledby="help-lexical">
+      <h2 id="help-lexical">Use vocabulary from another language</h2>
+      <ol>
+        <li>Download <strong>World Loanword Vocabulary</strong> from <strong>Corpora → Lexical packs</strong> and choose a vocabulary language.</li>
+        <li>In <strong>Studio</strong>, select <strong>Linguistic roots</strong> and enter a meaning such as <em>light</em>. For Japanese or Mandarin Chinese, you can choose original script in Corpora and lower the minimum length in Advanced controls.</li>
+        <li>Open a result’s details to see its recorded spelling, meaning, and borrowing history when available.</li>
+      </ol>
+      <p>Install <strong>Naming Metaphors</strong> and choose <strong>Wordplay</strong> for analogies. Try <em>repair, reuse</em> for ideas such as <em>Inlay</em>.</p>
+    </section>
     <section aria-labelledby="help-corpus">
       <h2 id="help-corpus">Generate from your own corpus</h2>
       <ol>

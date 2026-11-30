@@ -1,17 +1,23 @@
 import { useEffect, useState } from 'react'
 import { Download, Library } from 'lucide-react'
 import { packCatalog } from '../../../../packages/lexical/catalog.ts'
-import type { PackManifest } from '../../../../packages/lexical/types.ts'
+import type { PackManifest, VocabularyScript } from '../../../../packages/lexical/types.ts'
 import { installPack, listInstalledPacks, removePack } from '../lexicalPacks.ts'
+import { useStudio } from '../store.ts'
 
 const packUrl = (path: string) => new URL(path, document.baseURI)
-const size = (bytes: number) => (bytes / 1_000_000).toFixed(1) + ' MB'
+const size = (bytes: number) => bytes < 1_000_000 ? Math.max(1, Math.round(bytes / 1000)) + ' KB' : (bytes / 1_000_000).toFixed(1) + ' MB'
 
 export function LexicalPacks({ notify }: { notify: (message: string) => void }) {
   const [installed, setInstalled] = useState<PackManifest[]>([])
   const [pending, setPending] = useState('')
   const [error, setError] = useState('')
   const [ready, setReady] = useState(false)
+  const vocabularyLanguage = useStudio(state => state.settings.vocabularyLanguage)
+  const vocabularyScript = useStudio(state => state.settings.vocabularyScript)
+  const setSettings = useStudio(state => state.setSettings)
+  const languageOptions = new Map(installed.flatMap(pack => (pack.languages ?? []).map(language => [language.code, language] as const)))
+  const selected = languageOptions.get(vocabularyLanguage)
 
   useEffect(() => {
     let current = true
@@ -42,6 +48,21 @@ export function LexicalPacks({ notify }: { notify: (message: string) => void }) 
     <div className="section-top">
       <div><h2 id="lexical-packs-title">Lexical packs</h2><p>Download a pack to use its vocabulary in the studio. Installed packs work offline.</p></div>
     </div>
+    {!!languageOptions.size && <fieldset className="field-grid lexical-preferences" aria-describedby="vocabulary-hint">
+      <legend>Vocabulary preferences</legend>
+      <label>Vocabulary language
+        <select value={selected?.code ?? 'en'} onChange={event => setSettings({ vocabularyLanguage: event.target.value })}>
+          {[...languageOptions.values()].map(language => <option value={language.code} key={language.code}>{language.label}</option>)}
+        </select>
+      </label>
+      {selected?.alternateScript && <label>Vocabulary script
+        <select value={vocabularyScript} onChange={event => setSettings({ vocabularyScript: event.target.value as VocabularyScript })}>
+          <option value="latin">Latin spelling</option>
+          <option value="native">Original script</option>
+        </select>
+      </label>}
+      <p id="vocabulary-hint">Try Linguistic roots with English inspiration words such as “light, moon”. Lower the minimum length for short original-script names.</p>
+    </fieldset>}
     <div className="dataset-list">
       {packCatalog.map(pack => {
         const local = installed.find(item => item.id === pack.id)

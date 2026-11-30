@@ -3,6 +3,7 @@ import { ArrowUpRight, Copy, Shuffle, Volume2 } from 'lucide-react'
 import { resultMethodName, type Result } from '../../../../packages/core/index.ts'
 import { checkComDomain, checkGitHubProfile, researchLinks, searchGitHub } from '../../../../packages/integrations/research.ts'
 import { packCatalog } from '../../../../packages/lexical/catalog.ts'
+import { normalize } from '../../../../packages/core/text.ts'
 import { inCollection, type Collection } from '../store.ts'
 import { Dialog } from './Dialog.tsx'
 import { scoreLabels } from './scoreLabels.ts'
@@ -20,6 +21,10 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
   const [research, setResearch] = useState<Partial<Record<keyof typeof researchTitles, { status: string; detail: string; links?: { label: string; url: string }[] }>>>({})
   const [searching, setSearching] = useState<keyof typeof researchTitles>()
   const references = researchLinks(item.name)
+  const evidence = [item.evidence, ...(item.contributingEvidence ?? [])]
+    .flatMap(match => match?.form ? [{ form: match.form, source: match.source }] : [])
+  const namedForm = item.evidence?.form
+  const exactForm = namedForm && [namedForm.form, namedForm.native].some(form => form && normalize(form) === normalize(item.name))
   const checks = {
     domain: { label: 'Check .com registry', run: checkComDomain },
     github: { label: 'Search public repos', run: searchGitHub },
@@ -29,8 +34,8 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
   function speak() {
     const voices = window.speechSynthesis?.getVoices().filter(voice => voice.localService)
     if (!voices?.length) { notify('No offline pronunciation voice is available in this browser.'); return }
-    const announcement = new SpeechSynthesisUtterance(item.name)
-    const language = /\p{Script=Malayalam}/u.test(item.name) ? 'ml' : 'en'
+    const announcement = new SpeechSynthesisUtterance((exactForm && namedForm.native) || item.name)
+    const language = exactForm ? namedForm.language : /\p{Script=Malayalam}/u.test(item.name) ? 'ml' : 'en'
     const voice = voices.find(voice => voice.lang.toLowerCase().startsWith(language))
     if (!voice) { notify('No offline voice is available for this language.'); return }
     announcement.voice = voice
@@ -42,7 +47,9 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
       <span className={'method method-' + item.method}>{resultMethodName(item)}</span>
       <div className={'type-preview font-' + font} dir="auto">{item.name}</div>
       <p dir="auto">{item.explanation}</p>
-      {item.evidence && <p>Lexical evidence from {sourceTitle(item.evidence.source)} · {item.evidence.relation} of <bdi>{item.evidence.via}</bdi></p>}
+      {item.evidence?.relation === 'metaphor' && <p>Metaphor for <bdi>{item.evidence.via}</bdi> · {sourceTitle(item.evidence.source)}</p>}
+      {item.evidence && !item.evidence.form && item.evidence.relation !== 'metaphor'
+        && <p>Lexical evidence from {sourceTitle(item.evidence.source)} · {item.evidence.relation} of <bdi>{item.evidence.via}</bdi></p>}
       <div className="button-row">
         <label className="sr-only" htmlFor="preview-font">Preview font</label>
         <select id="preview-font" value={font} onChange={event => setFont(event.target.value as keyof typeof fonts)}>
@@ -55,6 +62,21 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
       {copyStatus.startsWith('Select') && <label>Name to copy<input readOnly value={item.name} onFocus={event => event.target.select()} /></label>}
     </div>
     <div className="detail-body stack">
+      {!!evidence.length && <section>
+        <h3>Vocabulary sources</h3>
+        <ul className="wordplay-readings">
+          {evidence.map(({ form, source }) => {
+            const pack = packCatalog.find(entry => entry.id === source)
+            const language = pack?.languages?.find(language => language.code === form.language)?.label ?? form.language
+            return <li key={form.record}>
+              <bdi lang={form.language}>{form.native ?? form.form}</bdi> · {language} · {form.gloss}
+              {form.native && <p>Latin spelling <bdi>{form.reading ?? form.form}</bdi></p>}
+              {form.origin && <p>Recorded borrowing from {form.origin.language} <bdi>{form.origin.form}</bdi></p>}
+              <small>{pack?.title ?? source} · Record {form.record}{pack && <> · <a href={pack.source.url} target="_blank" rel="noreferrer">Source dataset</a></>}</small>
+            </li>
+          })}
+        </ul>
+      </section>}
       {item.wordplay && <section>
         <h3>Wordplay sources</h3>
         <p>{item.sources.map((word, index) => <span key={index}>{index > 0 ? ' · ' : ''}<bdi>{word}</bdi></span>)}</p>
@@ -74,7 +96,7 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
           </div>)}
         </div>
         {item.pronunciations?.length ? <p>CMU Dictionary pronunciation (ARPAbet) <code>{item.pronunciations.join(' · ')}</code></p>
-          : <p>Pronounceability and syllables use Latin-script rules for this name. Other scripts receive a neutral pronounceability score.</p>}
+          : <p>Pronounceability uses English spelling heuristics when applicable. A sourced form in another language receives a neutral score.</p>}
       </section>
       <section>
         <h3>Save to a collection</h3>

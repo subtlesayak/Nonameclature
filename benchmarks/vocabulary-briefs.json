@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "seeds": ["field-notes-01", "copper-fern", "orbit-24"],
+  "cases": [
+    {
+      "id": "japanese-moonlit-library",
+      "mode": "Fantasy",
+      "brief": "An observatory library where stories are visible under moonlight.",
+      "words": "light, moon, story",
+      "anchors": ["光", "月", "話", "物語"],
+      "filters": { "method": "roots", "vocabularyLanguage": "ja", "vocabularyScript": "native", "min": 1, "max": 8 }
+    },
+    {
+      "id": "swahili-water-crossing",
+      "mode": "Brand",
+      "brief": "A guiding service for travelers who use bridges and ferries.",
+      "words": "bridge, water, wind",
+      "anchors": ["daraja", "maji", "upepo"],
+      "filters": { "method": "roots", "vocabularyLanguage": "sw", "novelty": 0, "max": 16 }
+    },
+    {
+      "id": "historical-garden",
+      "mode": "Username",
+      "brief": "An online garden diary with a name inspired by the history of words.",
+      "words": "garden, river, flower",
+      "anchors": ["gardin", "river", "flour", "flower"],
+      "filters": { "method": "roots", "novelty": 0, "max": 16 }
+    },
+    {
+      "id": "repair-as-inlay",
+      "mode": "Project",
+      "brief": "A tool to document durable object repair and promote material reuse.",
+      "words": "repair, reuse, patch",
+      "anchors": ["inlay", "graft", "dovetail", "rivet", "stitch", "flotsam"],
+      "filters": { "method": "wordplay", "novelty": 0, "max": 16 }
+    }
+  ]
+}

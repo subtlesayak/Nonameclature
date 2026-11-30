@@ -27,6 +27,9 @@ export function sanitizeSettings(value: unknown): Settings {
     brief: string(raw.brief, d.brief, 1500), words: string(raw.words, d.words, 600),
     seed: string(raw.seed, d.seed, 120), mode: option(modes, raw.mode, d.mode), tone: option(tones, raw.tone, d.tone),
     method: option(methods, raw.method, d.method), mix: option(mixes, raw.mix, d.mix), ranking,
+    vocabularyLanguage: typeof raw.vocabularyLanguage === 'string' && /^[a-z]{2,3}$/u.test(raw.vocabularyLanguage)
+      ? raw.vocabularyLanguage : d.vocabularyLanguage,
+    vocabularyScript: raw.vocabularyScript === 'native' ? 'native' : d.vocabularyScript,
     count: Math.trunc(range(raw.count, d.count, 1, 48)), timeLimit: range(raw.timeLimit, d.timeLimit, 1, 20),
     order: Math.trunc(range(raw.order, d.order, 1, 5)),
     prior: range(raw.prior, d.prior, 0, 1), backoff: typeof raw.backoff === 'boolean' ? raw.backoff : d.backoff,
@@ -81,7 +84,7 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
   const settings = sanitizeSettings(input)
   const active = corpora.filter(({ weight }) => weight > 0 && Number.isFinite(weight))
   const training = unique(active.flatMap(({ dataset }) => dataset.words))
-  const vocabulary = inspiration(settings.brief, settings.words, lexical)
+  const vocabulary = inspiration(settings.brief, settings.words, lexical, settings)
   const topics = unique([...vocabulary.explicit, ...vocabulary.topical])
   const random = seededRandom(settings.seed)
   const engine = createEngines(vocabulary, training, settings.tone, settings.syllables)
@@ -129,7 +132,13 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
       }
     }
   }
-  return results.sort(compare).slice(0, settings.count)
+  const ranked = results.sort(compare)
+  if (settings.method !== 'wordplay' || target.length || !ranked.length) return ranked.slice(0, settings.count)
+  const floor = ranked[0].score - 10
+  const images = ranked.filter(item => item.evidence?.relation === 'metaphor' && item.evidence.weight >= .78 && item.score >= floor)
+    .slice(0, Math.ceil(settings.count / 4))
+  const featured = new Set(images)
+  return [...images, ...ranked.filter(item => !featured.has(item))].slice(0, settings.count).sort(compare)
 }
 
 export function generateWordplay(input: Settings, corpora: readonly WeightedDataset[], mode: WordplayMode,
@@ -193,7 +202,7 @@ export function variants(name: string, input: Settings, corpora: readonly Weight
 export function scoreExternal(names: readonly string[], input: Settings, corpora: readonly WeightedDataset[], lexical?: LexicalIndex) {
   const settings = sanitizeSettings(input)
   const valid = constraints(settings, lexical)
-  const source = inspiration(settings.brief, settings.words, lexical)
+  const source = inspiration(settings.brief, settings.words, lexical, settings)
   const score = makeScorer([...source.explicit, ...source.topical], corpora.flatMap(({ dataset }) => dataset.words.map(word => canonicalName(word, settings.mode))), settings,
     { lexical, matches: source.matches })
   return unique(names.map(name => canonicalName(name, settings.mode)))

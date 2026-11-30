@@ -4,7 +4,7 @@ The [benchmark fixtures](../benchmarks/briefs.json) contain eight briefs across 
 
 ```sh
 npm run benchmark -- --label control --runs 3
-npm run benchmark -- --label lexical-packs --runs 3 --lexical-packs
+npm run benchmark -- --label initial-packs --runs 3 --packs oewn,cmudict
 ```
 
 Timing measures in-process generation with packs already decoded, after one warm-up per brief and seed. It excludes downloads and browser rendering. Use the same device and Node version for timing comparisons.
@@ -33,6 +33,17 @@ The [frozen v0.2 baseline](../benchmarks/v0.2-baseline.json) contains the determ
 | Generation time on the development machine | 17.1 ms | 16.5 ms |
 
 The first packed run had 17.5% visible overlap. Limiting expansion to the supplied inspiration words where available, checking sense descriptions against the brief, and favoring blends that carry visible source material raised that result. Treat the timing differences as run-to-run measurements.
+
+## Vocabulary and metaphor cases
+
+The [vocabulary fixtures](../benchmarks/vocabulary-briefs.json) cover original-script Japanese, Swahili, historical English forms, and naming by analogy. The same three seeds run with and without the packs.
+
+```sh
+npm run benchmark -- --suite vocabulary --label control --runs 3
+npm run benchmark -- --suite vocabulary --label extended --runs 3 --lexical-packs
+```
+
+Across these four briefs, the installed packs raised visible reference overlap from 21.1% to 75.0% and edit-distance diversity from 0.642 to 0.684. Both runs had zero duplicates and 100% constraint compliance among returned names. Average fill was 75.0% with the control and 72.5% with the packs. For example, the Japanese brief returned four supported names for the first seed, including **光月** and **光**. The metaphor brief returned **Inlay** and **Graft**. The reading metric is a Latin spelling heuristic. Source-language pronunciation requires review. The eight original English Hybrid cases produce identical names with the initial two packs and all four packs installed.
 
 ## Human review
 

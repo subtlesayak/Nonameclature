@@ -1,8 +1,8 @@
 import { normalize, terms } from '../core/text.ts'
-import type { LexicalMatch, LexicalPack, PartOfSpeech, PronunciationPack, Relationship, SemanticPack } from './types.ts'
+import type { LexicalMatch, LexicalPack, MetaphorPack, PartOfSpeech, PronunciationPack, SemanticPack, SenseLink, VocabularyScript, WordForm } from './types.ts'
 
-const relationWeights: Record<Relationship, number> = {
-  synonym: 1, related: .84, part: .75, narrower: .72, topic: .68, broader: .58,
+const relationWeights: Record<SenseLink, number> = {
+  related: .84, part: .75, narrower: .72, topic: .68, broader: .58,
 }
 const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0
 const firstByWeight = (a: LexicalMatch, b: LexicalMatch) =>
@@ -35,12 +35,32 @@ export type WordSense = { part: PartOfSpeech; gloss: string; source: string; mem
 export class LexicalIndex {
   private readonly semantics: SemanticPack[]
   private readonly phonetics: PronunciationPack[]
+  private readonly images: MetaphorPack[]
+  private readonly vocabularyByTerm = new Map<string, { entry: WordForm; source: string }[]>()
+  private readonly vocabularyLanguages = new Set<string>()
+  private readonly nativeScripts = new Set<string>()
   private bySound?: Map<string, Set<string>>
   private byRhyme?: Map<string, Set<string>>
 
   constructor(packs: readonly LexicalPack[]) {
     this.semantics = packs.filter(pack => pack.kind === 'semantics')
     this.phonetics = packs.filter(pack => pack.kind === 'pronunciation')
+    this.images = packs.filter(pack => pack.kind === 'metaphors')
+    for (const pack of packs) {
+      if (pack.kind !== 'vocabulary') continue
+      for (const entry of pack.forms) {
+        this.vocabularyLanguages.add(entry.language)
+        if (entry.native) this.nativeScripts.add(entry.language)
+        const labels = new Set([...entry.labels, entry.form, entry.native, entry.reading]
+          .filter((label): label is string => !!label).map(normalize))
+        for (const label of labels) {
+          const key = entry.language + '|' + label
+          const entries = this.vocabularyByTerm.get(key)
+          if (entries) entries.push({ entry, source: pack.id })
+          else this.vocabularyByTerm.set(key, [{ entry, source: pack.id }])
+        }
+      }
+    }
   }
 
   private references(pack: SemanticPack, word: string) {
@@ -65,7 +85,7 @@ export class LexicalIndex {
     for (const via of seeds) {
       const matches = new Map<string, LexicalMatch>()
       for (const pack of this.semantics) {
-        const add = (word: string, relation: Relationship, gloss: string, weight: number) => {
+        const add = (word: string, relation: LexicalMatch['relation'], gloss: string, weight: number) => {
           if (seeds.has(word) || word.length > 22) return
           if ((matches.get(word)?.weight ?? 0) >= weight) return
           matches.set(word, { word, via, relation, gloss, source: pack.id, weight })
@@ -87,6 +107,56 @@ export class LexicalIndex {
       }
     }
     return [...results.values()].sort(firstByWeight).slice(0, limit)
+  }
+
+  vocabulary(words: readonly string[], language: string, script: VocabularyScript, limit = 28): LexicalMatch[] {
+    const native = script === 'native' && this.nativeScripts.has(language)
+    const results = new Map<string, LexicalMatch>()
+    for (const input of words) {
+      const via = normalize(input)
+      const labels = searchForms(via)
+      const entries = [...labels, ...labels.map(label => 'to ' + label)]
+        .map(label => this.vocabularyByTerm.get(language + '|' + label)).find(Boolean) ?? []
+      for (const { entry, source } of entries.slice(0, 5)) {
+        const value = native ? entry.native : entry.form
+        if (!value) continue
+        const word = normalize(value)
+        if (!results.has(word)) results.set(word, { word, via, source, relation: 'vocabulary', gloss: entry.gloss, weight: .9, form: entry })
+      }
+    }
+    return [...results.values()].slice(0, limit)
+  }
+
+  hasVocabulary(language: string) {
+    return this.vocabularyLanguages.has(language)
+  }
+
+  transliterations(word: string, language: string): { native: string; latin: string; source: string }[] {
+    const normalized = normalize(word)
+    const entries = this.vocabularyByTerm.get(language + '|' + normalized) ?? []
+    const matches = new Map<string, { native: string; latin: string; source: string }>()
+    for (const { entry, source } of entries) {
+      if (!entry.native || ![entry.native, entry.form, entry.reading].some(value => value && normalize(value) === normalized)) continue
+      const latin = entry.reading ?? entry.form
+      matches.set(entry.native + '|' + latin, { native: entry.native, latin, source })
+    }
+    return [...matches.values()]
+  }
+
+  metaphors(words: readonly string[], context: readonly string[] = [], limit = 12): LexicalMatch[] {
+    const anchors = new Set(words.flatMap(searchForms))
+    const topics = new Set([...context.flatMap(searchForms), ...anchors])
+    const matches: LexicalMatch[] = []
+    for (const pack of this.images) {
+      for (const image of pack.metaphors) {
+        const via = image.themes.find(theme => anchors.has(theme))
+        if (!via || anchors.has(image.form)) continue
+        const support = image.themes.filter(theme => topics.has(theme)).length
+        matches.push({ word: image.form, via, relation: 'metaphor', gloss: image.gloss, source: pack.id,
+          weight: .72 + Math.min(3, support - 1) * .06 })
+      }
+    }
+    return matches.sort(firstByWeight).slice(0, limit)
   }
 
   pronunciations(word: string): string[] {

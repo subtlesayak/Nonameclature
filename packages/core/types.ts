@@ -1,4 +1,4 @@
-import type { LexicalMatch } from '../lexical/types.ts'
+import type { LexicalMatch, VocabularyScript } from '../lexical/types.ts'
 
 export const methods = ['hybrid', 'markov', 'blend', 'phonetic', 'syllable', 'roots', 'wordplay'] as const
 export type Method = typeof methods[number]
@@ -23,17 +23,19 @@ export type WordplayDetails = {
 }
 export type Candidate = {
   name: string; method: Engine; explanation: string; sources: string[]
-  evidence?: LexicalMatch; wordplay?: WordplayDetails
+  evidence?: LexicalMatch; contributingEvidence?: LexicalMatch[]; wordplay?: WordplayDetails
 }
 export type Result = Candidate & { score: number; scores: Scores; pronunciations?: string[] }
 export type Settings = {
   brief: string; words: string; mode: Mode; tone: Tone; method: Method; seed: string
+  vocabularyLanguage: string; vocabularyScript: VocabularyScript
   count: number; timeLimit: number; order: number; prior: number; backoff: boolean; mix: Mix
   min: number; max: number; starts: string; ends: string; includes: string; excludes: string
   regex: string; target: string; similarity: number; novelty: number; syllables: number; ranking: Scores
 }
 export const defaultSettings: Settings = {
   brief: '', words: '', mode: 'Project', tone: 'Clever & playful', method: 'hybrid', seed: 'field-notes-01',
+  vocabularyLanguage: 'en', vocabularyScript: 'latin',
   count: 12, timeLimit: 8, order: 2, prior: 0.08, backoff: true, mix: 'weighted', min: 4, max: 16, starts: '', ends: '',
   includes: '', excludes: '', regex: '', target: '', similarity: 0, novelty: 20, syllables: 0,
   ranking: { relevance: 30, pronunciation: 25, novelty: 15, brevity: 10, memorability: 20 },

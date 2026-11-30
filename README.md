@@ -41,6 +41,12 @@ Open **Wordplay Lab**, choose a technique, and enter a few source words or a phr
 
 Download Open English WordNet for dictionary senses and the CMU Pronouncing Dictionary for homophones and rhymes. Both packs run offline once installed. Open a result’s details for its source words, dictionary definitions, or pronunciation evidence. Lab batches keep their own results and appear in the shared generation history. The Lab follows the Studio’s naming mode and filters. Lower the minimum length for short acronyms and clippings.
 
+### Explore another language or a metaphor
+
+Install **World Loanword Vocabulary** from **Corpora**, choose a vocabulary language, then use **Linguistic roots** with a cue such as `light`. For Japanese, the pack offers **Hikari** in Latin spelling and **光** in original script when the length filter allows it. Candidate details show the paired spelling and any recorded borrowing.
+
+Install **Naming Metaphors** and select **Wordplay** to explore analogies. Try `repair, reuse` for ideas such as **Inlay**.
+
 ### Generate from your own corpus
 
 1. Open **Corpora**. Paste into **Training words** and select **Use these words**, or choose **Import file** for a TXT or CSV file.

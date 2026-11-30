@@ -60,5 +60,96 @@ export const packCatalog: readonly PackManifest[] = [
         "path": "lexical-packs/cmudict/7479086.1/LICENSE.txt"
       }
     ]
+  },
+  {
+    "format": 1,
+    "id": "wold",
+    "version": "4.2.1",
+    "language": "mul",
+    "kind": "vocabulary",
+    "title": "World Loanword Vocabulary",
+    "description": "Vocabulary in seven languages with selected loanword origins and original script forms.",
+    "languages": [
+      {
+        "code": "en",
+        "label": "English"
+      },
+      {
+        "code": "nl",
+        "label": "Dutch"
+      },
+      {
+        "code": "ro",
+        "label": "Romanian"
+      },
+      {
+        "code": "sw",
+        "label": "Swahili"
+      },
+      {
+        "code": "id",
+        "label": "Indonesian"
+      },
+      {
+        "code": "ja",
+        "label": "Japanese",
+        "alternateScript": true
+      },
+      {
+        "code": "zh",
+        "label": "Mandarin Chinese",
+        "alternateScript": true
+      }
+    ],
+    "source": {
+      "title": "World Loanword Database, Lexibank CLDF v4.2",
+      "revision": "v4.2",
+      "url": "https://doi.org/10.5281/zenodo.21415389",
+      "sha256": "d0349d227c58bd86dbdc11d773553f4d9013bd657a948799230de2650422d704"
+    },
+    "entries": 10755,
+    "bytes": 166648,
+    "uncompressedBytes": 1179585,
+    "sha256": "5789cd8c3f1ef16e410fcfdb29489287411c6ecefea32bc04a39e224820c73e2",
+    "path": "lexical-packs/wold/4.2.1/pack.bin",
+    "licenses": [
+      {
+        "title": "World Loanword Database attribution",
+        "url": "https://doi.org/10.5281/zenodo.21415389",
+        "path": "lexical-packs/wold/4.2.1/ATTRIBUTION.txt"
+      },
+      {
+        "title": "World Loanword Database CC BY 4.0 license",
+        "url": "https://github.com/lexibank/wold/blob/v4.2/LICENSE",
+        "path": "lexical-packs/wold/4.2.1/LICENSE.txt"
+      }
+    ]
+  },
+  {
+    "format": 1,
+    "id": "metaphors",
+    "version": "1.0.0",
+    "language": "en",
+    "kind": "metaphors",
+    "title": "Naming Metaphors",
+    "description": "Concrete images for themes such as connection, repair, privacy, sound, and exploration.",
+    "source": {
+      "title": "Nonameclature metaphor vocabulary",
+      "revision": "1.0.0",
+      "url": "https://github.com/subtlesayak/Nonameclature/blob/main/packages/lexical/data/metaphors.json",
+      "sha256": "093d077bfd64e9703e0a9fa428e89bf33bf5cb29d1836edbe26fc3653e40a840"
+    },
+    "entries": 48,
+    "bytes": 2957,
+    "uncompressedBytes": 7932,
+    "sha256": "92ded7410af34709b04b30d64c6c68673488d3eb471095ae046289793e3aedf5",
+    "path": "lexical-packs/metaphors/1.0.0/pack.bin",
+    "licenses": [
+      {
+        "title": "Nonameclature metaphor vocabulary CC0 notice",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "path": "lexical-packs/metaphors/1.0.0/LICENSE.txt"
+      }
+    ]
   }
 ]

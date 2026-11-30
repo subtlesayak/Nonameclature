@@ -1,0 +1,18 @@
+World Loanword Vocabulary is adapted from the World Loanword Database.
+
+Haspelmath, Martin & Tadmor, Uri (eds.). 2009. World Loanword Database.
+Leipzig: Max Planck Institute for Evolutionary Anthropology. https://wold.clld.org/
+CLDF dataset v4.2 (Lexibank), https://doi.org/10.5281/zenodo.21415389.
+
+Contributors of the selected vocabulary lists:
+- English: Anthony Grant
+- Dutch: Nicoline van der Sijs
+- Romanian: Kim Schulte
+- Swahili: Thilo Schadeberg
+- Indonesian: Uri Tadmor
+- Japanese: Christopher K. Schmidt
+- Mandarin Chinese: Thekla Wiebusch
+
+Nonameclature selected seven languages, normalized and filtered display forms and concept labels, and kept a donor only for clearly borrowed entries with one supported immediate source in the dataset. Mandarin display forms omit numeric tones; their WOLD notation is retained in the pack. The first listed native spelling is used when available.
+
+The adapted data is licensed under CC BY 4.0. https://creativecommons.org/licenses/by/4.0/

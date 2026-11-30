@@ -47,7 +47,7 @@ function blendParts(name: string, head: string, tail: string) {
 
 export function wordplayProposals(settings: Settings, technique: WordplayMode, lexical?: LexicalIndex) {
   const random = seededRandom(settings.seed)
-  const vocabulary = inspiration(settings.brief, settings.words, lexical)
+  const vocabulary = inspiration(settings.brief, settings.words, lexical, { ...settings, method: 'wordplay' })
   const units = (vocabulary.explicit.length ? vocabulary.explicit : vocabulary.topical)
     .filter(word => !connectors.has(word) && sizes(word) <= 24).slice(0, 8)
   const topics = unique([...units, ...vocabulary.topical])
