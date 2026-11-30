@@ -48,10 +48,12 @@ export function App() {
   const [storageError, setStorageError] = useState(false)
   const [ready, setReady] = useState(false)
   const [offlineReady, setOfflineReady] = useState(!!navigator.serviceWorker?.controller)
+  const [updateReady, setUpdateReady] = useState(false)
   const title = useRef<HTMLHeadingElement>(null)
   const moved = useRef(false)
   const initialRun = useRef(false)
   const lastCompletedSeed = useRef<string | undefined>(undefined)
+  const activeController = useRef(navigator.serviceWorker?.controller)
   const current = studio.collections.find(collection => collection.id === currentCollection) ?? studio.collections[0]
   const masthead = mastheads[helpOpen ? 'help' : tab]
   const shown = generator.variation ?? historical ?? generator.batch
@@ -123,7 +125,12 @@ export function App() {
     window.addEventListener('nonameclature:storage', checkStorage)
     window.addEventListener('hashchange', onHashChange)
     window.addEventListener('popstate', onPopState)
-    const checkCache = () => setOfflineReady(!!navigator.serviceWorker?.controller)
+    const checkCache = () => {
+      const next = navigator.serviceWorker?.controller
+      if (activeController.current && next && activeController.current !== next) setUpdateReady(true)
+      activeController.current = next
+      setOfflineReady(!!next)
+    }
     navigator.serviceWorker?.addEventListener('controllerchange', checkCache)
     checkCache()
     return () => {
@@ -215,18 +222,23 @@ export function App() {
     <a className="skip-link" href="#main">Skip to content</a>
     <header className="site-header">
       <div className="header-inner">
-        <button type="button" className="wordmark" onClick={() => navigate('studio')} aria-label="Nonameclature home">
-          <span className="brand-icon" aria-hidden="true"><Command size={20} strokeWidth={2.25} /></span>
-          <span>Nonameclature<span className="wordmark-dot">.</span></span>
-        </button>
+        <div className="header-brand">
+          <button type="button" className="wordmark" onClick={() => navigate('studio')} aria-label="Nonameclature home">
+            <span className="brand-icon" aria-hidden="true"><Command size={20} strokeWidth={2.25} /></span>
+            <span>Nonameclature<span className="wordmark-dot">.</span></span>
+          </button>
+          <a className="header-help" href={helpHref} aria-current={helpOpen ? 'page' : undefined} onClick={openHelp}>
+            <CircleHelp size={16} aria-hidden="true" /> Help
+          </a>
+        </div>
         <nav aria-label="Workspace">
           {tabs.map(({ key, label, icon: Icon }) => <button type="button" key={key} aria-current={!helpOpen && tab === key ? 'page' : undefined} onClick={() => navigate(key)}>
             <Icon size={16} aria-hidden="true" /> {label}
             {key === 'saved' && studio.collections[0].items.length > 0 && <span className="nav-count">{studio.collections[0].items.length}</span>}
           </button>)}
-          <a href={helpHref} aria-current={helpOpen ? 'page' : undefined} onClick={openHelp}><CircleHelp size={16} aria-hidden="true" /> Help</a>
         </nav>
-        <span className="local-status"><Circle size={8} fill="currentColor" aria-hidden="true" />{!online ? 'Offline' : offlineReady ? 'Offline ready' : 'Local workspace'}</span>
+        {updateReady ? <button type="button" className="header-update" onClick={() => window.location.reload()}>Reload to update</button>
+          : <span className="local-status"><Circle size={8} fill="currentColor" aria-hidden="true" />{!online ? 'Offline' : offlineReady ? 'Offline ready' : 'Local workspace'}</span>}
       </div>
     </header>
     <main id="main" className="main" tabIndex={-1}>
