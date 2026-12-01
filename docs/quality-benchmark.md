@@ -20,7 +20,7 @@ Timing measures in-process generation with packs already decoded, after one warm
 
 ## Initial comparison
 
-The [frozen v0.2 baseline](../benchmarks/v0.2-baseline.json) contains the deterministic result portion. The current engine with packs off matched it byte for byte. Installing the initial packs intentionally changes candidates and ranking. Use the same pack versions as well as the same app, seed, settings, and corpora to reproduce a packed run.
+The [frozen v0.2 baseline](../benchmarks/v0.2-baseline.json) contains the deterministic result portion. The initial dictionary upgrade with packs off matched it byte for byte. Use the same pack versions as well as the same app, seed, settings, and corpora to reproduce a packed run.
 
 | Metric | v0.2 baseline | WordNet 2025.1 and CMUdict 7479086.1 |
 | --- | ---: | ---: |
@@ -68,10 +68,21 @@ The joined Markov case returned ten names with visible inspiration for each of t
 
 ## Human review
 
-Review output in a shuffled order without displaying the engine or its score. For each candidate, rate brief relevance, ease of saying it aloud, and whether its suggested origin is recognizable. Use 0 for poor, 1 for workable, and 2 for strong. Inspect near-duplicates and note cases where the automated metrics and reviewers disagree. Report the sample size and the language the reviewers assessed.
+Prepare two benchmark reports from distinct revisions or configurations using the same suite and seeds. Use a distinct label for each. The review form picks one shared seed per brief and presents up to five names per version. It assigns the lists opaque IDs and shuffles the version order per brief.
+
+```sh
+npm run benchmark:review -- prepare control.json candidate.json --out /tmp/naming-review
+npm run benchmark:review -- summarize /tmp/naming-review/review-key.json reviewer-a.json reviewer-b.json
+```
+
+Give reviewers the generated `review.html` and retain `review-key.json` for scoring. The HTML runs offline. Use `--case CASE_ID` more than once to create a shorter review. Reviewers rate creative fit, ease of saying names in the indicated language, diversity of ideas, and recognizable wordplay where applicable. After the list is hidden, they enter the names they remember. Recall matching ignores casing and preserves spelling. Reviewers can skip pronunciation for a language they cannot assess.
+
+The summary reports observations and means for the rating scales, pronunciation by language, and recalled names out of names shown. Compare these alongside fill rates. A list with zero names has no rating. Human ratings are collected separately from automated test runs.
 
 ## Indexed corpus novelty
 
 Novelty now uses the closest spelling across the entire selected corpus. A grapheme index rules out entries that cannot beat the best match found so far, then the same Damerau–Levenshtein distance verifies the remaining matches. The older scorer checked exact matches plus a sample of up to 320 entries. Run the same seed and corpus on the same build to reproduce the new ranking.
 
 In one local comparison of 24 core batches with five timing runs per batch, the index changed the ordered names in 13 batches. Fill rate and constraint compliance stayed at 100%, and edit-distance diversity went from 0.701 to 0.706. The mean of the batch medians went from 15.4 ms to 12.2 ms on that machine. The foreground timing excludes loading and browser rendering.
+
+The beta ranking also accounts for word length, phrase length, heavy repetition, and alliteration in its memorability estimate. General generation and imported suggestions diversify the shortlist while honoring explicit similarity targets and Markov inspiration priority. Setting Semantic influence to 50% maintains the previous model adjustment scale. The model is optional and 0% skips it.

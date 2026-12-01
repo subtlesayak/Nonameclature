@@ -7,6 +7,16 @@ import type { Candidate, Result, Scores, Settings } from './types.ts'
 
 const clamp = (score: number) => Math.min(100, Math.max(0, Math.round(score)))
 
+function memorability(name: string, length: number, syllables: number, awkward: number, supportsEnglish: boolean) {
+  const parts = name.split(/[\s_'’-]+/u).filter(Boolean)
+  const letters = parts.flatMap(graphemes)
+  const base = 86 - 4 * Math.max(0, length - 9) - 7 * Math.max(0, parts.length - 2)
+  const repeated = letters.length >= 5 && new Set(letters).size / letters.length < .48 ? 9 : 0
+  const rhythm = supportsEnglish ? 7 * Math.max(0, syllables - 3) + 10 * awkward : 0
+  const echo = parts.length === 2 && (parts[0][0] === parts[1][0] && parts[0] !== parts[1]) ? 5 : 0
+  return clamp(base - repeated - rhythm + echo)
+}
+
 function sourceRetention(name: string, term: readonly string[]) {
   const longest = term.length - 1
   const minimum = Math.max(3, Math.ceil(term.length / 2))
@@ -17,7 +27,9 @@ function sourceRetention(name: string, term: readonly string[]) {
 }
 
 export function makeScorer(topics: readonly string[], corpus: readonly string[], settings: Settings,
-  { lexical, matches = [], semantic }: { lexical?: LexicalIndex; matches?: readonly LexicalMatch[]; semantic?: SemanticScorer } = {}) {
+  { lexical, matches = [], semantic, assumeEnglish = true }: {
+    lexical?: LexicalIndex; matches?: readonly LexicalMatch[]; semantic?: SemanticScorer; assumeEnglish?: boolean
+  } = {}) {
   const corpusIndex = new CorpusSimilarity(corpus)
   const topicSamples = topics.map(term => ({ term, letters: graphemes(term) }))
   const relatedTopics = new Map(matches.map(match => [match.word, match.weight]))
@@ -26,7 +38,7 @@ export function makeScorer(topics: readonly string[], corpus: readonly string[],
     const letters = graphemes(name)
     const sourceForm = candidate.evidence?.form
     const discoveredLanguage = candidate.method === 'meaning' ? candidate.meanings?.[0]?.language : undefined
-    const otherLanguage = (discoveredLanguage !== undefined && discoveredLanguage !== 'en') || !!sourceForm && (sourceForm.language !== 'en'
+    const otherLanguage = !assumeEnglish || (discoveredLanguage !== undefined && discoveredLanguage !== 'en') || !!sourceForm && (sourceForm.language !== 'en'
       || (!!sourceForm.origin && normalize(sourceForm.origin.form) === name && name !== sourceForm.form))
     const pronunciations = otherLanguage ? [] : lexical?.pronunciations(name).slice(0, 3) ?? []
     const syllables = pronunciations.length ? (pronunciations[0].match(/[012]/g) ?? []).length : estimateSyllables(name)
@@ -50,16 +62,15 @@ export function makeScorer(topics: readonly string[], corpus: readonly string[],
     const targetLength = settings.mode === 'Username' ? 7 : settings.mode === 'Fantasy' ? 9 : 8
     const pronunciation = otherLanguage ? null : pronunciations.length ? clamp(98 - 7 * Math.max(0, syllables - 3))
       : latin && candidate.method !== 'dna' ? clamp(98 - 20 * awkward - (difficultSuffix ? 10 : 0) - 9 * Math.max(0, syllables - 3) - (syllables === 1 && letters.length > 7 ? 14 : 0)) : null
-    const semanticSimilarity = otherLanguage ? undefined : semantic?.(candidate)
-    const adjustment = semanticSimilarity === undefined ? 0 : Math.max(-12, Math.min(12, 32 * (semanticSimilarity - .38)))
-    const retention = 35 + 2 * Math.min(letters.length, 8) - 7 * Math.max(0, letters.length - 9)
+    const semanticSimilarity = otherLanguage || settings.semanticInfluence === 0 ? undefined : semantic?.(candidate)
+    const adjustment = semanticSimilarity === undefined ? 0
+      : Math.max(-12, Math.min(12, 32 * (semanticSimilarity - .38))) * (settings.semanticInfluence / 50)
     const scores: Scores = {
       relevance: clamp((topicSamples.length ? 28 + 69 * strongestTopic + (candidate.method === 'wordplay' ? 6 : 0) : 65) + adjustment),
       pronunciation,
       novelty: clamp(100 * (1 - nearestCorpus)),
       brevity: clamp(100 - 7 * Math.abs(letters.length - targetLength)),
-      memorability: pronunciation === null ? clamp(retention / .54)
-        : clamp(0.46 * pronunciation + 35 + 2 * Math.min(letters.length, 8) - 7 * Math.max(0, letters.length - 9)),
+      memorability: memorability(name, letters.length, syllables, awkward, pronunciation !== null),
     }
     const keys = (Object.keys(scores) as (keyof Scores)[]).filter(key => scores[key] !== null)
     const totalWeights = keys.reduce((sum, key) => sum + settings.ranking[key], 0)

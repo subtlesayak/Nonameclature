@@ -1,5 +1,26 @@
 import { expect, test } from '@playwright/test'
 
+test('finds the Indian given-name preset and trains on it offline', async ({ page, context }) => {
+  await page.goto('/')
+  await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
+  await context.setOffline(true)
+  await page.getByRole('button', { name: 'Corpora', exact: true }).click()
+  await page.getByRole('button', { name: 'Disable all', exact: true }).click()
+  await page.getByRole('searchbox', { name: 'Search presets' }).fill('Indian names')
+  const preset = page.getByRole('checkbox', { name: 'Include Indian given names', exact: true })
+  await expect(preset).toBeVisible()
+  await preset.click()
+  await expect(preset).toBeChecked()
+  await page.getByRole('button', { name: 'Studio', exact: true }).click()
+  await page.getByLabel('Method', { exact: true }).selectOption('markov')
+  await page.getByLabel('Inspiration words').clear()
+  await page.getByRole('button', { name: 'Generate names', exact: true }).click()
+  const cards = page.locator('.name-card')
+  await expect(cards.getByText('Markov', { exact: true }).first()).toBeVisible()
+  await cards.first().getByRole('button', { name: /^View details for / }).click()
+  await expect(page.getByRole('dialog').getByText('Not assessed', { exact: true })).toBeVisible()
+})
+
 test('finds and mixes themed training lists offline and carries the mix through a share link', async ({ page, context, browser }) => {
   await page.goto('/')
   await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()

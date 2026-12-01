@@ -3,6 +3,7 @@
 import argparse
 import ast
 from collections import defaultdict, deque
+import csv
 import gzip
 import hashlib
 import json
@@ -218,6 +219,28 @@ def given_names(path):
             yield ("people", identifier, title, language, "faker", rows)
 
 
+def indian_given_names():
+    path = ROOT / "tools/preset-sources/indian-given-names.tsv"
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != "0e68d9425fe7c7d860306cff12473f6c3ccb37611d13c53d691717b0f787d210":
+        raise ValueError("Checksum mismatch for the Wikidata given-name snapshot")
+    rows = csv.DictReader(data.decode("utf-8").splitlines(), delimiter="\t", quoting=csv.QUOTE_NONE)
+    forms = set()
+    for row in rows:
+        literal, _, language = row["?label"].rpartition("@")
+        if language not in ("en", "mul"):
+            continue
+        label = json.loads(literal)
+        if not all("LATIN" in unicodedata.name(character, "") for character in label if character.isalpha()):
+            continue
+        form = word(label, max_parts=1)
+        if form and 2 <= len(form) <= 25:
+            forms.add(form)
+    if len(forms) < 300:
+        raise ValueError("The Indian given-name preset has too few entries")
+    return ("people", "indian-given-names", "Indian given names", "mul", "wikidata", sorted(forms))
+
+
 def languages():
     path = ROOT / "apps/web/public/lexical-packs/wold/4.2.1/pack.bin"
     pack = path.read_bytes()
@@ -247,6 +270,7 @@ def main():
         *wordnet(inputs / "english-wordnet-2025-plus.xml.gz"),
         *places(inputs / "ne-populated-places-ca96624.json"),
         *given_names(inputs / "faker-v40.63.0.tar.gz"),
+        indian_given_names(),
         *languages(),
     ]
     path = ROOT / "packages/datasets/name-presets-data.ts"

@@ -12,7 +12,7 @@ function englishWords(value: string) {
 export type SemanticScorer = (candidate: Candidate) => number | undefined
 
 export function createSemanticScorer(model: WordEmbeddings, settings: Settings): SemanticScorer | undefined {
-  if (settings.vocabularyLanguage !== 'en' || settings.method === 'family') return
+  if (settings.vocabularyLanguage !== 'en' || settings.method === 'family' || settings.semanticInfluence === 0) return
   const anchors = unique(englishWords(settings.words)).slice(0, 24)
   const brief = unique(englishWords(settings.brief)).slice(0, 32)
   const query = model.encode([...brief, ...anchors, ...anchors])

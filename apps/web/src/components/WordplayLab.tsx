@@ -1,5 +1,6 @@
 import { Sparkles, Square } from 'lucide-react'
 import { wordplayTechniques, type Settings, type WordplayMode } from '../../../../packages/core/index.ts'
+import { PackSuggestion, techniquePack } from './PackSuggestion.tsx'
 
 const hints: Record<WordplayMode, string> = {
   all: 'Try a few related words, such as “camera, sync, capture, archive”.',
@@ -28,6 +29,7 @@ export function WordplayLab({ settings, update, mode, selectMode, run, cancel, b
         </select>
       </label>
       <p id="wordplay-hint" className="field-hint">{hints[mode]}</p>
+      {techniquePack[mode] && <PackSuggestion id={techniquePack[mode]} openCorpora={openCorpora} />}
       <label>Inspiration words<textarea rows={2} maxLength={600} value={settings.words}
         onChange={event => update({ words: event.target.value })} /></label>
       <label>Describe it<textarea rows={3} maxLength={1500} value={settings.brief}

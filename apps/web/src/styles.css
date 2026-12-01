@@ -44,9 +44,9 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .site-header { border-bottom: 1px solid var(--line); background: var(--surface); }
 .header-inner {
   max-width: 1320px; min-height: 70px; margin-inline: auto; padding-inline: clamp(1rem, 3.6vw, 3.25rem);
-  display: grid; grid-template-columns: minmax(16rem, 1fr) auto minmax(8rem, 1fr); align-items: center; gap: 1rem;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: clamp(1rem, 3vw, 2.5rem);
 }
-.header-brand { display: flex; align-items: center; gap: .8rem; }
+.header-actions { display: flex; align-items: center; justify-self: end; gap: .85rem; }
 .wordmark {
   display: inline-flex; justify-self: start; align-items: center; gap: .65rem;
   font-size: 1.17rem; font-weight: 720; letter-spacing: -.055em; text-align: start;
@@ -58,19 +58,18 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .wordmark-dot { color: var(--focus); }
 .header-help, .header-update {
   display: inline-flex; align-items: center; justify-content: center; gap: .37rem;
-  padding-inline: .62rem; min-height: 37px; border: 1px solid var(--input-line);
+  padding-inline: .68rem; min-height: 39px; border: 1px solid transparent;
   border-radius: .5rem; color: var(--accent); font-size: .82rem; font-weight: 630; text-decoration: none; white-space: nowrap;
 }
 .header-help[aria-current], .header-update { background: var(--soft); }
+.header-help { text-decoration: underline; text-underline-offset: .22em; }
 .header-update { justify-self: end; }
-.site-header nav { display: flex; align-items: center; gap: .25rem; min-width: 0; }
-.site-header nav :is(button, a) {
-  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+.site-header nav { display: flex; align-items: center; gap: .4rem; min-width: 0; }
+.site-header nav button {
+  display: inline-flex; align-items: center; justify-content: center;
   min-height: 40px; padding: .48rem .76rem; border-radius: .55rem; color: var(--muted); font-size: .84rem; font-weight: 590;
-  text-decoration: none;
 }
 .site-header nav [aria-current] { background: var(--soft); color: var(--ink); }
-.nav-count { display: inline-block; padding: 0 .28rem; min-width: 1.18rem; border-radius: 10px; background: var(--surface); text-align: center; }
 .local-status {
   justify-self: end; display: inline-flex; gap: .45rem; align-items: center; color: var(--muted);
   font-size: .76rem; font-weight: 550; white-space: nowrap;
@@ -364,11 +363,15 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
 @media (max-width: 1020px) {
   .name-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (max-width: 855px) {
+  .header-inner { grid-template-columns: minmax(0, 1fr) auto; gap: .28rem .8rem; padding-block: .65rem .45rem; }
+  .header-actions { display: contents; }
+  .site-header nav { grid-row: 2; grid-column: 1; justify-content: start; }
+  .header-help { grid-row: 2; grid-column: 2; justify-self: end; }
+  .local-status { grid-row: 1; grid-column: 2; }
+  .header-update { grid-row: 3; grid-column: 1 / -1; }
+}
 @media (max-width: 760px) {
-  .header-inner { grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .6rem; padding-block: .5rem .38rem; }
-  .header-brand { grid-column: 1 / -1; justify-content: space-between; }
-  .site-header nav { grid-row: 2; grid-column: 1; flex-wrap: wrap; }
-  .local-status, .header-update { grid-row: 2; grid-column: 2; }
   .main { padding-block-start: 1rem; }
   .masthead { min-height: 145px; margin-bottom: 1.2rem; }
   .hero-pattern { width: 48%; opacity: .28; }
@@ -380,11 +383,12 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
   textarea, input:not([type=checkbox]):not([type=range]):not([type=file]), select { font-size: 1rem; }
 }
 @media (max-width: 430px) {
-  .header-inner { padding-inline: .9rem; }
-  .site-header nav :is(button, a) { gap: .25rem; padding-inline: .28rem; }
-  .site-header nav svg { width: 14px; }
-  .wordmark { font-size: 1.08rem; gap: .4rem; }
-  .local-status { font-size: .68rem; }
+  .header-inner { padding-inline: .9rem; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: .38rem; }
+  .site-header nav { grid-column: 1 / -2; display: grid; grid-template-columns: .9fr 1.2fr 1.02fr .98fr; gap: .18rem; }
+  .site-header nav button { padding-inline: .18rem; font-size: .74rem; line-height: 1.25; overflow-wrap: anywhere; }
+  .wordmark { grid-row: 1; grid-column: 1 / 5; font-size: 1.08rem; gap: .4rem; }
+  .header-help { grid-column: -2 / -1; padding-inline: .32rem; }
+  .local-status { grid-column: 5 / -1; font-size: .68rem; }
   .header-update { padding-inline: .38rem; font-size: .73rem; }
   .name-grid { gap: .48rem; }
   .name-card { padding-inline: .56rem; min-height: 145px; }

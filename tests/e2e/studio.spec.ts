@@ -1,12 +1,23 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
+test('loads an example brief and recommends the relevant lexical pack', async ({ page }) => {
+  await page.goto('/')
+  await page.getByText('Example briefs', { exact: true }).click()
+  await page.getByRole('button', { name: 'Moonlit library', exact: true }).click()
+  await expect(page.getByLabel('Describe it')).toHaveValue(/Japanese-inspired library/)
+  await expect(page.getByLabel('Method', { exact: true })).toHaveValue('roots')
+  await expect(page.getByText('Builds names from vocabulary, word roots, and recorded borrowings.')).toBeVisible()
+  await page.getByRole('button', { name: /Find World Loanword Vocabulary/ }).click()
+  await expect(page.getByRole('button', { name: 'Download pack World Loanword Vocabulary' })).toBeVisible()
+})
+
 test('opens Help with the keyboard and keeps the current workspace on return', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.name-card')).toHaveCount(12)
   const names = await page.locator('.name-card h3').allTextContents()
   const link = page.getByRole('link', { name: 'Help', exact: true })
-  for (let i = 0; i < 3; i++) await page.keyboard.press('Tab')
+  for (let i = 0; i < 7; i++) await page.keyboard.press('Tab')
   await expect(link).toBeFocused()
   await expect(link).toHaveAttribute('href', '?view=help')
   await page.keyboard.press('Enter')
@@ -38,7 +49,7 @@ test('loads the Help link offline and reflows at 320px', async ({ page, context 
   await expect(help).toBeVisible()
   const [linkBox, brandBox] = await Promise.all([help.boundingBox(), brand.boundingBox()])
   expect(linkBox!.x + linkBox!.width).toBeLessThanOrEqual(320)
-  expect(Math.abs(linkBox!.y - brandBox!.y)).toBeLessThan(6)
+  expect(linkBox!.y).toBeGreaterThan(brandBox!.y + brandBox!.height)
   await help.click()
   await expect(page.getByRole('heading', { name: 'How to use Nonameclature' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Generate from your own corpus' })).toBeVisible()

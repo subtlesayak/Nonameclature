@@ -68,7 +68,8 @@ async function accessWorkspace(edit?: Edit): Promise<Snapshot> {
     const store = tx.objectStore('workspace')
     let snapshot = emptySnapshot
     function useSnapshot(previous: Snapshot, migrating = false) {
-      const state = { ...initialWorkspace, ...previous.state }
+      const state = { ...initialWorkspace, ...previous.state,
+        settings: { ...initialSettings, ...previous.state.settings } }
       snapshot = edit ? { revision: previous.revision + 1, state: edit(state) } : { ...previous, state }
       if (edit) {
         store.put(snapshot, key)

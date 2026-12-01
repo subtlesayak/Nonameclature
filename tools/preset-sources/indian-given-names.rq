@@ -1,0 +1,16 @@
+# Given-name entities with a language association and a Latin-label candidate.
+# Language IDs are listed in docs/name-data-presets.md.
+SELECT DISTINCT ?item ?label ?language WHERE {
+  VALUES ?kind { wd:Q202444 wd:Q11879590 wd:Q12308941 wd:Q3409032 }
+  VALUES ?lang {
+    wd:Q1568 wd:Q11059 wd:Q5885 wd:Q8097 wd:Q36109 wd:Q1571 wd:Q5137
+    wd:Q33868 wd:Q36236 wd:Q33673 wd:Q58635 wd:Q9610 wd:Q29401 wd:Q1617
+    wd:Q33810 wd:Q33728
+  }
+  ?item wdt:P31 ?kind;
+        wdt:P407 ?lang;
+        rdfs:label ?label.
+  FILTER(LANG(?label) IN ("en", "mul"))
+  BIND(STRAFTER(STR(?lang), "/entity/") AS ?language)
+}
+ORDER BY ?language ?label ?item

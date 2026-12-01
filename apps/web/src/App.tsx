@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
-import { Bookmark, BookOpen, ChevronDown, Circle, CircleHelp, Command, FlaskConical, GitBranch, Layers3, Sparkles, Square, WandSparkles } from 'lucide-react'
+import { BookOpen, ChevronDown, Circle, Command, FlaskConical, GitBranch, Sparkles, Square } from 'lucide-react'
 import { analyzeNameDna, familyMembersLimit, familyNamesLimit, methods, type Dataset, type Mode, type NameDnaInput, type Result, type Settings, type WordplayMode } from '../../../packages/core/index.ts'
 import { activeDatasets, datasets } from '../../../packages/datasets/index.ts'
 import { nextSeed, type Batch, type HistoryEntry, type ResultView } from './batches.ts'
 import { Advanced } from './components/Advanced.tsx'
 import { Corpus } from './components/Corpus.tsx'
+import { ExampleBriefs } from './components/ExampleBriefs.tsx'
 import { Help } from './components/Help.tsx'
 import { History } from './components/History.tsx'
 import { MeaningDiscovery } from './components/MeaningDiscovery.tsx'
 import { NameDna } from './components/NameDna.tsx'
 import { NameDetails } from './components/NameDetails.tsx'
 import { AIDialog, CollectionDialog, ShareDialog } from './components/OptionsDialogs.tsx'
+import { methodPack, PackSuggestion } from './components/PackSuggestion.tsx'
 import { Results, Saved, SharedNames } from './components/Results.tsx'
 import { WordplayLab } from './components/WordplayLab.tsx'
 import { exportResults, readNamesShare, readShare } from './sharing.ts'
@@ -23,9 +25,21 @@ const methodNames = {
   syllable: 'Syllable', roots: 'Linguistic roots', wordplay: 'Wordplay', meaning: 'Meaning Discovery', dna: 'Name DNA', family: 'Family tree',
 }
 const tones: Settings['tone'][] = ['Clever & playful', 'Clean & direct', 'Elegant & warm', 'Bold & unusual']
+const methodHelp: Record<Settings['method'], string> = {
+  hybrid: 'Mixes several naming methods in one batch.',
+  markov: 'Learns spelling patterns from your words and selected corpora.',
+  blend: 'Combines recognizable fragments of source words.',
+  phonetic: 'Builds invented names from sound patterns.',
+  syllable: 'Recombines syllable patterns from your source words.',
+  roots: 'Builds names from vocabulary, word roots, and recorded borrowings.',
+  wordplay: 'Uses word associations and analogies for playful names.',
+  meaning: 'Finds words with recorded meanings and source credits.',
+  dna: 'Learns spelling patterns from names you like.',
+  family: 'Creates names that preserve fragments of your family names.',
+}
 const tabs = [
-  { key: 'studio', label: 'Studio', icon: FlaskConical }, { key: 'wordplay', label: 'Wordplay Lab', icon: WandSparkles },
-  { key: 'saved', label: 'Saved names', icon: Bookmark }, { key: 'corpora', label: 'Corpora', icon: Layers3 },
+  { key: 'studio', label: 'Studio' }, { key: 'wordplay', label: 'Wordplay Lab' },
+  { key: 'saved', label: 'Saved names' }, { key: 'corpora', label: 'Corpora' },
 ] as const
 const mastheads = {
   studio: { title: <>A name worth <em>keeping.</em></>, description: 'Explore names for brands, projects, usernames, and worlds.' },
@@ -338,23 +352,20 @@ export function App() {
     }}>Skip to content</a>
     <header className="site-header">
       <div className="header-inner">
-        <div className="header-brand">
-          <button type="button" className="wordmark" onClick={() => navigate('studio')} aria-label="Nonameclature home">
-            <span className="brand-icon" aria-hidden="true"><Command size={20} strokeWidth={2.25} /></span>
-            <span>Nonameclature<span className="wordmark-dot">.</span></span>
-          </button>
-          <a className="header-help" href={helpHref} aria-current={helpOpen ? 'page' : undefined} onClick={openHelp}>
-            <CircleHelp size={16} aria-hidden="true" /> Help
-          </a>
-        </div>
+        <button type="button" className="wordmark" onClick={() => navigate('studio')} aria-label="Nonameclature home">
+          <span className="brand-icon" aria-hidden="true"><Command size={20} strokeWidth={2.25} /></span>
+          <span>Nonameclature<span className="wordmark-dot">.</span></span>
+        </button>
         <nav aria-label="Workspace">
-          {tabs.map(({ key, label, icon: Icon }) => <button type="button" key={key} aria-current={!helpOpen && tab === key ? 'page' : undefined} onClick={() => navigate(key)}>
-            <Icon size={16} aria-hidden="true" /> {label}
-            {key === 'saved' && studio.collections[0].items.length > 0 && <span className="nav-count">{studio.collections[0].items.length}</span>}
+          {tabs.map(({ key, label }) => <button type="button" key={key} aria-current={!helpOpen && tab === key ? 'page' : undefined} onClick={() => navigate(key)}>
+            {label}
           </button>)}
         </nav>
-        {updateReady ? <button type="button" className="header-update" onClick={() => window.location.reload()}>Reload to update</button>
-          : <span className="local-status"><Circle size={8} fill="currentColor" aria-hidden="true" />{!online ? 'Offline' : offlineReady ? 'Offline ready' : 'Local workspace'}</span>}
+        <div className="header-actions">
+          <a className="header-help" href={helpHref} aria-current={helpOpen ? 'page' : undefined} onClick={openHelp}>Help</a>
+          {updateReady ? <button type="button" className="header-update" onClick={() => window.location.reload()}>Reload to update</button>
+            : <span className="local-status"><Circle size={8} fill="currentColor" aria-hidden="true" />{!online ? 'Offline' : offlineReady ? 'Offline ready' : 'Local workspace'}</span>}
+        </div>
       </div>
     </header>
     <main id="main" className="main" tabIndex={-1}>
@@ -402,13 +413,18 @@ export function App() {
                   </button>
                 </div>
               </fieldset>
-              {!familyMethod && <><label>Describe it<textarea rows={3} maxLength={1500} value={studio.settings.brief}
+              {!familyMethod && <><ExampleBriefs disabled={generationDisabled} apply={({ mode, ...example }) => {
+                studio.setMode(mode)
+                studio.setSettings(example)
+                setStatus('Example brief loaded.')
+              }} /><label>Describe it<textarea rows={3} maxLength={1500} value={studio.settings.brief}
                 placeholder="A sentence about what you’re naming" onChange={event => studio.setSettings({ brief: event.target.value })} /></label>
               <label>Inspiration words<textarea className="inspiration" rows={2} maxLength={600} value={studio.settings.words}
                 placeholder="Words separated by commas" onChange={event => studio.setSettings({ words: event.target.value })} /></label></>}
               <div className="field-grid basic-options">
                 <div className="input-group"><label htmlFor="generation-method">Method</label><span className="select-wrap">
-                  <select id="generation-method" value={studio.settings.method} onChange={event => studio.setSettings({ method: event.target.value as Settings['method'] })}>
+                  <select id="generation-method" value={studio.settings.method} aria-describedby="generation-method-hint"
+                    onChange={event => studio.setSettings({ method: event.target.value as Settings['method'] })}>
                     {methods.map(method => <option key={method} value={method}>{methodNames[method]}</option>)}
                   </select><ChevronDown size={15} aria-hidden="true" />
                 </span></div>
@@ -418,6 +434,8 @@ export function App() {
                   </select><ChevronDown size={15} aria-hidden="true" />
                 </span></div>
               </div>
+              <p id="generation-method-hint" className="field-hint">{methodHelp[studio.settings.method]}</p>
+              {methodPack[studio.settings.method] && <PackSuggestion id={methodPack[studio.settings.method]} openCorpora={() => navigate('corpora')} />}
               {studio.settings.method === 'meaning' && <MeaningDiscovery settings={studio.settings}
                 update={studio.setSettings} openCorpora={() => navigate('corpora')} disabled={generationDisabled}
                 surprise={() => run({ brief: '', words: '' })} />}

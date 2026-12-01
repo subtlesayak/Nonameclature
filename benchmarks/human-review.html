@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nonameclature naming quality review</title>
+<style>
+  :root { color-scheme: light; font: 1rem/1.55 system-ui, sans-serif; color: #183629; background: #f4f3ed; }
+  body { max-width: 54rem; margin: 0 auto; padding: clamp(1rem, 5vw, 3rem); }
+  main { border: 1px solid #d3d8cf; border-radius: 1rem; background: #fffdf7; padding: clamp(1rem, 5vw, 2.5rem); }
+  h1, h2, h3 { line-height: 1.2; }
+  h1 { font: normal clamp(1.85rem, 6vw, 3rem)/1.1 Georgia, serif; margin-top: 0; }
+  label { display: grid; gap: .25rem; margin: 1rem 0; font-weight: 600; }
+  input, select, textarea, button { padding: .5rem .75rem; border-radius: .4rem; border: 1px solid #637a6b; font: inherit; min-width: 0; }
+  textarea { resize: vertical; }
+  :focus-visible { outline: 3px solid #246852; outline-offset: 3px; }
+  button { background: #174634; color: #fff; cursor: pointer; }
+  ol { display: flex; padding: 0; list-style: none; gap: .45rem; flex-wrap: wrap; }
+  li { background: #e9efe8; padding: .4rem .65rem; border-radius: .35rem; overflow-wrap: anywhere; }
+  small { font-weight: normal; color: #3c5548; }
+</style>
+<main>
+  <h1>Naming quality review</h1>
+  <div id="screen"></div>
+</main>
+<script id="packet" type="application/json">{"packet":"","trials":[]}</script>
+<script>
+  const packet = JSON.parse(document.querySelector('#packet').textContent)
+  const screen = document.querySelector('#screen')
+  const ratings = {}
+  let reviewer = ''
+  let trialIndex = 0
+  let listIndex = 0
+
+  function element(tag, message, parent = screen) {
+    const node = document.createElement(tag)
+    if (message) node.textContent = message
+    parent.append(node)
+    return node
+  }
+
+  function heading(message) {
+    const title = element('h2', message)
+    title.tabIndex = -1
+    title.focus()
+  }
+
+  function form(next, action) {
+    const node = element('form')
+    node.addEventListener('submit', event => {
+      event.preventDefault()
+      action(new FormData(node))
+    })
+    return { node, submit: () => { element('button', next, node).type = 'submit' } }
+  }
+
+  function start() {
+    element('p', 'Read each brief and rate two lists. After each list, enter the names you remember. Keep each list on screen long enough to read it once aloud or silently.')
+    const { node, submit } = form('Start review', data => {
+      reviewer = data.get('reviewer')
+      showList()
+    })
+    const label = element('label', 'Reviewer code', node)
+    element('small', 'Use a code of your choice with 2 to 32 letters, digits, hyphens, or underscores.', label)
+    const input = element('input', '', label)
+    input.name = 'reviewer'
+    input.pattern = '[A-Za-z0-9_\\-]{2,32}'
+    input.required = true
+    submit()
+  }
+
+  function question(parent, id, label, levels, unavailable) {
+    const wrapper = element('label', label, parent)
+    const select = element('select', '', wrapper)
+    const prompt = element('option', 'Choose a rating', select)
+    prompt.value = ''
+    select.required = true
+    select.name = id
+    levels.forEach((level, value) => { element('option', value + ' · ' + level, select).value = value })
+    if (unavailable) element('option', 'Not assessed', select).value = 'na'
+  }
+
+  function showList() {
+    screen.replaceChildren()
+    if (trialIndex === packet.trials.length) return finish()
+    const trial = packet.trials[trialIndex]
+    const order = [...reviewer.toLowerCase() + ':' + trial.id].reduce((hash, character) => hash ^ character.codePointAt(0), 0)
+    const list = trial.lists[order % 2 ? trial.lists.length - 1 - listIndex : listIndex]
+    heading('Brief ' + (trialIndex + 1) + ' of ' + packet.trials.length + ' · List ' + (listIndex + 1))
+    element('p', trial.brief || 'Create a name that reflects the sources for this brief.')
+    if (trial.words) element('p', 'Inspiration words · ' + trial.words)
+    if (!list.names.length) {
+      const { submit } = form('Continue', advance)
+      element('p', 'This list returned zero names.')
+      submit()
+      return
+    }
+    const names = element('ol')
+    for (const name of list.names) element('li', name, names).dir = 'auto'
+    const { node, submit } = form('Continue to recall', data => {
+      const rating = {}
+      for (const metric of ['relevance', 'pronunciation', 'diversity', 'wordplay']) {
+        const value = data.get(metric)
+        rating[metric] = value === null || value === 'na' ? null : Number(value)
+      }
+      recall(list, rating)
+    })
+    question(node, 'relevance', 'Creative fit for the brief', ['Unrelated', 'Weak link', 'Some fit', 'Strong fit', 'Strong and inventive'])
+    question(node, 'pronunciation', 'Ease of saying the names in ' + new Intl.DisplayNames(['en'], { type: 'language' }).of(trial.language),
+      ['Very hard', 'Mostly hard', 'Mixed', 'Mostly easy', 'Consistently easy'], true)
+    if (list.names.length > 1) question(node, 'diversity', 'Variety of naming ideas',
+      ['Near duplicates', 'Very similar', 'Some variety', 'Good variety', 'Clearly distinct approaches'])
+    if (trial.wordplay) question(node, 'wordplay', 'How recognizable is the wordplay?',
+      ['None recognizable', 'Mostly unclear', 'Some recognizable', 'Mostly clear', 'Clear and apt'])
+    submit()
+  }
+
+  function recall(list, rating) {
+    screen.replaceChildren()
+    heading('Recall the names')
+    const { node, submit } = form('Save and continue', data => {
+      rating.recall = data.get('recall').split(/[,\n]/).map(value => value.trim()).filter(Boolean)
+      ratings[list.id] = rating
+      advance()
+    })
+    const label = element('label', 'Names you remember', node)
+    element('small', 'Enter each name on its own line. Leave the field empty if none come to mind.', label)
+    const input = element('textarea', '', label)
+    input.name = 'recall'
+    input.rows = 4
+    input.maxLength = 500
+    input.spellcheck = false
+    submit()
+  }
+
+  function advance() {
+    listIndex++
+    if (listIndex === packet.trials[trialIndex].lists.length) {
+      listIndex = 0
+      trialIndex++
+    }
+    showList()
+  }
+
+  function finish() {
+    heading('Review saved for download')
+    element('p', 'Download your ratings and return the JSON file to the study organizer.')
+    const button = element('button', 'Download ratings')
+    button.addEventListener('click', () => {
+      const url = URL.createObjectURL(new Blob([JSON.stringify({ format: 1, packet: packet.packet, reviewer, ratings }, null, 2)], { type: 'application/json' }))
+      const link = document.createElement('a')
+      link.download = 'nonameclature-review-' + reviewer + '.json'
+      link.href = url
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    })
+  }
+
+  start()
+</script>

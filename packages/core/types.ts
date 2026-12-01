@@ -33,6 +33,7 @@ export type Settings = {
   count: number; timeLimit: number; order: number; prior: number; backoff: boolean; mix: Mix
   min: number; max: number; starts: string; ends: string; includes: string; excludes: string
   regex: string; target: string; similarity: number; novelty: number; syllables: number; ranking: ScoreWeights
+  semanticInfluence: number
 }
 export const defaultSettings: Settings = {
   brief: '', words: '', mode: 'Project', tone: 'Clever & playful', method: 'hybrid', seed: 'field-notes-01',
@@ -40,6 +41,7 @@ export const defaultSettings: Settings = {
   count: 12, timeLimit: 8, order: 2, prior: 0.08, backoff: true, mix: 'weighted', min: 4, max: 16, starts: '', ends: '',
   includes: '', excludes: '', regex: '', target: '', similarity: 0, novelty: 20, syllables: 0,
   ranking: { relevance: 30, pronunciation: 25, novelty: 15, brevity: 10, memorability: 20 },
+  semanticInfluence: 50,
 }
 export const engineNames: Record<Engine, string> = {
   markov: 'Markov', blend: 'Portmanteau', phonetic: 'Phonetic', syllable: 'Syllable',

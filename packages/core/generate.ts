@@ -45,6 +45,7 @@ export function sanitizeSettings(value: unknown): Settings {
     regex: string(raw.regex, d.regex, 120), target: string(raw.target, d.target, 48),
     novelty: range(raw.novelty, d.novelty, 0, 100), similarity: range(raw.similarity, d.similarity, 0, 100),
     syllables: Math.trunc(range(raw.syllables, d.syllables, 0, 6)),
+    semanticInfluence: range(raw.semanticInfluence, d.semanticInfluence, 0, 100),
   }
 }
 
@@ -156,7 +157,10 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
   const scoreContext = { lexical, matches: vocabulary.matches, semantic }
   const score = makeScorer(topics, training.map(name => canonicalName(name, settings.mode)), settings, scoreContext)
   const markovScore = useMarkov ? makeScorer(topics, unique([...markovTrainingRows(markovInputs, settings.mix), ...training, ...guidance])
-    .map(name => canonicalName(name, settings.mode)), settings, scoreContext) : score
+    .map(name => canonicalName(name, settings.mode)), settings, {
+    ...scoreContext,
+    assumeEnglish: !active.length || active.some(({ dataset }) => dataset.language === 'en' || dataset.language === 'und'),
+  }) : score
   const pool = new Set<string>()
   const results: Result[] = []
   const target = graphemes(canonicalName(settings.target, settings.mode))
@@ -201,33 +205,42 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
     }
   }
   const ranked = results.sort(compare)
-  if (!target.length && guidance.length && settings.ranking.relevance > 0) {
+  if (target.length) {
+    return variedShortlist(ranked, settings.count, result => result.score, result => similarity(graphemes(normalize(result.name)), target)).sort(compare)
+  }
+  if (guidance.length && settings.ranking.relevance > 0) {
     const guided = ranked.filter(item => item.sources.length)
-    if (guided.length >= settings.count) return variedShortlist(guided, settings.count)
+    if (guided.length >= settings.count) return variedShortlist(guided, settings.count).sort(compare)
   }
-  if (!target.length && !guidance.length && settings.method !== 'wordplay' && ranked.some(item => item.semanticSimilarity !== undefined)) {
-    return variedShortlist(ranked, settings.count)
+  if (settings.method !== 'wordplay' || !ranked.length) {
+    return variedShortlist(ranked, settings.count, result => result.score,
+      result => guidance.length && settings.ranking.relevance > 0 ? Number(!!result.sources.length) : 0).sort(compare)
   }
-  if (settings.method !== 'wordplay' || target.length || !ranked.length) return ranked.slice(0, settings.count)
   const floor = ranked[0].score - 10
   const images = ranked.filter(item => item.evidence?.relation === 'metaphor' && item.evidence.weight >= .78 && item.score >= floor)
     .slice(0, Math.ceil(settings.count / 4))
   const featured = new Set(images)
-  return [...images, ...ranked.filter(item => !featured.has(item))].slice(0, settings.count).sort(compare)
+  return variedShortlist(ranked, settings.count, result => result.score, result => Number(featured.has(result))).sort(compare)
 }
 
-function variedShortlist(ranked: Result[], count: number, initialMerit = (result: Result) => result.score) {
-  const pool = ranked.map(result => ({ result, base: initialMerit(result), letters: graphemes(normalize(result.name)), closest: 0 }))
+function variedShortlist(ranked: Result[], count: number, initialMerit = (result: Result) => result.score,
+  priority = (_result: Result) => 0) {
+  const pool = ranked.map(result => ({ result, base: initialMerit(result), priority: priority(result),
+    letters: shortlistLetters(result.name), closest: 0 }))
   const selected: Result[] = []
-  const merit = (item: typeof pool[number]) => item.base - 14 * Math.max(0, item.closest - .57)
+  const merit = (item: typeof pool[number]) => item.base - diversityPenalty(item.closest)
   while (pool.length && selected.length < count) {
-    const best = pool.reduce((index, item, i) => merit(item) > merit(pool[index]) ? i : index, 0)
+    const best = pool.reduce((index, item, i) => item.priority > pool[index].priority
+      || (item.priority === pool[index].priority && merit(item) > merit(pool[index])) ? i : index, 0)
     const [choice] = pool.splice(best, 1)
     selected.push(choice.result)
     for (const item of pool) item.closest = Math.max(item.closest, similarity(item.letters, choice.letters))
   }
   return selected
 }
+
+const shortlistLetters = (name: string) => graphemes(normalize(name).replace(/[\s_'’-]/gu, ''))
+const diversityPenalty = (nearest: number) => 20 * Math.max(0, nearest - .5)
 
 function rankFamily(source: string, settings: Settings, corpus: readonly string[], lexical: LexicalIndex | undefined,
   shouldCancel: () => boolean): Result[] {
@@ -244,13 +257,13 @@ function rankFamily(source: string, settings: Settings, corpus: readonly string[
     if (shouldCancel()) break
     const result = score({ ...candidate, name: displayName(candidate.name, settings.mode) })
     if (result.scores.novelty < settings.novelty) continue
-    const tokens = graphemes(candidate.name)
-    const closeness = target.length ? similarity(tokens, target) : 0
+    const tokens = shortlistLetters(candidate.name)
+    const closeness = target.length ? similarity(graphemes(candidate.name), target) : 0
     pool.push({ result, tokens, merit: .68 * result.score + 32 * retention + .2 * tie, closeness, nearest: 0 })
   }
   const results: Result[] = []
   while (pool.length && results.length < settings.count) {
-    const rank = (item: typeof pool[number]) => item.merit - 20 * Math.max(0, item.nearest - .5)
+    const rank = (item: typeof pool[number]) => item.merit - diversityPenalty(item.nearest)
     pool.sort((a, b) => b.closeness - a.closeness || rank(b) - rank(a))
     const first = pool.shift()!
     results.push(first.result)
@@ -324,10 +337,10 @@ export function scoreExternal(names: readonly string[], input: Settings, corpora
   const source = inspiration(settings.brief, settings.words, lexical, settings)
   const score = makeScorer([...source.explicit, ...source.topical], corpora.flatMap(({ dataset }) => dataset.words.map(word => canonicalName(word, settings.mode))), settings,
     { lexical, matches: source.matches, semantic })
-  return unique(names.map(name => canonicalName(name, settings.mode)))
+  const results = unique(names.map(name => canonicalName(name, settings.mode)))
     .filter(name => /^[\p{L}\p{N}][\p{L}\p{M}\p{N} '_’-]*$/u.test(name) && valid(name))
     .map(name => score({ name: displayName(name, settings.mode),
       method: 'ai', explanation: 'Suggested by your selected provider', sources: [] }))
     .filter(candidate => candidate.scores.novelty >= settings.novelty)
-    .sort((a, b) => b.score - a.score).slice(0, settings.count)
+  return variedShortlist(results, settings.count).sort((a, b) => b.score - a.score)
 }

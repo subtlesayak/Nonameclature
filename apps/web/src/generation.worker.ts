@@ -24,6 +24,7 @@ self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
     const rankingSettings = task.type === 'wordplay' ? { ...settings, method: 'wordplay' as const } : settings
     const useSemantic = !!task.semanticRanking && task.type !== 'mutate'
       && rankingSettings.vocabularyLanguage === 'en' && rankingSettings.method !== 'family'
+      && rankingSettings.semanticInfluence !== 0
     try { installed = await loadInstalledIndex(installed, useSemantic) } catch { installed = undefined }
     const lexical = installed?.index
     const model = installed?.semantic

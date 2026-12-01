@@ -37,6 +37,11 @@ const sources = {
     sourceUrl: 'https://doi.org/10.5281/zenodo.21415389',
     license: 'CC BY 4.0',
   },
+  wikidata: {
+    source: 'Wikidata given-name entities · snapshot 2026-12-01',
+    sourceUrl: 'https://github.com/subtlesayak/Nonameclature/blob/main/tools/preset-sources/indian-given-names.rq',
+    license: 'CC0 1.0',
+  },
 } as const
 
 export const themedPresets = namePresetRows.map(([category, id, name, language, source, words]) => ({

@@ -19,3 +19,7 @@ python3 tools/build-name-presets.py /path/to/pinned-inputs
 ```
 
 The builder follows noun and named-instance relationships in WordNet, selects population-ordered places from Natural Earth, extracts static name lists from Faker, and samples each WOLD language across its concepts. It normalizes casing and Unicode, encodes spaces as underscores, and removes duplicate rows. The training lists represent samples from their sources. See the [source licenses and notices](../THIRD_PARTY_NOTICES.md).
+
+## Indian given names
+
+The preset uses an archived Wikidata Query Service extract from December 1, 2026. The query selects given-name entities with recorded language associations for Hindi, Sanskrit, Tamil, Telugu, Maithili, Marathi, Gujarati, Meitei, Malayalam, Kannada, Punjabi, Bengali, Assamese, Urdu, Odia, or Magahi. The build keeps the English or language-neutral Latin-script labels with one name component and removes duplicate spellings. Wikidata records language associations and some names are shared across countries or languages. [Source query](../tools/preset-sources/indian-given-names.rq) · [Archived rows](../tools/preset-sources/indian-given-names.tsv) · [Wikidata structured-data license](https://www.wikidata.org/wiki/Wikidata:Licensing)
