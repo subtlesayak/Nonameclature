@@ -44,6 +44,10 @@ export function Help() {
       <p>Install <strong>Naming Metaphors</strong> and choose <strong>Wordplay</strong> for analogies. Try <em>repair, reuse</em> for ideas such as <em>Inlay</em>.</p>
       <p>For optional meaning-based ranking, download <strong>English Semantic Model</strong> from <strong>Corpora → Lexical packs</strong> and select <strong>Use local semantic ranking</strong>. Supported English words are scored on this device, even offline.</p>
     </section>
+    <section aria-labelledby="help-presets">
+      <h2 id="help-presets">Mix name data presets</h2>
+      <p>Open <strong>Corpora → Name data presets</strong>. Search for a theme or word, such as <em>birds</em> or <em>Tokyo</em>. Select <strong>Include</strong> next to each list you want to mix. Use <strong>Included only</strong> to see the current mix. In Studio, choose <strong>Markov</strong> and generate names. The presets work offline.</p>
+    </section>
     <section aria-labelledby="help-corpus">
       <h2 id="help-corpus">Generate from your own corpus</h2>
       <ol>

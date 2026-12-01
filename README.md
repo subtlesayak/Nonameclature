@@ -15,7 +15,7 @@ The studio runs in the browser. Generation, ranking, and saved collections work 
 ## What’s in v0.2
 
 - **Generation methods.** Markov chains, portmanteaus, phonetics, syllables, linguistic roots, wordplay, and Meaning Discovery.
-- **Weighted and multipart corpora.** Mix built-in word lists or import your own. Use underscores in training rows, such as `Mira_Voss`, to train each part separately and recombine the results.
+- **Searchable name data presets.** Mix themed training lists from animals and places to given names and mythology, or import your own words. Presets work offline and show their source and license.
 - **Repeatable batches.** Set a seed, adjust the Markov model, and filter by length, syllables, text, regular expression, similarity, or novelty.
 - **A workspace for shortlisting.** Save favorites in project collections, preview type, hear names with an installed local voice, and generate variations.
 - **Sharing and exports.** Share the exact names in a batch or send a separate configuration link. Download TXT, CSV, results JSON, or a workspace file that includes the settings and custom corpus.
@@ -60,6 +60,8 @@ Install **Naming Metaphors** and select **Wordplay** to explore analogies. Try `
 For optional meaning-based ranking, download **English Semantic Model** in **Corpora → Lexical packs**, then select **Use local semantic ranking**. Studio and Wordplay Lab use it locally when the brief or inspiration contains supported English vocabulary. Open a result’s details to see its similarity score when available. Repeat a model-assisted batch with the same model version and preference.
 
 ### Generate from your own corpus
+
+Open **Corpora → Name data presets** to search by theme, preset name, or an exact training word. Select **Include** next to any number of lists. Set weights to change their influence, or switch to **Append words** or **Join by position** from Studio’s **Advanced controls**. Use **Included only** to review the mix. Choose **Markov** to generate from the selected corpora.
 
 1. Open **Corpora**. Paste into **Training words** and select **Use these words**, or choose **Import file** for a TXT or CSV file.
 2. Use underscores to separate parts that should be learned independently. For example, enter `Mira_Voss, Noli_Ross, Tavi_Mora` to train first and last names separately.

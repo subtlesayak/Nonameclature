@@ -10,7 +10,16 @@
 
 The original MarkovNameGenerator demo uses [CC BY-NC 4.0](https://github.com/Tw1ddle/MarkovNameGenerator/blob/c62d781b7d294c3110faf71c8c7f54691fdce236/LICENSE). Its website code, assets, and training data are outside this distribution.
 
-The independently curated corpus entries and descriptive lexicons are provided under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Every built-in corpus carries an ID, language, source, and license in `packages/datasets/index.ts`. An imported corpus remains user-provided and has no inferred license.
+The independently curated corpus entries and descriptive lexicons are provided under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Every built-in corpus carries an ID, language, source, and license. An imported corpus remains user-provided and has no inferred license.
+
+## Name data presets
+
+- Themed English words and folklore names derive from [Open English WordNet Plus 2025](https://github.com/globalwordnet/english-wordnet/releases/tag/2025-edition). The presets reorganize a subset of noun headwords by concept and normalize spelling for training. Credit goes to the Open English WordNet team and Princeton WordNet. [CC BY 4.0 attribution](apps/web/public/lexical-packs/oewn/2025.1/LICENSE.md) · [Princeton WordNet terms](apps/web/public/lexical-packs/oewn/2025.1/WNDB_License.txt)
+- Place names are selected from [Natural Earth’s 1:10m populated places layer](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/). [Public domain terms](https://www.naturalearthdata.com/about/terms-of-use/)
+- Given-name samples retain spellings from the [Faker 40.63.0 locale fixtures](https://github.com/joke2k/faker/tree/v40.63.0/faker/providers/person). The American fixture cites the [U.S. Social Security Administration’s national records](https://www.ssa.gov/oact/babynames/decades/names1960s.html). [Faker MIT license](docs/FAKER-LICENSE.txt)
+- Language samples are selected from World Loanword Vocabulary using the same data release and attribution as the optional pack. [World Loanword Database release](https://doi.org/10.5281/zenodo.21415389) · [Vocabulary contributor credits](apps/web/public/lexical-packs/wold/4.2.1/ATTRIBUTION.txt)
+
+The [preset build guide](docs/name-data-presets.md) describes the pinned inputs and how to regenerate the bundled training rows.
 
 ## Optional lexical packs
 

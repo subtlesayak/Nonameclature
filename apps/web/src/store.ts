@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { defaultSettings, familyNamesLimit, sanitizeSettings, type Dataset, type Mode, type Result, type Scores, type Settings } from '../../../packages/core/index.ts'
-import { modeWeights } from '../../../packages/datasets/index.ts'
+import { datasets, modeWeights } from '../../../packages/datasets/index.ts'
 import type { Batch, HistoryEntry } from './batches.ts'
 
 export type Collection = { id: string; name: string; items: Result[] }
@@ -221,12 +221,12 @@ export const useStudio = create<Studio>()((_set, get) => ({
   // Show the new checkbox state once its weight is committed so an immediate reload keeps it.
   }, false),
   disableCorpora: () => change(state => updateWeights(state, Object.fromEntries(
-    [...Object.keys(modeWeights[state.settings.mode]), 'custom'].map(id => [id, 0]),
+    [...datasets.map(dataset => dataset.id), 'custom'].map(id => [id, 0]),
   ))),
   resetWeights: () => change(state => ({ ...state, weights: { ...modeWeights[state.settings.mode], ...(state.custom ? { custom: 35 } : {}) },
     weightOverrides: {}, previousWeights: {} })),
   setConfiguration: (settings, weights) => change(state => {
-    const selected = Object.fromEntries(Object.keys(modeWeights[settings.mode]).map(id => [id, weights[id] ?? 0]))
+    const selected = Object.fromEntries(datasets.map(({ id }) => [id, weights[id] ?? 0]))
     if (state.custom) selected.custom = weights.custom ?? 0
     return { ...state, settings, weights: selected, weightOverrides: selected }
   }),

@@ -9,7 +9,7 @@ export type Tone = 'Clever & playful' | 'Clean & direct' | 'Elegant & warm' | 'B
 export type Mix = 'weighted' | 'append' | 'join'
 export type Scores = { relevance: number; pronunciation: number | null; novelty: number; brevity: number; memorability: number }
 export type ScoreWeights = Record<keyof Scores, number>
-export type Dataset = { id: string; name: string; language: string; source: string; license: string; words: readonly string[] }
+export type Dataset = { id: string; name: string; language: string; source: string; sourceUrl?: string; license: string; words: readonly string[] }
 export type WeightedDataset = { dataset: Dataset; weight: number }
 export const wordplayTechniques = {
   portmanteau: 'Portmanteau', embedded: 'Embedded word', double: 'Double meaning', phonetic: 'Phonetic substitution',

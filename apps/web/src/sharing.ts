@@ -8,7 +8,8 @@ export function makeShareUrl(settings: Settings, weights: Record<string, number>
   const url = new URL(window.location.href)
   url.search = ''
   url.hash = new URLSearchParams({ config: JSON.stringify({
-    v: 1, settings: shared, weights: Object.fromEntries(datasets.map(dataset => [dataset.id, weights[dataset.id] ?? 0])),
+    v: 1, settings: shared, weights: Object.fromEntries(datasets.filter(({ id }) => weights[id] > 0)
+      .map(({ id }) => [id, weights[id]])),
   }) }).toString()
   return url.toString()
 }

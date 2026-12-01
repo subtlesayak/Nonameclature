@@ -250,6 +250,16 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
 .help-guide li + li { margin-block-start: .28rem; }
 .help-guide ol + p { margin-block-start: .55rem; }
 .help-guide code { background: var(--soft); padding: .08rem .22rem; border-radius: .25rem; overflow-wrap: anywhere; }
+.preset-filters { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: .65rem; }
+.preset-summary, .preset-empty { color: var(--muted); font-size: .82rem; margin: .65rem 0; }
+.preset-groups { display: grid; gap: .45rem; }
+.preset-group { border: 1px solid var(--line); border-radius: .58rem; padding-inline: .72rem; }
+.preset-group summary { display: flex; align-items: center; gap: .48rem; min-height: 43px; cursor: pointer; font-weight: 620; font-size: .86rem; }
+.preset-group summary::-webkit-details-marker { display: none; }
+.preset-count { margin-inline-start: auto; color: var(--muted); font-variant-numeric: tabular-nums; font-size: .75rem; }
+.preset-group summary svg { flex: none; color: var(--muted); }
+.preset-group[open] summary svg { transform: rotate(180deg); }
+.preset-group .dataset-list { padding-block-end: .8rem; }
 .dataset-list { display: grid; gap: .8rem; }
 .dataset { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, .7fr); align-items: center; gap: .55rem; border-top: 1px solid var(--line); padding-top: .75rem; }
 .dataset-info { display: flex; gap: .55rem; align-items: center; }
@@ -258,6 +268,7 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
 .dataset-enabled { grid-column: 1 / -1; justify-self: end; }
 .dataset-control output { font-variant-numeric: tabular-nums; color: var(--accent); text-align: end; font-size: .85rem; }
 .dataset-source { grid-column: 1 / -1; font-size: .74rem; color: var(--muted); overflow-wrap: anywhere; }
+.dataset-source a { text-decoration: underline; text-underline-offset: .15em; }
 .lexical-pack { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem .9rem; border-top: 1px solid var(--line); padding-block: .8rem; }
 .lexical-pack-links { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .35rem .92rem; font-size: .78rem; }
 .lexical-pack-links a { text-decoration: underline; text-underline-offset: .15em; }
@@ -370,6 +381,7 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
   .name-card { padding-inline: .56rem; min-height: 145px; }
   .name-list .name-card { display: flex; align-items: stretch; gap: .15rem; }
   .dataset { grid-template-columns: minmax(0, 1fr); }
+  .preset-filters { grid-template-columns: minmax(0, 1fr); }
   .lexical-pack { grid-template-columns: minmax(0, 1fr); }
   .score-line { grid-template-columns: minmax(5rem, auto) minmax(1.25rem, 1fr) 1.5rem; }
 }

@@ -1,13 +1,15 @@
 import { graphemes, normalize, unique } from '../core/text.ts'
 import { maxNameParts } from '../core/markov.ts'
 import type { Dataset, Mode, WeightedDataset } from '../core/types.ts'
+import { themedPresets } from './presets.ts'
+export { presetCategories, themedPresets, type PresetCategory } from './presets.ts'
 
 const authored = (id: string, name: string, language: string, source: string, values: string): Dataset => ({
   id, name, language, source,
   license: 'CC0-1.0', words: unique(values.trim().split(/\s+/u)),
 })
 
-export const datasets: Dataset[] = [
+export const studioDatasets: Dataset[] = [
   authored('studio', 'English', 'en', 'Nonameclature selection of everyday English words', `
     amber atlas austere beacon bloom breeze bridge bright brisk cadence cameo canvas cascade cedar charm chrysalis circle clarity
     coda comet concord contour copper corona creek dawn drift echo ember essence fable facet fern field filament finch flare
@@ -47,6 +49,8 @@ export const datasets: Dataset[] = [
     varalin velmora veralion voralen wyrenna xeloria yalorin zarelith
   `),
 ]
+
+export const datasets = [...studioDatasets, ...themedPresets.map(({ dataset }) => dataset)]
 
 export const modeWeights: Record<Mode, Record<string, number>> = {
   Brand: { studio: 55, classical: 30, malayalam: 0, technology: 5, fantasy: 10 },

@@ -13,7 +13,7 @@ function offlineCache(): Plugin {
     closeBundle() {
       const notices = resolve(outDir, 'notices')
       mkdirSync(notices, { recursive: true })
-      for (const file of ['MARKOV-LICENSE.txt', 'INSTRUMENT-SERIF-LICENSE.txt', 'GEIST-LICENSE.txt']) {
+      for (const file of ['MARKOV-LICENSE.txt', 'INSTRUMENT-SERIF-LICENSE.txt', 'GEIST-LICENSE.txt', 'FAKER-LICENSE.txt']) {
         copyFileSync(resolve(import.meta.dirname, 'docs', file), resolve(notices, file))
       }
       copyFileSync(resolve(import.meta.dirname, 'THIRD_PARTY_NOTICES.md'), resolve(notices, 'THIRD_PARTY_NOTICES.md'))
