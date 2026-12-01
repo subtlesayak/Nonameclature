@@ -1,8 +1,8 @@
-import { graphemes, normalize, unique } from '../core/text.ts'
-import { maxNameParts } from '../core/markov.ts'
+import { unique } from '../core/text.ts'
 import type { Dataset, Mode, WeightedDataset } from '../core/types.ts'
 import { themedPresets } from './presets.ts'
 export { presetCategories, themedPresets, type PresetCategory } from './presets.ts'
+export { importCorpus, importCorpusColumn, maxCorpusFileSize, parseCorpusCsv } from './corpus-import.ts'
 
 const authored = (id: string, name: string, language: string, source: string, values: string): Dataset => ({
   id, name, language, source,
@@ -57,20 +57,6 @@ export const modeWeights: Record<Mode, Record<string, number>> = {
   Project: { studio: 50, classical: 25, malayalam: 0, technology: 20, fantasy: 5 },
   Username: { studio: 60, classical: 10, malayalam: 0, technology: 15, fantasy: 15 },
   Fantasy: { studio: 15, classical: 20, malayalam: 0, technology: 0, fantasy: 65 },
-}
-
-export function importCorpus(contents: string, filename: string): Dataset {
-  if (contents.length > 750_000) throw new Error('Choose a text file smaller than 750 KB.')
-  const candidates = contents.split(/[,;\s]+/u)
-  const words = unique(candidates.map(value => normalize(value.replace(/^"|"$/g, ''))))
-    .filter(value => {
-      if (value.length > 256 || graphemes(value).length > 48) return false
-      const parts = value.split('_')
-      return parts.length <= maxNameParts && parts.every(part => /^[\p{L}\p{M}\p{N}'’-]+$/u.test(part) && /[\p{L}\p{N}]/u.test(part))
-    })
-    .slice(0, 2_500)
-  if (words.length < 2) throw new Error('Add at least two distinct words, separated by commas or spaces.')
-  return { id: 'custom', name: 'Custom corpus', language: 'und', source: filename, license: 'User-provided', words }
 }
 
 export function activeDatasets(weights: Record<string, number>, custom?: Dataset): WeightedDataset[] {

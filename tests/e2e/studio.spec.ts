@@ -140,6 +140,35 @@ test('imports a custom corpus and shares a sanitized configuration', async ({ pa
   await expect(other.getByRole('checkbox', { name: 'Include Custom corpus' })).not.toBeChecked()
 })
 
+test('previews and imports only the chosen CSV name column offline', async ({ page, context }) => {
+  await page.goto('/')
+  await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
+  await context.setOffline(true)
+  await page.getByRole('button', { name: 'Corpora', exact: true }).click()
+  const training = page.getByLabel('Training words')
+  await training.fill('cedar, willow')
+  await page.getByRole('button', { name: 'Use these words', exact: true }).click()
+  const file = {
+    name: 'fictional-names.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('Code,Character,Notes\r\nA7,"Mira Voss","north, forest"\r\nB4,Noli Ross,"first line\r\nsecond line"'),
+  }
+  await page.getByLabel('Import file').setInputFiles(file)
+  await expect(page.getByLabel('CSV column', { exact: true })).toBeVisible()
+  await expect(training).toHaveValue('cedar\nwillow')
+  await page.getByRole('button', { name: 'Cancel import', exact: true }).click()
+  await expect(training).toHaveValue('cedar\nwillow')
+
+  await page.getByLabel('Import file').setInputFiles(file)
+  await page.getByLabel('First row contains headers').check()
+  await page.getByLabel('CSV column', { exact: true }).selectOption({ label: 'Column 2 · Character' })
+  await expect(page.getByText('2 names to import · mira_voss, noli_ross')).toBeVisible()
+  await page.getByRole('button', { name: 'Import column', exact: true }).click()
+  await expect(training).toHaveValue('mira_voss\nnoli_ross')
+  await page.reload()
+  await page.getByRole('button', { name: 'Corpora', exact: true }).click()
+  await expect(training).toHaveValue('mira_voss\nnoli_ross')
+})
+
 test('generates and shares a multipart batch without including the workspace', async ({ page, context }) => {
   await page.goto('/')
   await expect(page.locator('.name-card').first()).toBeVisible()

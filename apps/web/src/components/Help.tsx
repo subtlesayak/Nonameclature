@@ -57,7 +57,7 @@ export function Help() {
     <section aria-labelledby="help-corpus">
       <h2 id="help-corpus">Generate from your own corpus</h2>
       <ol>
-        <li>Open <strong>Corpora</strong>. Paste into <strong>Training words</strong> and select <strong>Use these words</strong>, or use <strong>Import file</strong> for TXT or CSV.</li>
+        <li>Open <strong>Corpora</strong>. Paste into <strong>Training words</strong> and select <strong>Use these words</strong>, or use <strong>Import file</strong> for TXT or CSV. For a CSV table, choose the name column, set whether the first row contains headers, and select <strong>Import column</strong> after checking the preview.</li>
         <li>Use underscores to train name parts separately. Try <code>Mira_Voss, Noli_Ross, Tavi_Mora</code> for first and last names.</li>
         <li>In <strong>Studio → Advanced controls → Corpus combination</strong>, use <strong>Weighted</strong> to set each corpus’s influence, <strong>Append words</strong> to pool entries, or <strong>Join by position</strong> to pair rows.</li>
         <li>Use <strong>Include</strong> in <strong>Corpora</strong> to switch each corpus on or off. To use your custom corpus alone, select <strong>Disable all</strong>, then include your custom corpus. Return to Studio, choose <strong>Markov</strong>, clear <strong>Inspiration words</strong>, and generate.</li>

@@ -73,7 +73,7 @@ Open **Corpora → Name data presets** to search by theme, preset name, or an ex
 
 For Indian-style given names, search for `Indian names` and include **Indian given names**. Choose **Disable all** before including it to train on that preset alone, then clear **Inspiration words** in Studio. The preset contains 939 Latin-script given names with language associations recorded in Wikidata. [Preset sources and selection](docs/name-data-presets.md#indian-given-names)
 
-1. Open **Corpora**. Paste into **Training words** and select **Use these words**, or choose **Import file** for a TXT or CSV file.
+1. Open **Corpora**. Paste into **Training words** and select **Use these words**, or choose **Import file** for a TXT or CSV file. For a CSV table, choose the name column, check whether the first row contains headers, and review the preview before selecting **Import column**. Spaces within a name cell become underscores.
 2. Use underscores to separate parts that should be learned independently. For example, enter `Mira_Voss, Noli_Ross, Tavi_Mora` to train first and last names separately.
 3. In **Studio → Advanced controls → Corpus combination**, choose **Weighted** to set each corpus’s influence, **Append words** to pool entries, or **Join by position** to pair rows from the selected corpora.
 4. In **Corpora**, select **Disable all** and turn on **Include** for your custom corpus. Return to **Studio**, select **Markov**, clear **Inspiration words**, and generate. Re-enabling a corpus restores its previous weight.
@@ -136,6 +136,8 @@ npm run cli -- --words "lens, sync, camera" --seed camera-11 --method blend --co
 ```
 
 Use `--brief`, `--mode`, or `--corpus` for more control. The CLI and browser share the TypeScript engine in `packages/core`.
+
+For a CSV table, add `--csv-column 2` to train on its second column. Add `--csv-header` if the first row contains column names. `--corpus` by itself reads a flat word list.
 
 Use `--method meaning` for a seeded discovery batch. Add `--meaning-language hi` or `--vocabulary-script native` to choose a language or spelling from the CLI’s built-in glossary.
 

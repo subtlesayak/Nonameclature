@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { defaultSettings, generate, graphemes, sanitizeSettings, scoreExternal, seededRandom, trainMarkov, variants, type Dataset, type Result } from '../packages/core/index.ts'
 import { editDistance } from '../packages/core/text.ts'
 import { portmanteau } from '../packages/core/engines.ts'
-import { activeDatasets, datasets, importCorpus, modeWeights } from '../packages/datasets/index.ts'
+import { activeDatasets, datasets, importCorpus, importCorpusColumn, modeWeights, parseCorpusCsv } from '../packages/datasets/index.ts'
 
 const corpus = (words: string[]): Dataset => ({ id: words[0], name: words[0], language: 'und', source: 'test', license: 'CC0-1.0', words })
 const markov = { order: 2, prior: 0, backoff: true, mix: 'weighted' } as const
@@ -137,5 +137,21 @@ describe('generation and corpus handling', () => {
     expect(datasets.every(dataset => dataset.source && dataset.license && dataset.language)).toBe(true)
     expect(sanitizeSettings({ mode: 'invalid', count: 0, min: 29, max: 4, ranking: { novelty: 200 } }))
       .toMatchObject({ mode: 'Project', count: 1, min: 29, max: 29, ranking: { novelty: 100 } })
+  })
+
+  it('imports only the selected CSV column, with headers and quoted records handled separately', () => {
+    const rows = parseCorpusCsv('\uFEFFCountry,Name,Notes\r\nIndia,"Mira Voss","First, second\r\nand ""third"""\r\n\r\nGreece,Noli Ross,\r\nIndia,MIRA VOSS')
+    expect(rows).toEqual([
+      ['Country', 'Name', 'Notes'],
+      ['India', 'Mira Voss', 'First, second\r\nand "third"'],
+      ['Greece', 'Noli Ross', ''],
+      ['India', 'MIRA VOSS'],
+    ])
+    expect(importCorpusColumn(rows, 'names.csv', 1, true)).toMatchObject({
+      words: ['mira_voss', 'noli_ross'], source: 'names.csv', license: 'User-provided',
+    })
+    expect(importCorpusColumn(rows, 'names.csv', 0, false).words).toEqual(['country', 'india', 'greece'])
+    expect(() => importCorpusColumn(rows, 'names.csv', 3, true)).toThrow(/existing CSV column/)
+    expect(() => parseCorpusCsv('Country,Name\nIndia,"Mira')).toThrow(/quoted field/)
   })
 })

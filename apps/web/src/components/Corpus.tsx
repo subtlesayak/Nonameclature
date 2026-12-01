@@ -1,11 +1,14 @@
-import { useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { BookOpen, ChevronDown, FileUp, X } from 'lucide-react'
-import { importCorpus, presetCategories, studioDatasets, themedPresets, type PresetCategory } from '../../../../packages/datasets/index.ts'
+import type { Dataset } from '../../../../packages/core/types.ts'
+import { importCorpus, importCorpusColumn, maxCorpusFileSize, parseCorpusCsv, presetCategories, studioDatasets, themedPresets, type PresetCategory } from '../../../../packages/datasets/index.ts'
 import { useStudio } from '../store.ts'
 import { LexicalPacks } from './LexicalPacks.tsx'
 
 const presetGroups = Object.entries(presetCategories) as [PresetCategory, string][]
 const searchText = (value: string) => value.toLowerCase().normalize('NFD').replace(/(?<=\p{Script=Latin})\p{M}+/gu, '')
+const nameHeaders = new Set(['name', 'names', 'full name', 'first name', 'given name', 'word', 'words'])
+type CsvImport = { rows: string[][]; filename: string; columns: number; column: number; hasHeader: boolean }
 
 export function Corpus({ notify }: { notify: (message: string) => void }) {
   const { custom, corpusDraft, setCorpusDraft, weights, setCustom, setCorpusWeight, setCorpusEnabled, disableCorpora, resetWeights, settings } = useStudio()
@@ -13,6 +16,16 @@ export function Corpus({ notify }: { notify: (message: string) => void }) {
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<PresetCategory | 'all' | 'included'>('all')
+  const [csv, setCsv] = useState<CsvImport>()
+  const fileRequest = useRef(0)
+  const preview = useMemo<{ corpus?: Dataset; error?: string } | undefined>(() => {
+    if (!csv) return
+    try {
+      return { corpus: importCorpusColumn(csv.rows, csv.filename, csv.column, csv.hasHeader) }
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : 'Unable to read this column.' }
+    }
+  }, [csv])
   const source = [
     ...[...studioDatasets, ...(custom ? [custom] : [])].map(dataset => ({ category: 'studio' as const, dataset })),
     ...themedPresets,
@@ -32,14 +45,42 @@ export function Corpus({ notify }: { notify: (message: string) => void }) {
   })
   const weighted = settings.mix === 'weighted'
 
-  function save(text: string, name: string) {
+  function save(dataset: Dataset) {
+    setCustom(dataset)
+    setCsv(undefined)
+    setError('')
+    notify(`Imported ${dataset.words.length} words.`)
+  }
+
+  function applyDraft() {
     try {
-      const dataset = importCorpus(text, name)
-      setCustom(dataset)
-      setError('')
-      notify(`Imported ${dataset.words.length} words.`)
+      fileRequest.current++
+      save(importCorpus(draft, 'Pasted words'))
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Unable to read the corpus. Try a plain text file.')
+    }
+  }
+
+  async function importFile(file: File) {
+    const request = ++fileRequest.current
+    setCsv(undefined)
+    setError('')
+    if (file.size > maxCorpusFileSize) { setError('Choose a text file smaller than 750 KB.'); return }
+    try {
+      const contents = await file.text()
+      if (request !== fileRequest.current) return
+      if (/\.csv$/iu.test(file.name) || file.type === 'text/csv') {
+        const rows = parseCorpusCsv(contents)
+        const nameColumn = rows[0]?.findIndex(header => nameHeaders.has(header.trim().toLowerCase().replace(/[_-]+/gu, ' '))) ?? -1
+        if (rows.length > 1 || nameColumn >= 0 || (rows.length && /[\r\n]/u.test(contents.trimEnd()))) {
+          const columns = rows.reduce((maximum, row) => Math.max(maximum, row.length), 0)
+          setCsv({ rows, filename: file.name, columns, column: Math.max(0, nameColumn), hasHeader: nameColumn >= 0 })
+          return
+        }
+      }
+      save(importCorpus(contents, file.name))
+    } catch (error) {
+      if (request === fileRequest.current) setError(error instanceof Error ? error.message : 'Unable to read this file.')
     }
   }
 
@@ -99,20 +140,46 @@ export function Corpus({ notify }: { notify: (message: string) => void }) {
       </section>
       <section className="panel large-panel" aria-labelledby="custom-title">
         <div className="section-top"><div><h2 id="custom-title">Custom corpus</h2><p>Paste words or import a text or CSV file. Use underscores to separate name parts, as in Mira_Voss. Your corpus stays on this device.</p></div></div>
-        <form className="stack" onSubmit={event => { event.preventDefault(); save(draft, 'Pasted words') }}>
-          <label>Training words<textarea rows={9} value={draft} maxLength={750000} placeholder="lumen, iris, vista…" onChange={event => setCorpusDraft(event.target.value)} /></label>
+        <form className="stack" onSubmit={event => { event.preventDefault(); applyDraft() }}>
+          <label>Training words<textarea rows={9} value={draft} maxLength={maxCorpusFileSize} placeholder="lumen, iris, vista…" onChange={event => setCorpusDraft(event.target.value)} /></label>
           <div className="button-row">
             <button className="button primary" type="submit">Use these words</button>
             <label className="button secondary file-button"><FileUp size={16} aria-hidden="true" /> Import file
-              <input type="file" accept=".txt,.csv,text/plain,text/csv" onChange={async event => {
+              <input type="file" accept=".txt,.csv,text/plain,text/csv" onChange={event => {
                 const file = event.target.files?.[0]
                 event.target.value = ''
-                if (!file) return
-                if (file.size > 750000) { setError('Choose a text file smaller than 750 KB.'); return }
-                try { save(await file.text(), file.name) } catch { setError('Unable to read this file. Try a plain text file.') }
+                if (file) void importFile(file)
               }} />
             </label>
           </div>
+          {csv && <fieldset className="stack">
+            <legend>Import CSV column</legend>
+            <label className="check"><input type="checkbox" checked={csv.hasHeader}
+              onChange={event => setCsv({ ...csv, hasHeader: event.target.checked })} /> First row contains headers</label>
+            <div className="input-group">
+              <label htmlFor="csv-column">CSV column</label>
+              {csv.columns <= 100 ? <select id="csv-column" value={csv.column}
+                onChange={event => setCsv({ ...csv, column: Number(event.target.value) })}>
+                {Array.from({ length: csv.columns }, (_, index) => {
+                  const header = csv.hasHeader ? csv.rows[0][index]?.trim() : undefined
+                  return <option key={index} value={index}>Column {index + 1}{header && ' · ' + header.slice(0, 80)}</option>
+                })}
+              </select> : <>
+                <input id="csv-column" type="number" min={1} max={csv.columns}
+                  value={Number.isNaN(csv.column) ? '' : csv.column + 1} aria-describedby="csv-column-range"
+                  onChange={event => setCsv({ ...csv, column: event.target.valueAsNumber - 1 })} />
+                <span className="field-hint" id="csv-column-range">Enter a column number from 1 to {csv.columns}.</span>
+              </>}
+            </div>
+            <p className="field-hint" aria-live="polite">{preview?.corpus
+              ? `${preview.corpus.words.length} names to import · ${preview.corpus.words.slice(0, 3).join(', ')}`
+              : preview?.error}</p>
+            <div className="button-row">
+              <button type="button" className="button primary" disabled={!preview?.corpus}
+                onClick={() => { if (preview?.corpus) save(preview.corpus) }}>Import column</button>
+              <button type="button" className="button secondary" onClick={() => setCsv(undefined)}>Cancel import</button>
+            </div>
+          </fieldset>}
           {error && <p className="error" role="alert">{error}</p>}
           {custom && <button type="button" className="button quiet align-start" onClick={() => {
             setCustom(undefined); notify('Removed the corpus from the mixer. The words are still in the editor.')
