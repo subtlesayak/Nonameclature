@@ -29,4 +29,17 @@ describe('Name DNA', () => {
     expect(results.every(item => /^[\p{Script_Extensions=Devanagari}]+$/u.test(item.name))).toBe(true)
     expect(analyzeNameDna({ examples: nameDna.examples }).learned).toBe(0)
   })
+
+  it.each([['milo', 'nico'], ['mira', 'mina']])('fills a short-name batch from %s and %s without near copies', (first, second) => {
+    const input = { ...defaultSettings, method: 'dna' as const, count: 10 }
+    const options = { nameDna: { examples: first + ', ' + second } }
+    const results = generate(input, [], undefined, options)
+    expect(results).toHaveLength(10)
+    expect(generate(input, [], undefined, options)).toEqual(results)
+    for (const { name } of results) {
+      expect(name).toMatch(/^[^aeiouy][aeiouy][^aeiouy][aeiouy]$/iu)
+      const letters = graphemes(name.toLowerCase())
+      expect([first, second].every(example => editDistance(letters, graphemes(example)) >= 2)).toBe(true)
+    }
+  })
 })

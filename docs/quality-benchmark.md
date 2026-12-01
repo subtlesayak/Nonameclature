@@ -91,7 +91,7 @@ npm run --silent benchmark -- --suite style --label name-dna --lexical-packs --w
 npm run benchmark:review -- prepare style-control.json style-candidate.json --out /tmp/naming-style-review
 ```
 
-Both methods met all filters and returned no exact copies of the examples across nine seeded batches each. For the short character names, Name DNA returned eight of ten requested per seed and Markov returned ten. Both filled the other two briefs. Each method gave byte-identical reports across two runs. The style suite leaves literal topic overlap unmeasured. Human ratings are pending.
+Both methods filled all nine seeded batches, met all filters, and returned no exact copies of the examples. At revision `95e791e`, Name DNA returned eight of ten requested per seed for the short character names. The spelling variation used for small Latin-script input sets brought this fixture to ten. Each method gave byte-identical reports across two runs. The style suite leaves literal topic overlap unmeasured. Human ratings are pending.
 
 ## Indexed corpus novelty
 

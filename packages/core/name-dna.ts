@@ -129,6 +129,23 @@ function stretchLatin(template: Run[], donors: readonly Run[][], random: Random)
   }).join('')
 }
 
+const latinNeighbors = ['ei', 'ou', 'bp', 'ck', 'dt', 'fv', 'gj', 'lmnr', 'sz']
+
+function varyLatinSpelling(name: string, random: Random) {
+  const units = graphemes(name)
+  const slots = units.flatMap((unit, index) => {
+    const neighbors = latinNeighbors.find(group => group.includes(unit))
+    return neighbors ? [{ index, letters: [...neighbors].filter(letter => letter !== unit) }] : []
+  })
+  // One or two changes can escape a tiny set of letter combinations while keeping its vowel pattern.
+  const changes = Math.min(slots.length, random() < .6 ? 1 : 2)
+  for (let i = 0; i < changes; i++) {
+    const [{ index, letters }] = slots.splice(Math.floor(random() * slots.length), 1)
+    units[index] = pick(letters, random)!
+  }
+  return units.join('')
+}
+
 function copyOf(units: string[], examples: Example[]) {
   return examples.some(other => editDistance(units, other.units) < Math.max(2, Math.ceil(.22 * Math.max(units.length, other.units.length))))
 }
@@ -175,38 +192,45 @@ export function nameDnaProposals(input: NameDnaInput, seed: string, count: numbe
     }))
   })
   if (!templates.length) return []
-  const manual = templates.filter(({ template }) => !template.learned)
   const random = seededRandom(seed + '|name-dna')
   const seen = new Set<string>()
   const proposals: { name: string; fit: number; documentedSound: boolean }[] = []
   const attempts = Math.min(1250, Math.max(480, count * 28))
-  for (let i = 0; i < attempts && proposals.length < count * 12; i++) {
-    if (shouldCancel()) break
-    const { template, units, runs, adjacency, references } = pick(manual.length && i % 5 ? manual : templates, random)!
-    const name = template.parts.map((part, j) => template.runs.length
-      ? stretchLatin(template.runs[j], runs[j], random) : stretchPart(part, units[j], random)).join(' ')
-    if (!/^\p{L}[\p{L}\p{M}\p{N}'’ -]*$/u.test(name) || seen.has(name)) continue
-    seen.add(name)
-    const features = shape(name, template.script)
-    if (copyOf(features.units, examples)) continue
-    const sound = template.script === 'Latin' ? spokenPatterns(name, lexical) : []
-    if (sound.some(current => references.some(({ sound: reference }) => reference.some(other => other.phones === current.phones)))) continue
-    let fit = 0
-    let documentedSound = false
-    for (const { example, sound: reference } of references) {
-      const spelling = structuralFit(features, example)
-      const assessable = !!sound.length && !!reference.length
-      const stress = assessable ? Math.max(...sound.flatMap(a => reference.map(b => similarity(a.stress, b.stress)))) : 0
-      const match = assessable ? .76 * spelling + .24 * stress : spelling
-      if (match > fit) {
-        fit = match
-        documentedSound = assessable
+
+  function collect(pool: typeof templates, variation: boolean, limit: number) {
+    if (!pool.length) return
+    const manual = pool.filter(({ template }) => !template.learned)
+    for (let i = 0; i < attempts && proposals.length < limit; i++) {
+      if (shouldCancel()) return
+      const { template, units, runs, adjacency, references } = pick(manual.length && i % 5 ? manual : pool, random)!
+      const combined = template.parts.map((part, j) => template.runs.length
+        ? stretchLatin(template.runs[j], runs[j], random) : stretchPart(part, units[j], random)).join(' ')
+      const name = variation ? varyLatinSpelling(combined, random) : combined
+      if (!/^\p{L}[\p{L}\p{M}\p{N}'’ -]*$/u.test(name) || seen.has(name)) continue
+      seen.add(name)
+      const features = shape(name, template.script)
+      if (copyOf(features.units, examples)) continue
+      const sound = template.script === 'Latin' ? spokenPatterns(name, lexical) : []
+      if (sound.some(current => references.some(({ sound: reference }) => reference.some(other => other.phones === current.phones)))) continue
+      let fit = 0
+      let documentedSound = false
+      for (const { example, sound: reference } of references) {
+        const spelling = structuralFit(features, example)
+        const assessable = !!sound.length && !!reference.length
+        const stress = assessable ? Math.max(...sound.flatMap(a => reference.map(b => similarity(a.stress, b.stress)))) : 0
+        const match = assessable ? .76 * spelling + .24 * stress : spelling
+        if (match > fit) {
+          fit = match
+          documentedSound = assessable
+        }
       }
+      const pairs = features.parts.flatMap(letterPairs)
+      const familiarPairs = pairs.filter(pair => adjacency.has(pair)).length / pairs.length
+      const styleFit = .78 * fit + .22 * familiarPairs - (variation ? .03 : 0)
+      if (styleFit >= .62) proposals.push({ name, fit: styleFit, documentedSound })
     }
-    const pairs = features.parts.flatMap(letterPairs)
-    const familiarPairs = pairs.filter(pair => adjacency.has(pair)).length / pairs.length
-    const styleFit = .78 * fit + .22 * familiarPairs
-    if (styleFit >= .62) proposals.push({ name, fit: styleFit, documentedSound })
   }
+  collect(templates, false, count * 12)
+  if (proposals.length < count) collect(templates.filter(({ template }) => template.script === 'Latin'), true, count * 3)
   return proposals
 }
