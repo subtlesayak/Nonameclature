@@ -1,5 +1,6 @@
 import type { LexicalIndex } from '../lexical/index.ts'
 import type { LexicalMatch } from '../lexical/types.ts'
+import { CorpusSimilarity } from './corpus-similarity.ts'
 import type { SemanticScorer } from './semantic.ts'
 import { estimateSyllables, graphemes, normalize, similarity } from './text.ts'
 import type { Candidate, Result, Scores, Settings } from './types.ts'
@@ -17,10 +18,7 @@ function sourceRetention(name: string, term: readonly string[]) {
 
 export function makeScorer(topics: readonly string[], corpus: readonly string[], settings: Settings,
   { lexical, matches = [], semantic }: { lexical?: LexicalIndex; matches?: readonly LexicalMatch[]; semantic?: SemanticScorer } = {}) {
-  const exact = new Set(corpus.map(normalize))
-  const words = [...exact]
-  const sampleCount = Math.min(words.length, 320)
-  const corpusSamples = Array.from({ length: sampleCount }, (_, index) => graphemes(words[Math.floor(index * words.length / sampleCount)]))
+  const corpusIndex = new CorpusSimilarity(corpus)
   const topicSamples = topics.map(term => ({ term, letters: graphemes(term) }))
   const relatedTopics = new Map(matches.map(match => [match.word, match.weight]))
   return (candidate: Candidate): Result => {
@@ -48,10 +46,7 @@ export function makeScorer(topics: readonly string[], corpus: readonly string[],
       }
       return Math.max(best, related || name.includes(term) ? 1 : similarity(letters, tokens))
     }, semanticMatch)
-    const nearestCorpus = exact.has(name) ? 1 : corpusSamples.reduce((best, tokens) => {
-      if (1 - Math.abs(letters.length - tokens.length) / Math.max(letters.length, tokens.length, 1) <= best) return best
-      return Math.max(best, similarity(letters, tokens))
-    }, 0)
+    const nearestCorpus = corpusIndex.nearest(name, letters)
     const targetLength = settings.mode === 'Username' ? 7 : settings.mode === 'Fantasy' ? 9 : 8
     const pronunciation = otherLanguage ? null : pronunciations.length ? clamp(98 - 7 * Math.max(0, syllables - 3))
       : latin && candidate.method !== 'dna' ? clamp(98 - 20 * awkward - (difficultSuffix ? 10 : 0) - 9 * Math.max(0, syllables - 3) - (syllables === 1 && letters.length > 7 ? 14 : 0)) : null

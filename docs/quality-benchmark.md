@@ -69,3 +69,9 @@ The joined Markov case returned ten names with visible inspiration for each of t
 ## Human review
 
 Review output in a shuffled order without displaying the engine or its score. For each candidate, rate brief relevance, ease of saying it aloud, and whether its suggested origin is recognizable. Use 0 for poor, 1 for workable, and 2 for strong. Inspect near-duplicates and note cases where the automated metrics and reviewers disagree. Report the sample size and the language the reviewers assessed.
+
+## Indexed corpus novelty
+
+Novelty now uses the closest spelling across the entire selected corpus. A grapheme index rules out entries that cannot beat the best match found so far, then the same Damerau–Levenshtein distance verifies the remaining matches. The older scorer checked exact matches plus a sample of up to 320 entries. Run the same seed and corpus on the same build to reproduce the new ranking.
+
+In one local comparison of 24 core batches with five timing runs per batch, the index changed the ordered names in 13 batches. Fill rate and constraint compliance stayed at 100%, and edit-distance diversity went from 0.701 to 0.706. The mean of the batch medians went from 15.4 ms to 12.2 ms on that machine. The foreground timing excludes loading and browser rendering.
