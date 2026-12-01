@@ -40,7 +40,16 @@ export function LexicalPacks({ notify }: { notify: (message: string) => void }) 
       if (remove) await removePack(pack.id)
       else await installPack(pack, packUrl(pack.path))
       if (remove && pack.kind === 'embeddings') setSemanticRanking(false)
-      setInstalled(await listInstalledPacks())
+      const updated = await listInstalledPacks()
+      if (remove) {
+        const language = useStudio.getState().settings.vocabularyLanguage
+        const removed = installed.find(item => item.id === pack.id)
+        if (removed?.languages?.some(item => item.code === language)
+          && !updated.some(item => item.languages?.some(option => option.code === language))) {
+          setSettings({ vocabularyLanguage: 'en', vocabularyScript: 'latin' })
+        }
+      }
+      setInstalled(updated)
       notify(remove ? `${pack.title} removed.` : `${pack.title} is available offline.`)
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'The pack could not be saved. Try again.')

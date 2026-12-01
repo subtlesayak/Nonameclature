@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { BookOpen, ChevronDown, Circle, Command, FlaskConical, GitBranch, Sparkles, Square } from 'lucide-react'
 import { analyzeNameDna, familyMembersLimit, familyNamesLimit, methods, type Dataset, type Mode, type NameDnaInput, type Result, type Settings, type WordplayMode } from '../../../packages/core/index.ts'
 import { activeDatasets, datasets } from '../../../packages/datasets/index.ts'
-import { nextSeed, type Batch, type HistoryEntry, type ResultView } from './batches.ts'
+import { corpusSelectionChanged, nextSeed, type Batch, type HistoryEntry, type ResultView } from './batches.ts'
 import { Advanced } from './components/Advanced.tsx'
 import { Corpus } from './components/Corpus.tsx'
 import { ExampleBriefs } from './components/ExampleBriefs.tsx'
@@ -105,9 +105,15 @@ export function App() {
     [dnaMethod, studio.nameDna, studio.collections])
   const needsDnaExamples = dnaMethod && !dnaAnalysis?.usable
   const statusText = helpOpen ? '' : status.text
-  const joinSuggestion = shown?.settings.method === 'markov' && shown.settings.mix === 'join' && shown.settings.words.trim()
-    && (shown.results.length < shown.settings.count || shown.results.some(item => !item.sources.length))
-    ? 'For more joined names that use your inspiration, increase Maximum length, include fewer corpora, or try Weighted.' : undefined
+  const previousBatch = shown && !pastBatch && !variation && resultView !== 'shared' && (
+    shown.settings.mode !== studio.settings.mode
+    || (resultView === 'wordplay' ? shown.wordplayMode !== wordplayMode
+      : shown.settings.method !== studio.settings.method || shown.settings.mix !== studio.settings.mix)
+    || corpusSelectionChanged(shown, activeDatasets(studio.weights, studio.custom))
+  )
+  const joinSuggestion = shown?.settings.method === 'markov' && shown.settings.mix === 'join'
+    && (shown.results.length < shown.settings.count || shown.settings.words.trim() && shown.results.some(item => !item.sources.length))
+    ? 'For more joined names, increase Maximum length, include fewer corpora, or try Weighted.' : undefined
 
   function setStatus(text: string) {
     setStatusEvent(previous => ({ text, count: previous.count + 1 }))
@@ -127,7 +133,6 @@ export function App() {
       semanticRanking: workspace.semanticRanking,
       nameDna: settings.method === 'dna' && view === 'studio' ? dnaInput(workspace.nameDna, workspace.collections[0].items) : undefined,
       familyNames: settings.method === 'family' ? familyNames : undefined }, {
-      custom,
       view,
       onComplete: batch => {
         if (view === 'studio') lastCompletedSeed.current = batch.settings.seed
@@ -265,7 +270,6 @@ export function App() {
     setHistorical(undefined)
     generator.run({ type: 'wordplay', mode: wordplayMode, settings: { ...studio.settings, seed },
       datasets: activeDatasets(studio.weights, studio.custom), semanticRanking: studio.semanticRanking }, {
-      custom: studio.custom,
       onComplete: batch => {
         useStudio.getState().recordBatch(batch)
         announceBatch(batch)
@@ -308,7 +312,6 @@ export function App() {
     const weights = resultView === 'shared' && sharedConfiguration ? sharedConfiguration.weights : studio.weights
     const custom = resultView === 'shared' ? undefined : studio.custom
     generator.run({ type: 'mutate', name: item.name, settings, datasets: activeDatasets(weights, custom) }, {
-      custom,
       view: resultView,
       onComplete: batch => {
         announceBatch(batch)
@@ -322,7 +325,8 @@ export function App() {
       : resultView === 'wordplay' ? 'Wordplay results' : shown?.settings.method === 'family' ? 'Family name ideas' : undefined}
     description={pastBatch && !variation
       ? `Seed ${pastBatch.settings.seed || '(empty)'}${pastBatch.usedCustom ? ' · Custom corpus used' : ''}`
-      : shown?.settings.method === 'dna' && shown.results.length < shown.settings.count
+      : previousBatch ? 'Showing the previous batch. Generate again to use your current selections.'
+        : shown?.settings.method === 'dna' && shown.results.length < shown.settings.count
         ? 'Add examples in the same script or relax a filter for a larger batch.' : joinSuggestion}
     items={(busyHere ? generator.preview : undefined) ?? shown?.results ?? []} favorite={studio.collections[0]}
     onToggle={item => save('favorites', item)} onOpen={setDetails}
@@ -338,7 +342,8 @@ export function App() {
       ? () => setOverlay('share') : undefined}
     shareNames={() => setOverlay('shareNames')}
     exportWorkspace={shown ? () => exportResults('json', shown.results, {
-      settings: shown.settings, weights: shown.weights, lexicalPacks: shown.lexicalPacks, wordplayMode: shown.wordplayMode,
+      settings: shown.wordplayMode ? { ...shown.settings, method: 'wordplay' } : shown.settings,
+      weights: shown.weights, lexicalPacks: shown.lexicalPacks, wordplayMode: shown.wordplayMode,
       semanticModel: shown.semanticModel,
       custom: 'custom' in shown ? shown.custom : undefined,
     }) : undefined} />
@@ -452,7 +457,10 @@ export function App() {
                   Enter up to {familyMembersLimit} names, one per line or separated by commas. The source list stays in this browser.
                 </p>
               </>}
-              {busyHere ? <button className="button primary generate" type="button" onClick={cancelGeneration}>
+              {busyHere ? <button className="button primary generate" type="button" onClick={event => {
+                event.preventDefault()
+                cancelGeneration()
+              }}>
                 <Square size={15} aria-hidden="true" /> Stop generation
               </button> : <button className="button primary generate" type="submit" disabled={generationDisabled || needsDnaExamples}><Sparkles size={18} aria-hidden="true" /> Generate names</button>}
               <Advanced settings={studio.settings} update={studio.setSettings} randomize={randomize}
@@ -507,7 +515,7 @@ export function App() {
       setHistorical(undefined)
       generator.run({ type: 'external', names, settings: studio.settings, datasets: activeDatasets(studio.weights, studio.custom),
         semanticRanking: studio.semanticRanking }, {
-        custom: studio.custom, onComplete: announceBatch,
+        onComplete: announceBatch,
       })
     }} />}
   </>

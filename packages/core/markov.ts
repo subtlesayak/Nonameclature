@@ -94,6 +94,8 @@ function toRows(corpora: readonly WeightedDataset[], mix: Settings['mix']): Corp
   if (mix !== 'join' || active.length < 2) return active.map(({ dataset, weight }) => ({ words: dataset.words, weight }))
   const size = Math.min(...active.map(({ dataset }) => dataset.words.length))
   const words = Array.from({ length: size }, (_, i) => active.map(({ dataset }) => dataset.words[i]).join('_'))
+    .filter(word => word.split('_', maxNameParts + 1).length <= maxNameParts)
+  if (!words.length) throw new Error(`Join by position supports up to ${maxNameParts} parts per training row. Include fewer corpora or choose Weighted or Append words.`)
   return [{ words, weight: 1 }]
 }
 

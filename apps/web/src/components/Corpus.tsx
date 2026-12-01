@@ -47,8 +47,8 @@ export function Corpus({ notify }: { notify: (message: string) => void }) {
     <div className="corpus-layout">
       <section className="panel large-panel" aria-labelledby="mixer-title">
         <div className="section-top"><div><h2 id="mixer-title">Name data presets</h2><p>{weighted
-          ? 'Include lists to train Markov, then adjust their influence.'
-          : 'Include lists to train Markov. Choose Weighted in Advanced controls to adjust their influence.'}</p></div>
+          ? 'Weights mix lists wherever their spelling patterns overlap. The percentages show relative weights.'
+          : 'Include lists to train Markov. Choose Weighted in Advanced controls to adjust their relative weights.'}</p></div>
           <div className="button-row">
             <button className="button secondary" type="button" disabled={!total} onClick={disableCorpora}>Disable all</button>
             <button className="button secondary" type="button" onClick={resetWeights}>Reset weights</button>
@@ -85,7 +85,7 @@ export function Corpus({ notify }: { notify: (message: string) => void }) {
                       <input type="range" aria-label={dataset.name + ' weight'} min={0} max={100} value={weights[dataset.id] ?? 0}
                         disabled={!(weights[dataset.id] > 0)}
                         onChange={event => setCorpusWeight(dataset.id, event.target.valueAsNumber)} />
-                      <output aria-label={dataset.name + ' influence'}>{total ? Math.round(100 * (weights[dataset.id] ?? 0) / total) : 0}%</output>
+                      <output aria-label={dataset.name + ' relative weight'}>{total ? Math.round(100 * (weights[dataset.id] ?? 0) / total) : 0}%</output>
                     </>}
                   </div>
                   <div className="dataset-source">

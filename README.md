@@ -53,7 +53,7 @@ The Family Tree draft stays in this browser when you switch methods. Return to *
 
 ### Generate from naming examples
 
-Choose **Name DNA** under **Method** and enter at least two distinct examples in the same script. Try `Milo, Nico, Luca` for short, two-vowel-group names. Name DNA looks for typical lengths, word parts, recurring endings, and the positions of vowels and consonants in Latin spellings. It ranks distinctly spelled names by these patterns. With CMU Pronouncing Dictionary installed, it also checks recorded English stress where available.
+Choose **Name DNA** under **Method** and enter at least two distinct examples in the same script. Try `Milo, Nico, Luca` for short, two-vowel-group names. Name DNA looks for typical lengths, word parts, recurring endings, and the positions of vowels and consonants in Latin spellings. When recombination yields too few candidates, it tries related Latin spellings that preserve the patterns and still rejects near copies. With CMU Pronouncing Dictionary installed, it also checks recorded English stress where available.
 
 Use **Naming profiles** to save and reuse typed examples. **Learn from recent favorites** is off by default. Turn it on to include up to six compatible Favorites. Examples, profiles, and the preference stay in this browser and are excluded from links and exports. Use **Share results** to send the generated names.
 
@@ -79,6 +79,8 @@ For Indian-style given names, search for `Indian names` and include **Indian giv
 4. In **Corpora**, select **Disable all** and turn on **Include** for your custom corpus. Return to **Studio**, select **Markov**, clear **Inspiration words**, and generate. Re-enabling a corpus restores its previous weight.
 
 Training words stay in the editor when you switch views or refresh. **Use these words** applies the draft to generation. Explicit include and weight choices carry across naming modes. **Reset weights** restores the selected mode’s presets.
+
+Changing methods or corpora keeps the previous batch visible. Select **Generate names** to use your current selections. **Join by position** pairs rows up to the length of the shortest list and accepts up to eight name parts per joined row. Other methods can still use enabled corpora when checking novelty.
 
 ### Save and share a shortlist
 

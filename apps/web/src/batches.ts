@@ -1,4 +1,4 @@
-import type { Dataset, Result, Settings, WordplayMode } from '../../../packages/core/index.ts'
+import type { Dataset, Result, Settings, WeightedDataset, WordplayMode } from '../../../packages/core/index.ts'
 
 export type ResultView = 'studio' | 'wordplay' | 'shared'
 export type PackVersion = { id: string; version: string }
@@ -18,6 +18,13 @@ export type HistoryEntry = Omit<Batch, 'custom' | 'variationOf'> & {
   id: string
   createdAt: number
   usedCustom: boolean
+}
+
+export function corpusSelectionChanged(batch: Batch, active: readonly WeightedDataset[]) {
+  if (active.length !== Object.keys(batch.weights).length || active.some(({ dataset, weight }) => batch.weights[dataset.id] !== weight)) return true
+  const custom = active.find(({ dataset }) => dataset.id === 'custom')?.dataset
+  if (!batch.custom || !custom || batch.custom.words === custom.words) return false
+  return batch.custom.words.length !== custom.words.length || batch.custom.words.some((word, index) => word !== custom.words[index])
 }
 
 export function nextSeed(seed: string) {

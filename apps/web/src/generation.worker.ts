@@ -21,14 +21,13 @@ self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
   const task = event.data
   try {
     const { settings, datasets, id } = task
-    const rankingSettings = task.type === 'wordplay' ? { ...settings, method: 'wordplay' as const } : settings
     const useSemantic = !!task.semanticRanking && task.type !== 'mutate'
-      && rankingSettings.vocabularyLanguage === 'en' && rankingSettings.method !== 'family'
-      && rankingSettings.semanticInfluence !== 0
+      && settings.vocabularyLanguage === 'en' && settings.method !== 'family'
+      && settings.semanticInfluence !== 0
     try { installed = await loadInstalledIndex(installed, useSemantic) } catch { installed = undefined }
     const lexical = installed?.index
     const model = installed?.semantic
-    const semantic = useSemantic && model ? createSemanticScorer(model.model, rankingSettings) : undefined
+    const semantic = useSemantic && model ? createSemanticScorer(model.model, settings) : undefined
     const results = task.type === 'mutate' ? variants(task.name, settings, datasets, lexical)
       : task.type === 'external' ? scoreExternal(task.names, settings, datasets, lexical, semantic)
       : task.type === 'wordplay' ? generateWordplay(settings, datasets, task.mode, { lexical, semantic })

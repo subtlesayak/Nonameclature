@@ -40,7 +40,10 @@ export function WordplayLab({ settings, update, mode, selectMode, run, cancel, b
         <label>Minimum novelty (%)<input type="number" min={0} max={100} value={Number.isFinite(settings.novelty) ? settings.novelty : ''}
           onChange={event => update({ novelty: event.target.valueAsNumber })} /></label>
       </div>
-      {busy ? <button className="button primary generate" type="button" onClick={cancel}>
+      {busy ? <button className="button primary generate" type="button" onClick={event => {
+        event.preventDefault()
+        cancel()
+      }}>
         <Square size={15} aria-hidden="true" /> Stop generation
       </button> : <button className="button primary generate" type="submit" disabled={disabled}>
         <Sparkles size={18} aria-hidden="true" /> Generate wordplay

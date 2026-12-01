@@ -73,4 +73,23 @@ test('downloads packs only on request and uses their lexical evidence after goin
   await page.getByRole('button', { name: 'View details for Night Light', exact: true }).click()
   await expect(details.getByText(/Dictionary rhyme in CMU Pronouncing Dictionary/)).toBeVisible()
   expect(downloads).toHaveLength(2)
+
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open('nonameclature-lexical-packs', 1)
+    request.onsuccess = () => {
+      const db = request.result
+      const tx = db.transaction('payloads', 'readwrite')
+      tx.objectStore('payloads').put(new ArrayBuffer(4), 'oewn')
+      tx.oncomplete = () => { db.close(); resolve() }
+      tx.onerror = () => reject(tx.error)
+    }
+    request.onerror = () => reject(request.error)
+  }))
+  await page.reload()
+  await page.getByRole('button', { name: 'Wordplay Lab', exact: true }).click()
+  await page.getByLabel('Technique').selectOption('phonetic')
+  await page.getByLabel('Inspiration words').fill('night, watch')
+  await page.getByRole('button', { name: 'Generate wordplay' }).click()
+  await page.getByRole('button', { name: 'View details for Knight Watch', exact: true }).click()
+  await expect(details.getByText(/Dictionary homophone in CMU Pronouncing Dictionary/)).toBeVisible()
 })

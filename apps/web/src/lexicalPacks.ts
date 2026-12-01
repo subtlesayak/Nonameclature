@@ -97,8 +97,11 @@ export async function loadInstalledIndex(previous?: InstalledIndex, includeSeman
   })
   if (previous?.signature === snapshot.signature) return previous
   const ordinary = snapshot.payloads.filter(({ manifest }) => manifest.kind !== 'embeddings')
-  const packs = await Promise.all(ordinary.map(async ({ manifest, bytes }) =>
-    readPack(new TextDecoder('utf-8', { fatal: true }).decode(await decompress(bytes, manifest)), manifest)))
+  const decoded = await Promise.allSettled(ordinary.map(async ({ manifest, bytes }) => ({
+    manifest,
+    pack: readPack(new TextDecoder('utf-8', { fatal: true }).decode(await decompress(bytes, manifest)), manifest),
+  })))
+  const loaded = decoded.flatMap(result => result.status === 'fulfilled' ? [result.value] : [])
   const embeddings = snapshot.payloads.find(({ manifest }) => manifest.kind === 'embeddings')
   let semantic: InstalledIndex['semantic']
   if (embeddings) {
@@ -111,8 +114,8 @@ export async function loadInstalledIndex(previous?: InstalledIndex, includeSeman
   }
   return {
     signature: snapshot.signature,
-    index: packs.length ? new LexicalIndex(packs) : undefined,
-    versions: ordinary.map(({ manifest: { id, version } }) => ({ id, version })),
+    index: loaded.length ? new LexicalIndex(loaded.map(({ pack }) => pack)) : undefined,
+    versions: loaded.map(({ manifest: { id, version } }) => ({ id, version })),
     semantic,
   }
 }

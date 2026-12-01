@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 
 test('migrates saved work and merges simultaneous edits from two open tabs', async ({ page, context }) => {
@@ -101,4 +102,74 @@ test('advances the unlocked Wordplay seed after a page refresh', async ({ page }
   await page.getByRole('button', { name: 'History', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Generation history' }).locator('bdi'))
     .toHaveText(['field-notes-01~1', 'field-notes-01'])
+})
+
+test('labels the previous batch and exports the method and corpora that produced the Wordplay batch', async ({ page, context }) => {
+  await page.goto('/')
+  await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
+  await context.setOffline(true)
+  const studio = page.getByRole('button', { name: 'Studio', exact: true })
+  const corpora = page.getByRole('button', { name: 'Corpora', exact: true })
+  const lab = page.getByRole('button', { name: 'Wordplay Lab', exact: true })
+  const method = page.getByLabel('Method', { exact: true })
+  const note = page.getByText('Showing the previous batch. Generate again to use your current selections.')
+  await corpora.click()
+  await page.getByLabel('Training words').fill('lumen, optica, closeness, focala, lensora')
+  await page.getByRole('button', { name: 'Use these words' }).click()
+  const custom = page.getByRole('checkbox', { name: 'Include Custom corpus' })
+  await expect(custom).toBeChecked()
+  await custom.click()
+  await expect(custom).not.toBeChecked()
+  await studio.click()
+  await method.selectOption('family')
+  await page.getByLabel('Family names').fill('Marta, Elena, Ravi')
+  await page.getByRole('button', { name: 'Generate names', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Family name ideas' })).toBeVisible()
+  await expect(note).toHaveCount(0)
+  await method.selectOption('markov')
+  await expect(note).toBeVisible()
+  await method.selectOption('family')
+  await expect(page.getByLabel('Family names')).toHaveValue('Marta, Elena, Ravi')
+
+  await lab.click()
+  await page.getByLabel('Inspiration words').fill('moon, grove')
+  await page.getByLabel('Technique').selectOption('compound')
+  await page.getByRole('button', { name: 'Generate wordplay' }).click()
+  await expect(page.getByRole('heading', { name: 'Moon Grove', exact: true })).toBeVisible()
+  await corpora.click()
+  await custom.click()
+  await expect(custom).toBeChecked()
+  await lab.click()
+  await expect(note).toBeVisible()
+  await page.getByText('Export', { exact: true }).click()
+  const pending = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export results and settings' }).click()
+  const download = await pending
+  const batch = JSON.parse(await readFile(await download.path(), 'utf8'))
+  expect(batch).toMatchObject({ settings: { method: 'wordplay' }, wordplayMode: 'compound' })
+  expect(batch.custom).toBeUndefined()
+  expect(batch.weights.custom).toBeUndefined()
+})
+
+test('stops a pending run without resubmitting either form', async ({ page }) => {
+  await page.addInitScript(() => {
+    const NativeWorker = window.Worker
+    window.Worker = class extends NativeWorker {
+      postMessage(message: { settings?: { words?: string } }) {
+        if (message.settings?.words !== 'hold for cancellation') super.postMessage(message)
+      }
+    }
+  })
+  await page.goto('/')
+  await expect(page.locator('.name-card').first()).toBeVisible()
+  await page.getByLabel('Inspiration words').fill('hold for cancellation')
+  const stop = page.getByRole('button', { name: 'Stop generation', exact: true })
+  for (const [tab, label] of [['Studio', 'Generate names'], ['Wordplay Lab', 'Generate wordplay']]) {
+    await page.getByRole('button', { name: tab, exact: true }).click()
+    const generate = page.getByRole('button', { name: label, exact: true })
+    await generate.click()
+    await stop.click()
+    await expect(generate).toBeEnabled()
+    await expect(page.locator('.status-message')).toHaveText('Generation canceled.')
+  }
 })

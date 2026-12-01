@@ -39,6 +39,15 @@ describe('Markov model', () => {
     expect(sample(() => 0.5, 24)).toBe('foo bar')
     expect(sample(() => 0.5, 6)).toBeUndefined()
   })
+  it('reports an overlong joined row instead of discarding the selected corpora', () => {
+    const prefix = { dataset: corpus(['a_b_c_d_e_f_g_h']), weight: 1 }
+    const tail = { dataset: corpus(['i']), weight: 1 }
+    const settings = { ...markov, mix: 'join' as const }
+    expect(() => trainMarkov([prefix, tail], settings, ['milo'])).toThrow(/up to 8 parts/)
+    const mixed = { dataset: corpus(['a_b_c_d_e_f_g_h', 'foo']), weight: 1 }
+    const repeatedTail = { dataset: corpus(['i', 'bar']), weight: 1 }
+    expect(trainMarkov([mixed, repeatedTail], settings)(() => .5, 16)).toBe('foo bar')
+  })
   it('trains the components of underscored rows independently', () => {
     const sample = trainMarkov([{ dataset: corpus(['mira_voss', 'noli_ross']), weight: 1 }], { ...markov, order: 5 })
     const random = seededRandom('multipart')

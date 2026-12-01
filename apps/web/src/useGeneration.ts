@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { sanitizeSettings, type Dataset, type Result } from '../../../packages/core/index.ts'
+import { sanitizeSettings, type Result } from '../../../packages/core/index.ts'
 import type { Batch, ResultView } from './batches.ts'
 import type { WorkerRequest, WorkerResponse, WorkerTask } from './generation.worker.ts'
 
@@ -27,8 +27,8 @@ export function useGeneration() {
 
   useEffect(() => stop, [])
 
-  function run(task: WorkerTask, { onComplete, custom, view = task.type === 'wordplay' ? 'wordplay' : 'studio' }:
-    { onComplete?: (batch: Batch) => void; custom?: Dataset; view?: ResultView } = {}) {
+  function run(task: WorkerTask, { onComplete, view = task.type === 'wordplay' ? 'wordplay' : 'studio' }:
+    { onComplete?: (batch: Batch) => void; view?: ResultView } = {}) {
     if (active.current) stop()
     setPreview(undefined)
     setError('')
@@ -37,7 +37,7 @@ export function useGeneration() {
     try {
       const worker = instance.current ??= new Worker(new URL('./generation.worker.ts', import.meta.url), { type: 'module' })
       const id = ++sequence.current
-      const settings = sanitizeSettings(task.settings)
+      const settings = sanitizeSettings(task.type === 'wordplay' ? { ...task.settings, method: 'wordplay' } : task.settings)
       const receive = (message: WorkerResponse, stopWorker = false) => {
         if (active.current?.id !== message.id || instance.current !== worker) return
         if (message.type === 'preview') {
@@ -55,7 +55,7 @@ export function useGeneration() {
         const completed: Batch = {
           settings,
           weights: Object.fromEntries(task.datasets.map(({ dataset, weight }) => [dataset.id, weight])),
-          custom,
+          custom: task.datasets.find(({ dataset }) => dataset.id === 'custom')?.dataset,
           results: message.results,
           lexicalPacks: message.lexicalPacks,
           semanticModel: message.semanticModel,
