@@ -69,7 +69,9 @@ For optional meaning-based ranking, download **English Semantic Model** in **Cor
 
 ### Generate from your own corpus
 
-Open **Corpora → Name data presets** to search by theme, preset name, or an exact training word. Select **Include** next to any number of lists. Set weights to change their influence, or switch to **Append words** or **Join by position** from Studio’s **Advanced controls**. Use **Included only** to review the mix. Choose **Markov** to generate from the selected corpora.
+Open **Corpora → Name data presets** to search by theme, preset name, or an exact training word. Choose **Use in Markov** to open Studio with that preset as your only training list. Your own inspiration words still shape the names. Select **Generate names**.
+
+To mix lists, select **Include** on several presets. Set weights to change their influence, or switch to **Append words** or **Join by position** from Studio’s **Advanced controls**. Use **Included only** to review the mix.
 
 For Indian-style given names, search for `Indian names` and include **Indian given names**. Choose **Disable all** before including it to train on that preset alone, then clear **Inspiration words** in Studio. The preset contains 939 Latin-script given names with language associations recorded in Wikidata. [Preset sources and selection](docs/name-data-presets.md#indian-given-names)
 

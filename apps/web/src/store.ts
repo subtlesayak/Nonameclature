@@ -185,6 +185,7 @@ type Studio = Workspace & {
   setCorpusEnabled: (id: string, enabled: boolean) => void
   disableCorpora: () => void
   resetWeights: () => void
+  useMarkovPreset: (id: string) => void
   setConfiguration: (settings: Settings, weights: Record<string, number>) => void
   setCustom: (custom?: Dataset) => void
   setCorpusDraft: (value: string) => void
@@ -202,6 +203,8 @@ function updateWeights(state: Workspace, updates: Record<string, number>) {
     weightOverrides: { ...state.weightOverrides, ...updates },
   }
 }
+
+const corpusIds = [...datasets.map(dataset => dataset.id), 'custom']
 
 export const useStudio = create<Studio>()((_set, get) => ({
   ...initialWorkspace,
@@ -265,11 +268,19 @@ export const useStudio = create<Studio>()((_set, get) => ({
     return updateWeights(state, { [id]: weight })
   // Show the new checkbox state once its weight is committed so an immediate reload keeps it.
   }, false),
-  disableCorpora: () => change(state => updateWeights(state, Object.fromEntries(
-    [...datasets.map(dataset => dataset.id), 'custom'].map(id => [id, 0]),
-  ))),
+  disableCorpora: () => change(state => updateWeights(state, Object.fromEntries(corpusIds.map(id => [id, 0])))),
   resetWeights: () => change(state => ({ ...state, weights: { ...modeWeights[state.settings.mode], ...(state.custom ? { custom: 35 } : {}) },
     weightOverrides: {}, previousWeights: {} })),
+  useMarkovPreset: id => change(state => {
+    const weight = state.weights[id] || state.previousWeights[id] || modeWeights[state.settings.mode][id] || 35
+    const weights = Object.fromEntries(corpusIds.map(key => [key, key === id ? weight : 0]))
+    const { brief, words } = state.settings
+    return { ...updateWeights(state, weights), settings: {
+      ...state.settings, method: 'markov',
+      brief: brief === initialSettings.brief ? '' : brief,
+      words: words === initialSettings.words ? '' : words,
+    } }
+  }),
   setConfiguration: (settings, weights) => change(state => {
     const selected = Object.fromEntries(datasets.map(({ id }) => [id, weights[id] ?? 0]))
     if (state.custom) selected.custom = weights.custom ?? 0

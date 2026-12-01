@@ -10,7 +10,11 @@ const searchText = (value: string) => value.toLowerCase().normalize('NFD').repla
 const nameHeaders = new Set(['name', 'names', 'full name', 'first name', 'given name', 'word', 'words'])
 type CsvImport = { rows: string[][]; filename: string; columns: number; column: number; hasHeader: boolean }
 
-export function Corpus({ notify }: { notify: (message: string) => void }) {
+export function Corpus({ notify, usePreset, generationDisabled }: {
+  notify: (message: string) => void
+  usePreset: (dataset: Dataset) => void
+  generationDisabled: boolean
+}) {
   const { custom, corpusDraft, setCorpusDraft, weights, setCustom, setCorpusWeight, setCorpusEnabled, disableCorpora, resetWeights, settings } = useStudio()
   const draft = corpusDraft ?? custom?.words.join('\n') ?? ''
   const [error, setError] = useState('')
@@ -87,9 +91,8 @@ export function Corpus({ notify }: { notify: (message: string) => void }) {
   return <div className="corpora-view">
     <div className="corpus-layout">
       <section className="panel large-panel" aria-labelledby="mixer-title">
-        <div className="section-top"><div><h2 id="mixer-title">Name data presets</h2><p>{weighted
-          ? 'Weights mix lists wherever their spelling patterns overlap. The percentages show relative weights.'
-          : 'Include lists to train Markov. Choose Weighted in Advanced controls to adjust their relative weights.'}</p></div>
+        <div className="section-top"><div><h2 id="mixer-title">Name data presets</h2>
+          <p>Choose Use in Markov to work with one list. Select Include on several lists to mix them.{weighted && ' The percentages show their relative weights.'}</p></div>
           <div className="button-row">
             <button className="button secondary" type="button" disabled={!total} onClick={disableCorpora}>Disable all</button>
             <button className="button secondary" type="button" onClick={resetWeights}>Reset weights</button>
@@ -118,10 +121,15 @@ export function Corpus({ notify }: { notify: (message: string) => void }) {
                     <h3>{dataset.name}</h3><p>{dataset.words.length} words · {dataset.license}</p>
                   </div></div>
                   <div className="dataset-control">
-                    <label className="check dataset-enabled">
-                      <input type="checkbox" aria-label={'Include ' + dataset.name} checked={(weights[dataset.id] ?? 0) > 0}
-                        onChange={event => setCorpusEnabled(dataset.id, event.target.checked)} /> Include
-                    </label>
+                    <div className="dataset-actions">
+                      <label className="check">
+                        <input type="checkbox" aria-label={'Include ' + dataset.name} checked={(weights[dataset.id] ?? 0) > 0}
+                          onChange={event => setCorpusEnabled(dataset.id, event.target.checked)} /> Include
+                      </label>
+                      {dataset.id !== 'custom' && <button className="button secondary" type="button"
+                        aria-label={`Use in Markov with ${dataset.name}`} disabled={generationDisabled}
+                        onClick={() => usePreset(dataset)}>Use in Markov</button>}
+                    </div>
                     {weighted && <>
                       <input type="range" aria-label={dataset.name + ' weight'} min={0} max={100} value={weights[dataset.id] ?? 0}
                         disabled={!(weights[dataset.id] > 0)}

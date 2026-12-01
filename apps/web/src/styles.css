@@ -162,6 +162,12 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
 .button-row, .result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .48rem; }
 .align-start { justify-self: start; }
 .generate { min-height: 47px; font-size: .95rem; }
+.generate-mobile { display: none; }
+.method-guide { margin-block-start: -.6rem; font-size: .8rem; }
+.method-guide summary { width: fit-content; padding-block: .4rem; color: var(--accent); font-weight: 650; cursor: pointer; }
+.method-guide dl { display: grid; gap: .6rem; margin: .25rem 0 0; padding: .72rem; border: 1px solid var(--line); border-radius: .5rem; }
+.method-guide dt { font-weight: 650; }
+.method-guide dd { margin: .1rem 0 0; color: var(--muted); }
 .brief-footer { display: flex; justify-content: space-between; gap: .4rem; border-top: 1px solid var(--line); padding-top: .44rem; }
 .brief-footer .button { min-height: 36px; padding-inline: .32rem; }
 .disclosure { border: 1px solid var(--line); border-radius: .55rem; }
@@ -273,7 +279,7 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
 .dataset-info { display: flex; gap: .55rem; align-items: center; }
 .dataset-info h3 { margin: 0; font-size: .94rem; font-weight: 655; }
 .dataset-control { display: grid; grid-template-columns: minmax(0, 1fr) 3rem; align-items: center; gap: .45rem; }
-.dataset-enabled { grid-column: 1 / -1; justify-self: end; }
+.dataset-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: end; align-items: center; gap: .4rem .6rem; }
 .dataset-control output { font-variant-numeric: tabular-nums; color: var(--accent); text-align: end; font-size: .85rem; }
 .dataset-source { grid-column: 1 / -1; font-size: .74rem; color: var(--muted); overflow-wrap: anywhere; }
 .dataset-source a { text-decoration: underline; text-underline-offset: .15em; }
@@ -376,6 +382,8 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
   .masthead { min-height: 145px; margin-bottom: 1.2rem; }
   .hero-pattern { width: 48%; opacity: .28; }
   .studio-layout, .saved-layout, .corpus-layout { grid-template-columns: minmax(0, 1fr); }
+  .generate-mobile { display: inline-flex; }
+  .generate-desktop { display: none; }
   .result-actions { width: 100%; }
   .menu[open] { flex-basis: 100%; min-width: 0; }
   .menu-popup { position: static; min-width: 0; max-width: 100%; margin-block-start: .3rem; }

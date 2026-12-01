@@ -22,20 +22,20 @@ import { useGeneration } from './useGeneration.ts'
 const modes: Mode[] = ['Brand', 'Project', 'Username', 'Fantasy']
 const methodNames = {
   hybrid: 'Hybrid', markov: 'Markov', blend: 'Portmanteau', phonetic: 'Phonetic',
-  syllable: 'Syllable', roots: 'Linguistic roots', wordplay: 'Wordplay', meaning: 'Meaning Discovery', dna: 'Name DNA', family: 'Family tree',
+  syllable: 'Syllable', roots: 'Linguistic roots', wordplay: 'Wordplay', meaning: 'Meaning Discovery', dna: 'Name DNA', family: 'Family Tree',
 }
 const tones: Settings['tone'][] = ['Clever & playful', 'Clean & direct', 'Elegant & warm', 'Bold & unusual']
 const methodHelp: Record<Settings['method'], string> = {
-  hybrid: 'Mixes several naming methods in one batch.',
-  markov: 'Learns spelling patterns from your words and selected corpora.',
-  blend: 'Combines recognizable fragments of source words.',
-  phonetic: 'Builds invented names from sound patterns.',
-  syllable: 'Recombines syllable patterns from your source words.',
-  roots: 'Builds names from vocabulary, word roots, and recorded borrowings.',
-  wordplay: 'Uses word associations and analogies for playful names.',
-  meaning: 'Finds words with recorded meanings and source credits.',
-  dna: 'Learns spelling patterns from names you like.',
-  family: 'Creates names that preserve fragments of your family names.',
+  hybrid: 'Start here for a varied batch. Hybrid tries several approaches using your brief and inspiration words.',
+  markov: 'Learns spelling patterns from your inspiration words and selected training lists, then invents names in a similar style.',
+  blend: 'Blends recognizable pieces of words, like smoke and fog becoming smog.',
+  phonetic: 'Invents names from sound patterns shaped by your choice of tone.',
+  syllable: 'Rearranges syllables from your inspiration words and training lists.',
+  roots: 'Suggests names using word roots and vocabulary related to your theme.',
+  wordplay: 'Turns themes in your brief or inspiration words into associations and playful names.',
+  meaning: 'Finds existing words with documented meanings. Enter a theme or choose Surprise me.',
+  dna: 'Give it two or more names you like to invent names with a similar style.',
+  family: 'Enter relatives’ names to keep recognizable pieces of them in a new name.',
 }
 const tabs = [
   { key: 'studio', label: 'Studio' }, { key: 'wordplay', label: 'Wordplay Lab' },
@@ -241,13 +241,14 @@ export function App() {
     setHelpOpen(true)
   }
   function run(overrides: Partial<Pick<Settings, 'brief' | 'words'>> = {}) {
-    if (generationDisabled || needsDnaExamples) return
+    if (generationDisabled || needsDnaExamples) return false
     const seed = !studio.seedLocked && studio.settings.seed === lastCompletedSeed.current
       ? nextSeed(studio.settings.seed) : studio.settings.seed
     studio.setSettings({ seed })
     setSharedNames(undefined)
     clearShareHash()
     generate({ ...studio.settings, ...overrides, seed }, studio.weights, studio.custom, { record: true, familyNames: studio.familyNames })
+    return true
   }
   function closeSharedConfiguration(apply: boolean) {
     if (!sharedConfiguration) return
@@ -292,6 +293,31 @@ export function App() {
     clearShareHash()
     generate(settings, weights, studio.custom, { record: true })
     setStatus('Selected ' + choice.map(item => item.name).join(' and ') + '.')
+  }
+  function usePreset(dataset: Dataset) {
+    if (generationDisabled) return
+    studio.useMarkovPreset(dataset.id)
+    initialRun.current = true
+    setSharedNames(undefined)
+    setSharedConfiguration(undefined)
+    setHistorical(undefined)
+    clearShareHash()
+    generator.dismissVariation()
+    navigate('studio')
+    setStatus(`Markov is ready with ${dataset.name}. Select Generate names.`)
+  }
+  function generateButton(placement: 'mobile' | 'desktop') {
+    const className = `button primary generate generate-${placement}`
+    return busyHere
+      ? <button className={className} type="button" onClick={event => {
+        event.preventDefault()
+        cancelGeneration()
+      }}>
+        <Square size={15} aria-hidden="true" /> Stop generation
+      </button>
+      : <button className={className} type="submit" disabled={generationDisabled || needsDnaExamples}>
+        <Sparkles size={18} aria-hidden="true" /> Generate names
+      </button>
   }
   function save(id: string, result: Result) {
     const collection = studio.collections.find(item => item.id === id)
@@ -406,7 +432,12 @@ export function App() {
             <div className="brief-heading"><span className="section-icon"><FlaskConical size={19} aria-hidden="true" /></span>
               <div><h2 id="brief-title" tabIndex={-1}>Name brief</h2><p>Give your ideas a starting point.</p></div>
             </div>
-            <form className="brief-form" onSubmit={event => { event.preventDefault(); run() }}>
+            <form className="brief-form" onSubmit={event => {
+              event.preventDefault()
+              const submitter = (event.nativeEvent as SubmitEvent).submitter
+              if (run() && submitter?.classList.contains('generate-mobile') && submitter.getClientRects().length) focusResults()
+            }}>
+              {generateButton('mobile')}
               <fieldset className="mode-picker">
                 <legend>What are you naming?</legend>
                 <div className="mode-buttons">
@@ -418,14 +449,6 @@ export function App() {
                   </button>
                 </div>
               </fieldset>
-              {!familyMethod && <><ExampleBriefs disabled={generationDisabled} apply={({ mode, ...example }) => {
-                studio.setMode(mode)
-                studio.setSettings(example)
-                setStatus('Example brief loaded.')
-              }} /><label>Describe it<textarea rows={3} maxLength={1500} value={studio.settings.brief}
-                placeholder="A sentence about what you’re naming" onChange={event => studio.setSettings({ brief: event.target.value })} /></label>
-              <label>Inspiration words<textarea className="inspiration" rows={2} maxLength={600} value={studio.settings.words}
-                placeholder="Words separated by commas" onChange={event => studio.setSettings({ words: event.target.value })} /></label></>}
               <div className="field-grid basic-options">
                 <div className="input-group"><label htmlFor="generation-method">Method</label><span className="select-wrap">
                   <select id="generation-method" value={studio.settings.method} aria-describedby="generation-method-hint"
@@ -440,6 +463,23 @@ export function App() {
                 </span></div>
               </div>
               <p id="generation-method-hint" className="field-hint">{methodHelp[studio.settings.method]}</p>
+              <details className="method-guide">
+                <summary>Which method should I use?</summary>
+                <dl>
+                  {methods.map(method => <div key={method}>
+                    <dt>{methodNames[method]}</dt>
+                    <dd>{methodHelp[method]}</dd>
+                  </div>)}
+                </dl>
+              </details>
+              {!familyMethod && <><ExampleBriefs disabled={generationDisabled} apply={({ mode, ...example }) => {
+                studio.setMode(mode)
+                studio.setSettings(example)
+                setStatus('Example brief loaded.')
+              }} /><label>Describe it<textarea rows={3} maxLength={1500} value={studio.settings.brief}
+                placeholder="A sentence about what you’re naming" onChange={event => studio.setSettings({ brief: event.target.value })} /></label>
+              <label>Inspiration words<textarea className="inspiration" rows={2} maxLength={600} value={studio.settings.words}
+                placeholder="Words separated by commas" onChange={event => studio.setSettings({ words: event.target.value })} /></label></>}
               {methodPack[studio.settings.method] && <PackSuggestion id={methodPack[studio.settings.method]} openCorpora={() => navigate('corpora')} />}
               {studio.settings.method === 'meaning' && <MeaningDiscovery settings={studio.settings}
                 update={studio.setSettings} openCorpora={() => navigate('corpora')} disabled={generationDisabled}
@@ -457,12 +497,7 @@ export function App() {
                   Enter up to {familyMembersLimit} names, one per line or separated by commas. The source list stays in this browser.
                 </p>
               </>}
-              {busyHere ? <button className="button primary generate" type="button" onClick={event => {
-                event.preventDefault()
-                cancelGeneration()
-              }}>
-                <Square size={15} aria-hidden="true" /> Stop generation
-              </button> : <button className="button primary generate" type="submit" disabled={generationDisabled || needsDnaExamples}><Sparkles size={18} aria-hidden="true" /> Generate names</button>}
+              {generateButton('desktop')}
               <Advanced settings={studio.settings} update={studio.setSettings} randomize={randomize}
                 setRankingWeight={studio.setRankingWeight} seedLocked={studio.seedLocked} lockSeed={studio.setSeedLocked} generationDisabled={generationDisabled} />
               <div className="brief-footer">
@@ -480,7 +515,7 @@ export function App() {
         </div>}
         {tab === 'saved' && <Saved collections={studio.collections} current={current} setCurrent={setCurrentCollection}
           create={() => setOverlay('collection')} open={setDetails} toggleFavorite={item => save('favorites', item)} />}
-        {tab === 'corpora' && ready && <Corpus notify={setStatus} />}
+        {tab === 'corpora' && ready && <Corpus notify={setStatus} usePreset={usePreset} generationDisabled={generationDisabled} />}
       </div>
       <footer className="site-footer"><span>Nonameclature</span><span>Generation runs on this device.</span></footer>
     </main>

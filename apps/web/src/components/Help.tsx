@@ -4,8 +4,8 @@ export function Help() {
       <h2 id="help-generate">Generate a batch</h2>
       <ol>
         <li>In <strong>Studio</strong>, choose Brand, Project, Username, or Fantasy.</li>
-        <li>Describe what you’re naming and add a few comma-separated inspiration words. For a camera app, try <em>Lens, Sync, Together</em>.</li>
-        <li>Choose <strong>Hybrid</strong> for a mix of approaches or pick a single method. Select <strong>Generate names</strong>.</li>
+        <li>Choose <strong>Hybrid</strong> for a mix of approaches, or open <strong>Which method should I use?</strong> to compare methods.</li>
+        <li>Describe what you’re naming and add a few comma-separated inspiration words. For a camera app, try <em>Lens, Sync, Together</em>. Select <strong>Generate names</strong>.</li>
         <li>Open <strong>Advanced controls</strong> to refine the batch. Turn on <strong>Lock seed</strong> to rerun the same seed, or relax a filter if no names match.</li>
       </ol>
       <p>Each unlocked run advances the seed if you leave it unchanged. Enter a new seed to start from it. To reproduce a batch, use the same seed, app version, settings, corpora, and lexical packs.</p>
@@ -52,7 +52,8 @@ export function Help() {
     </section>
     <section aria-labelledby="help-presets">
       <h2 id="help-presets">Mix name data presets</h2>
-      <p>Open <strong>Corpora → Name data presets</strong>. Search for a theme or word, such as <em>birds</em> or <em>Tokyo</em>. Select <strong>Include</strong> next to each list you want to mix. Use <strong>Included only</strong> to see the current mix. In Studio, choose <strong>Markov</strong> and generate names. The presets work offline.</p>
+      <p>Open <strong>Corpora → Name data presets</strong>. Search for a theme or word, such as <em>birds</em> or <em>Tokyo</em>. Select <strong>Use in Markov</strong> to make that your only training list and return to Studio. Your own inspiration words still shape the names. Select <strong>Generate names</strong>.</p>
+      <p>To mix lists, select <strong>Include</strong> on several presets. Use <strong>Included only</strong> to see the current mix. The presets work offline.</p>
     </section>
     <section aria-labelledby="help-corpus">
       <h2 id="help-corpus">Generate from your own corpus</h2>
