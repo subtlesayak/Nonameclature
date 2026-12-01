@@ -42,4 +42,22 @@ describe('Name DNA', () => {
       expect([first, second].every(example => editDistance(letters, graphemes(example)) >= 2)).toBe(true)
     }
   })
+
+  it('finds distinct options from two short Devanagari examples at the default minimum length', () => {
+    const examples = ['कमल', 'नयन']
+    const options = { nameDna: { examples: examples.join(', ') } }
+    const settings = { ...defaultSettings, method: 'dna' as const }
+    for (const seed of ['field-notes-01', 'copper-fern', 'orbit-24']) {
+      const results = generate({ ...settings, seed }, [], undefined, options)
+      expect(results.length).toBeGreaterThan(0)
+      expect(generate({ ...settings, seed }, [], undefined, options)).toEqual(results)
+      for (const { name, scores } of results) {
+        const letters = graphemes(name)
+        expect(name).toMatch(/^[\p{Script_Extensions=Devanagari}]+$/u)
+        expect(letters).toHaveLength(4)
+        expect(examples.every(example => editDistance(letters, graphemes(example)) >= 2)).toBe(true)
+        expect(scores.pronunciation).toBeNull()
+      }
+    }
+  })
 })

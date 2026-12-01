@@ -45,3 +45,17 @@ test('keeps Name DNA examples and profiles local when generating offline and sha
   expect(names).not.toContain('Milo')
   expect(decodeURIComponent(configured.hash)).not.toContain('Compact names')
 })
+
+test('generates from two short Devanagari examples offline and explains the length setting', async ({ page, context }) => {
+  await page.goto('/')
+  await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
+  await context.setOffline(true)
+  await page.getByLabel('Method', { exact: true }).selectOption('dna')
+  await page.getByLabel('Example names', { exact: true }).fill('कमल, नयन')
+  await expect(page.getByText('For names as short as these examples, lower Minimum length in Advanced controls.')).toBeVisible()
+  await page.getByRole('button', { name: 'Generate names', exact: true }).click()
+  const result = page.locator('.name-card').filter({ hasText: 'Name DNA' }).first()
+  await expect(result.locator('h3')).toHaveText(/^[\p{Script_Extensions=Devanagari}]+$/u)
+  await result.getByRole('button', { name: /^View details for / }).click()
+  await expect(page.getByRole('dialog').getByText('Not assessed', { exact: true })).toBeVisible()
+})

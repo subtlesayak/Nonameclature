@@ -444,7 +444,7 @@ export function App() {
               {studio.settings.method === 'meaning' && <MeaningDiscovery settings={studio.settings}
                 update={studio.setSettings} openCorpora={() => navigate('corpora')} disabled={generationDisabled}
                 surprise={() => run({ brief: '', words: '' })} />}
-              {dnaAnalysis && <NameDna draft={studio.nameDna} analysis={dnaAnalysis} update={studio.editNameDna}
+              {dnaAnalysis && <NameDna draft={studio.nameDna} analysis={dnaAnalysis} minimumLength={studio.settings.min} update={studio.editNameDna}
                 load={studio.loadNameProfile} save={studio.saveNameProfile} remove={studio.removeNameProfile} />}
               {!familyMethod && studio.familyNames.trim() && <p className="field-hint">
                 Your family names are still here. Choose <strong>Family Tree</strong> to edit them.

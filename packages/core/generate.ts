@@ -113,10 +113,11 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
     })
     const target = graphemes(canonicalName(settings.target, settings.mode))
     const ranked: Result[] = []
-    for (const { name: raw, fit, documentedSound } of nameDnaProposals(nameDna, settings.seed, settings.count, lexical, shouldCancel)) {
+    for (const { name: raw, fit, documentedSound } of nameDnaProposals(nameDna, settings.seed, settings.count, {
+      lexical, shouldCancel, fitsFilters: name => valid(canonicalName(name, settings.mode)),
+    })) {
       if (shouldCancel()) break
       const name = canonicalName(raw, settings.mode)
-      if (!valid(name)) continue
       const candidate = score({ name: displayName(name, settings.mode), method: 'dna', sources: [],
         explanation: documentedSound ? 'Shaped by example structure and recorded stress' : 'Shaped by the spelling patterns in your examples' })
       if (candidate.scores.novelty >= settings.novelty) ranked.push({ ...candidate, styleFit: Math.round(100 * fit) })

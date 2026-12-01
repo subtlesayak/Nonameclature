@@ -83,7 +83,7 @@ The summary reports observations and means for the rating scales, pronunciation 
 
 ### Name DNA style comparison
 
-The [style fixtures](../benchmarks/style-briefs.json) pair Name DNA with inspiration-guided Markov on the same examples, filters, and seeds, with the default corpora disabled. They cover short character names, lyrical fantasy place names, and Hindi given names in Devanagari. The review form asks how well each list fits the examples and the brief. Reviewers can skip the Hindi pronunciation rating if they do not speak the language.
+The [style fixtures](../benchmarks/style-briefs.json) pair Name DNA with inspiration-guided Markov on the same examples, filters, and seeds, with the default corpora disabled. They cover short character names, lyrical fantasy place names, and Hindi given names in Devanagari, including a two-example case with the Studio’s default minimum length. The review form asks how well each list fits the examples and the brief. Reviewers can skip the Hindi pronunciation rating if they do not speak the language.
 
 ```sh
 npm run --silent benchmark -- --suite style --label guided-markov --style-control --lexical-packs --without-timing > style-control.json
@@ -91,7 +91,7 @@ npm run --silent benchmark -- --suite style --label name-dna --lexical-packs --w
 npm run benchmark:review -- prepare style-control.json style-candidate.json --out /tmp/naming-style-review
 ```
 
-Both methods filled all nine seeded batches, met all filters, and returned no exact copies of the examples. At revision `95e791e`, Name DNA returned eight of ten requested per seed for the short character names. The spelling variation used for small Latin-script input sets brought this fixture to ten. Each method gave byte-identical reports across two runs. The style suite leaves literal topic overlap unmeasured. Human ratings are pending.
+Both methods filled all nine seeded batches for the original three briefs. They met all filters and returned no exact copies of the examples across all four briefs. For the two-example Devanagari brief, Name DNA returned two, four, and two candidates across the three seeds. Inspiration-guided Markov returned ten, five, and six. The smaller Name DNA batches reflect its limits on near copies, unfamiliar spelling transitions, and differences in length. At revision `95e791e`, Name DNA returned eight of ten requested per seed for the short Latin-script names. The spelling variation brought that fixture to ten. Each method gave byte-identical reports across two runs. The style suite leaves literal topic overlap unmeasured. Human ratings are pending.
 
 ## Indexed corpus novelty
 

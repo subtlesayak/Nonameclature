@@ -26,6 +26,15 @@
       "reviewLanguage": "hi",
       "inspirationOnly": true,
       "filters": { "min": 2, "max": 5, "regex": "^[\\p{Script_Extensions=Devanagari}]+$" }
+    },
+    {
+      "id": "style-two-devanagari-examples",
+      "mode": "Fantasy",
+      "brief": "Choose a short name for a Hindi story character. Use the two example names as a guide to written style.",
+      "words": "कमल, नयन",
+      "reviewLanguage": "hi",
+      "inspirationOnly": true,
+      "filters": { "min": 4, "max": 5, "regex": "^[\\p{Script_Extensions=Devanagari}]+$" }
     }
   ]
 }

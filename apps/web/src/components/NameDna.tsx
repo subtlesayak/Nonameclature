@@ -3,9 +3,10 @@ import type { NameDnaDraft } from '../store.ts'
 
 const showRange = ([min, max]: [number, number]) => min === max ? String(min) : `${min}–${max}`
 
-export function NameDna({ draft, analysis, update, load, save, remove }: {
+export function NameDna({ draft, analysis, minimumLength, update, load, save, remove }: {
   draft: NameDnaDraft
   analysis: ReturnType<typeof analyzeNameDna>
+  minimumLength: number
   update: (update: Partial<Pick<NameDnaDraft, 'examples' | 'profileName' | 'learn'>>) => void
   load: (id: string) => void
   save: () => void
@@ -35,6 +36,8 @@ export function NameDna({ draft, analysis, update, load, save, remove }: {
       {analysis.vowelGroups && <div><dt>Vowel groups</dt><dd>{showRange(analysis.vowelGroups)}</dd></div>}
       {analysis.repeatedEnding && <div><dt>Common ending</dt><dd><bdi>{analysis.repeatedEnding}</bdi></dd></div>}
     </dl>}
+    {analysis.length && minimumLength > analysis.length[1]
+      && <p>For names as short as these examples, lower Minimum length in Advanced controls.</p>}
     <details className="dna-profiles">
       <summary>Naming profiles{active && <> · <bdi>{active.name}</bdi></>}</summary>
       <div className="stack">

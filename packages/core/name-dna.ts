@@ -1,4 +1,5 @@
 import type { LexicalIndex } from '../lexical/index.ts'
+import { trainMarkov } from './markov.ts'
 import { editDistance, graphemes, normalize, pick, seededRandom, similarity } from './text.ts'
 import type { Random } from './types.ts'
 
@@ -175,8 +176,10 @@ function structuralFit(candidate: ReturnType<typeof shape>, example: Example) {
   return .29 * length + .13 * parts + .43 * placement + .15 * similarity(contour(candidate.runs), contour(example.runs))
 }
 
-export function nameDnaProposals(input: NameDnaInput, seed: string, count: number, lexical?: LexicalIndex,
-  shouldCancel = () => false) {
+export function nameDnaProposals(input: NameDnaInput, seed: string, count: number,
+  { lexical, shouldCancel, fitsFilters }: {
+    lexical?: LexicalIndex; shouldCancel: () => boolean; fitsFilters: (name: string) => boolean
+  }) {
   const examples = collectExamples(input)
   const templates = compatibleGroups(examples).flatMap(group => {
     const adjacency = new Set(group.flatMap(example => example.parts.flatMap(letterPairs)))
@@ -196,20 +199,32 @@ export function nameDnaProposals(input: NameDnaInput, seed: string, count: numbe
   const seen = new Set<string>()
   const proposals: { name: string; fit: number; documentedSound: boolean }[] = []
   const attempts = Math.min(1250, Math.max(480, count * 28))
+  type Template = (typeof templates)[number]
+  const recombine = ({ template, units, runs }: Template) => template.parts.map((part, j) => template.runs.length
+    ? stretchLatin(template.runs[j], runs[j], random) : stretchPart(part, units[j], random)).join(' ')
 
-  function collect(pool: typeof templates, variation: boolean, limit: number) {
+  function collect(pool: typeof templates, sample: (pattern: Template) => string | undefined,
+    limit: number, variation?: 'letters' | 'transitions') {
     if (!pool.length) return
     const manual = pool.filter(({ template }) => !template.learned)
-    for (let i = 0; i < attempts && proposals.length < limit; i++) {
+    const budget = variation === 'transitions' ? attempts * 2 : attempts
+    for (let i = 0; i < budget && proposals.length < limit; i++) {
       if (shouldCancel()) return
-      const { template, units, runs, adjacency, references } = pick(manual.length && i % 5 ? manual : pool, random)!
-      const combined = template.parts.map((part, j) => template.runs.length
-        ? stretchLatin(template.runs[j], runs[j], random) : stretchPart(part, units[j], random)).join(' ')
-      const name = variation ? varyLatinSpelling(combined, random) : combined
-      if (!/^\p{L}[\p{L}\p{M}\p{N}'’ -]*$/u.test(name) || seen.has(name)) continue
+      const pattern = pick(manual.length && i % 5 ? manual : pool, random)!
+      const { template, adjacency, references } = pattern
+      const name = sample(pattern)
+      if (!name || !/^\p{L}[\p{L}\p{M}\p{N}'’ -]*$/u.test(name) || seen.has(name)) continue
       seen.add(name)
+      if (!fitsFilters(name)) continue
       const features = shape(name, template.script)
       if (copyOf(features.units, examples)) continue
+      const pairs = features.parts.flatMap(letterPairs)
+      const familiarPairs = pairs.filter(pair => adjacency.has(pair)).length / pairs.length
+      if (variation === 'transitions') {
+        const newRepeats = features.parts.some(part =>
+          part.some((unit, index) => unit === part[index - 1] && !adjacency.has(unit + unit)))
+        if (newRepeats || familiarPairs < .6 || Math.abs(features.length - template.length) > 1) continue
+      }
       const sound = template.script === 'Latin' ? spokenPatterns(name, lexical) : []
       if (sound.some(current => references.some(({ sound: reference }) => reference.some(other => other.phones === current.phones)))) continue
       let fit = 0
@@ -224,13 +239,24 @@ export function nameDnaProposals(input: NameDnaInput, seed: string, count: numbe
           documentedSound = assessable
         }
       }
-      const pairs = features.parts.flatMap(letterPairs)
-      const familiarPairs = pairs.filter(pair => adjacency.has(pair)).length / pairs.length
       const styleFit = .78 * fit + .22 * familiarPairs - (variation ? .03 : 0)
       if (styleFit >= .62) proposals.push({ name, fit: styleFit, documentedSound })
     }
   }
-  collect(templates, false, count * 12)
-  if (proposals.length < count) collect(templates.filter(({ template }) => template.script === 'Latin'), true, count * 3)
+  collect(templates, recombine, count * 12)
+  if (proposals.length < count && !shouldCancel()) {
+    collect(templates.filter(({ template }) => template.script === 'Latin'),
+      pattern => varyLatinSpelling(recombine(pattern), random), count * 3, 'letters')
+  }
+  if (proposals.length < count && !shouldCancel()) {
+    const other = templates.filter(({ template }) => template.script !== 'Latin')
+    // Learn a separate transition table for each word position from the examples in this script.
+    const models = new Map(other.map(pattern => [pattern, pattern.units.map(group =>
+      trainMarkov([], { order: 1, prior: .2, backoff: true, mix: 'append' }, group.map(part => part.join(''))))]))
+    collect(other, pattern => {
+      const sampled = models.get(pattern)!.map((model, j) => model(random, pattern.template.parts[j].length + 1))
+      return sampled.every(part => part !== undefined) ? sampled.join(' ') : undefined
+    }, count * 3, 'transitions')
+  }
   return proposals
 }
