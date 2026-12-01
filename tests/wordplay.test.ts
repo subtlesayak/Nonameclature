@@ -5,13 +5,17 @@ import { LexicalIndex } from '../packages/lexical/index.ts'
 const lexical = new LexicalIndex([
   {
     id: 'test-senses', format: 1, version: '1', language: 'en', kind: 'semantics',
-    terms: { pulse: ['heart', 'music', 'legume'], night: ['night'], knight: ['knight'] },
+    terms: { pulse: ['heart', 'music', 'legume'], heartbeat: ['heart'], night: ['night'], knight: ['knight'],
+      cartwheel: ['cartwheel'], capture: ['camera'], community: ['camaraderie'] },
     senses: {
       heart: ['n', 'a heartbeat felt in an artery', ['pulse', 'heartbeat'], []],
       music: ['n', 'a regular rhythm in music', ['pulse', 'beat'], []],
       legume: ['n', 'the edible seeds of a legume', ['pulse'], []],
       night: ['n', 'the period of darkness', ['night'], []],
       knight: ['n', 'a mounted warrior', ['knight'], []],
+      cartwheel: ['n', 'a sideways gymnastic movement', ['cartwheel'], []],
+      camera: ['n', 'an instrument for image capture', ['capture', 'camera'], []],
+      camaraderie: ['n', 'fellowship and a feeling of community', ['community', 'camaraderie'], []],
     },
   },
   {
@@ -20,6 +24,10 @@ const lexical = new LexicalIndex([
       night: ['N AY1 T'], knight: ['N AY1 T'], nyte: ['N AY1 T'], light: ['L AY1 T'], watch: ['W AO1 CH'],
       gloxen: ['G L AA1 K S AH0 N'], gloksen: ['G L AA0 K S AH1 N'],
     },
+  },
+  {
+    id: 'test-metaphors', format: 1, version: '1', language: 'en', kind: 'metaphors',
+    metaphors: [{ form: 'inlay', themes: ['repair', 'reuse'], gloss: 'A repair held in place like a fitted piece' }],
   },
 ])
 const settings = { ...defaultSettings, novelty: 0 }
@@ -51,6 +59,18 @@ describe('Wordplay Lab', () => {
     ] } })
   })
 
+  it('finds a related double meaning when both readings have independent support', () => {
+    const input = { ...settings, words: 'heartbeat', brief: 'Music that follows your heartbeat' }
+    const [result] = generateWordplay(input, [], 'double', { lexical })
+    expect(result).toMatchObject({ name: 'Pulse', sources: ['heartbeat', 'pulse'],
+      evidence: { relation: 'synonym', via: 'heartbeat' },
+      wordplay: { readings: [
+        { gloss: 'a heartbeat felt in an artery', source: 'test-senses' },
+        { gloss: 'a regular rhythm in music', source: 'test-senses' },
+      ] } })
+    expect(generateWordplay({ ...input, brief: 'Watch your heart beat' }, [], 'double', { lexical })).toEqual([])
+  })
+
   it('uses attested homophones and gives contextual rhymes separate evidence', () => {
     const results = generateWordplay({ ...settings, words: 'night, watch' }, [], 'phonetic', { lexical })
     expect(results).toContainEqual(expect.objectContaining({
@@ -61,6 +81,32 @@ describe('Wordplay Lab', () => {
     expect(generateWordplay({ ...settings, words: 'gloxen, gloksen' }, [], 'phonetic', { lexical })).toEqual([])
     const rhymes = generateWordplay({ ...settings, words: 'night, light' }, [], 'variation', { lexical })
     expect(rhymes.some(item => item.wordplay?.sound?.relation === 'rhyme')).toBe(true)
+  })
+
+  it('keeps full phrases for phonetic substitutions and combines words that rhyme', () => {
+    const substitutions = generateWordplay({ ...settings, max: 24, words: 'night watch party' }, [], 'phonetic', { lexical })
+    expect(substitutions).toContainEqual(expect.objectContaining({ name: 'Knight Watch Party',
+      wordplay: expect.objectContaining({ sound: expect.objectContaining({ relation: 'homophone' }) }) }))
+    const rhymes = generateWordplay({ ...settings, words: 'night, light' }, [], 'rhyme', { lexical })
+    expect(rhymes).toContainEqual(expect.objectContaining({ name: 'Night Light',
+      wordplay: expect.objectContaining({ sound: expect.objectContaining({ relation: 'rhyme' }) }) }))
+    expect(generateWordplay({ ...settings, words: 'night, knight' }, [], 'rhyme', { lexical })).toEqual([])
+  })
+
+  it('discovers a dictionary host and uses an attributed metaphor directly', () => {
+    const embedded = generateWordplay({ ...settings, words: 'art' }, [], 'embedded', { lexical })
+    expect(embedded).toContainEqual(expect.objectContaining({ name: 'Cartwheel', sources: ['art', 'cartwheel'] }))
+    const metaphors = generateWordplay({ ...settings, words: 'repair, reuse' }, [], 'metaphor', { lexical })
+    expect(metaphors).toContainEqual(expect.objectContaining({ name: 'Inlay',
+      evidence: expect.objectContaining({ source: 'test-metaphors', relation: 'metaphor' }) }))
+  })
+
+  it('blends words linked to separate brief cues and retains both source records', () => {
+    const blends = generateWordplay({ ...settings, words: 'capture, community' }, [], 'portmanteau', { lexical })
+    expect(blends).toContainEqual(expect.objectContaining({ name: 'Cameraderie',
+      evidence: expect.objectContaining({ via: 'capture', word: 'camera' }),
+      contributingEvidence: [expect.objectContaining({ via: 'community', word: 'camaraderie' })],
+    }))
   })
 
   it('keeps a mixed batch diverse, deterministic, unique, and within filters', () => {

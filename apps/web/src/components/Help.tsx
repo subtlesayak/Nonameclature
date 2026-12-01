@@ -33,6 +33,7 @@ export function Help() {
         <li>For dictionary meanings or sound-alikes, download <strong>Open English WordNet</strong> or the <strong>CMU Pronouncing Dictionary</strong> from <strong>Corpora</strong>. Installed packs work offline.</li>
         <li>Select <strong>Generate wordplay</strong> and open a result to see the source words and any dictionary evidence. Save names to your shortlist or find the batch in <strong>History</strong>.</li>
       </ol>
+      <p><strong>Double meaning</strong> can find a related word when the brief gives independent cues for two readings. For a rhyming compound, try <em>night, light</em>. Choose <strong>Metaphor</strong> with the Naming Metaphors pack to explore images tied to your brief.</p>
     </section>
     <section aria-labelledby="help-meanings">
       <h2 id="help-meanings">Discover words with meanings</h2>

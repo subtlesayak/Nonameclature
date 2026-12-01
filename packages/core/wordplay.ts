@@ -1,4 +1,5 @@
 import type { LexicalIndex, WordSense } from '../lexical/index.ts'
+import type { LexicalMatch } from '../lexical/types.ts'
 import { inspiration, portmanteau, syllableParts } from './engines.ts'
 import { graphemes, seededRandom, terms, unique } from './text.ts'
 import type { Candidate, Settings, WordplayDetails, WordplayMode, WordplayTechnique } from './types.ts'
@@ -10,18 +11,25 @@ const sizes = (word: string) => graphemes(word).length
 
 type Proposal = { candidate: Candidate & { wordplay: WordplayDetails }; confidence: number }
 
-function sensePair(lexical: LexicalIndex, word: string, context: readonly string[]) {
-  const senses = lexical.senses(word).slice(0, 24).map((sense, index) => {
+function sensePair(lexical: LexicalIndex, word: string, context: readonly string[], related?: LexicalMatch) {
+  const senses = lexical.senses(word, { exact: true }).slice(0, 24).map((sense, index) => {
     const gloss = glossWords(sense.gloss)
-    return { sense, gloss, support: overlap(unique([...gloss, ...sense.members.flatMap(terms)]), context), index }
+    const cues = gloss.filter(term => term !== word && context.includes(term))
+    if (related?.relation === 'synonym' && related.gloss === sense.gloss && !cues.includes(related.via)) cues.push(related.via)
+    return { sense, gloss, cues, index }
   }).filter(entry => entry.gloss.length > 1)
   let best: { readings: [WordSense, WordSense]; score: number } | undefined
   for (const [index, first] of senses.entries()) {
     for (const second of senses.slice(index + 1)) {
       const shared = overlap(first.gloss, second.gloss) / Math.min(first.gloss.length, second.gloss.length)
       if (shared >= .5 || first.sense.gloss === second.sense.gloss) continue
-      const score = Math.min(3, first.support) + Math.min(3, second.support)
-        + Number(first.support > 0 && second.support > 0) - .08 * (first.index + second.index) - shared
+      const commonCues = overlap(first.cues, second.cues)
+      const firstSupport = first.cues.length - commonCues
+      const secondSupport = second.cues.length - commonCues
+      const bothSupported = firstSupport > 0 && secondSupport > 0
+      if (related && !bothSupported) continue
+      const score = Math.min(3, firstSupport) + Math.min(3, secondSupport)
+        + Number(bothSupported) - .08 * (first.index + second.index) - shared
       if (!best || score > best.score) best = { readings: [first.sense, second.sense], score }
     }
   }
@@ -54,24 +62,66 @@ export function wordplayProposals(settings: Settings, technique: WordplayMode, l
   const context = new Set(topics)
   const matches = new Map(vocabulary.matches.map(match => [match.word, match]))
   const enabled = (mode: WordplayTechnique) => technique === 'all' || mode === technique
+  const phrases = settings.words.split(/[,;\n]/u).map(phrase => terms(phrase))
   const proposals: Proposal[] = []
   function add(name: string, style: WordplayTechnique, sources: string[], explanation: string, confidence: number,
     evidence: Omit<WordplayDetails, 'technique'> = {}) {
-    const relation = sources.map(source => matches.get(source)).find(Boolean)
+    const [relation, ...contributing] = unique(sources).flatMap(source => {
+      const match = matches.get(source)
+      return match ? [match] : []
+    })
     proposals.push({
       candidate: { name, method: 'wordplay', sources, explanation, wordplay: { technique: style, ...evidence },
-        ...(relation ? { evidence: relation } : {}) },
+        ...(relation ? { evidence: relation } : {}),
+        ...(contributing.length ? { contributingEvidence: contributing } : {}) },
       confidence,
     })
   }
 
+  function addBlends(head: string, tail: string, sources: string[], confidence: number) {
+    const from = syllableParts(head)
+    const to = syllableParts(tail)
+    const blends = unique([
+      portmanteau(head, tail, random),
+      from.length > 1 ? from.slice(0, -1).join('') + tail : undefined,
+      to.length > 1 ? head + to.slice(1).join('') : undefined,
+    ])
+    for (const blend of blends) {
+      const parts = blend && blend !== head && blend !== tail && !/(\p{L})\1\1/u.test(blend) && blendParts(blend, head, tail)
+      if (parts) add(blend, 'portmanteau', sources, `Blends “${head}” and “${tail}” using “${parts.prefix}” and “${parts.suffix}”`,
+        .6 * confidence + .4 * parts.retained)
+    }
+  }
+
   if (enabled('acronym')) {
-    const phrases = settings.words.split(/[,;\n]/u).map(phrase => terms(phrase).filter(word => !connectors.has(word)))
-    phrases.push(units, terms(settings.brief).filter(word => !connectors.has(word)))
-    for (const words of phrases) {
+    const initials = [...phrases, units, terms(settings.brief)]
+    for (const phrase of initials) {
+      const words = phrase.filter(word => !connectors.has(word))
       if (words.length < 2 || words.length > 8) continue
       const initials = words.map(word => graphemes(word)[0]).join('')
       add(initials, 'acronym', words, `Initials of “${words.join(' ')}”`, .89)
+    }
+  }
+
+  if (enabled('metaphor')) {
+    for (const match of vocabulary.matches.filter(item => item.relation === 'metaphor')) {
+      add(match.word, 'metaphor', [match.word, match.via], `“${match.word}” evokes “${match.via}” through this analogy`, match.weight)
+    }
+  }
+
+  if (enabled('double') && lexical) {
+    const related = vocabulary.matches.filter(match => units.includes(match.via) && match.weight >= .58
+      && match.relation !== 'metaphor' && match.relation !== 'vocabulary' && sizes(match.word) <= 24 && !units.includes(match.word))
+    const options = [...units.map(word => ({ word, relation: undefined })), ...related.map(relation => ({ word: relation.word, relation }))]
+    for (const { word, relation } of options) {
+      const pair = sensePair(lexical, word, topics.filter(term => term !== word), relation)
+      if (!pair) continue
+      const via = relation?.via
+      const explanation = via ? `“${word}” relates to “${via}” and has these two readings in the dictionary`
+        : `“${word}” can carry both of these readings`
+      const readings = pair.readings.map(({ gloss, source }) => ({ gloss, source }))
+      add(word, 'double', via ? [via, word] : [word], explanation,
+        Math.min(1, (via ? .67 : .72) + .06 * pair.score), { readings })
     }
   }
 
@@ -82,6 +132,16 @@ export function wordplayProposals(settings: Settings, technique: WordplayMode, l
     const briefTerms = units.length < 2 ? vocabulary.topical.slice(0, 4) : []
     const complements = unique([...units, ...close, ...briefTerms])
       .filter(word => word !== anchor && !connectors.has(word) && sizes(word) <= 24)
+    if (enabled('rhyme') && lexical) {
+      const candidates = unique([...complements, ...vocabulary.topical])
+      for (const other of candidates.filter(term => term !== anchor && !connectors.has(term) && sizes(term) <= 20)) {
+        const sound = lexical.soundEvidence(anchor, other, 'rhyme')
+        if (sound && !lexical.soundEvidence(anchor, other, 'homophone')) {
+          add(`${anchor} ${other}`, 'rhyme', [anchor, other],
+            `“${anchor}” and “${other}” share a dictionary rhyme`, context.has(other) ? .98 : .86, { sound })
+        }
+      }
+    }
     for (const other of complements) {
       const related = matches.get(other)
       const confidence = units.includes(other) ? .9 : related ? .78 * related.weight : .61
@@ -89,20 +149,7 @@ export function wordplayProposals(settings: Settings, technique: WordplayMode, l
       if (enabled('compound') && !anchor.includes(other) && !other.includes(anchor)) {
         add(`${anchor} ${other}`, 'compound', sources, `Combines “${anchor}” and “${other}” in full`, confidence)
       }
-      if (enabled('portmanteau')) {
-        const from = syllableParts(anchor)
-        const to = syllableParts(other)
-        const blends = unique([
-          portmanteau(anchor, other, random),
-          from.length > 1 ? from.slice(0, -1).join('') + other : undefined,
-          to.length > 1 ? anchor + to.slice(1).join('') : undefined,
-        ])
-        for (const blend of blends) {
-          const parts = blend && blend !== anchor && blend !== other && !/(\p{L})\1\1/u.test(blend) && blendParts(blend, anchor, other)
-          if (parts) add(blend, 'portmanteau', sources, `Blends “${anchor}” and “${other}” using “${parts.prefix}” and “${parts.suffix}”`,
-            .6 * confidence + .4 * parts.retained)
-        }
-      }
+      if (enabled('portmanteau')) addBlends(anchor, other, sources, confidence)
       if (enabled('embedded') && original.length >= 3) {
         if (other.includes(anchor) && sizes(other) - original.length >= 2) {
           add(other, 'embedded', sources, `Contains “${anchor}” intact within “${other}”`, units.includes(other) ? 1 : .83)
@@ -117,11 +164,10 @@ export function wordplayProposals(settings: Settings, technique: WordplayMode, l
       }
     }
 
-    if (enabled('double') && lexical) {
-      const pair = sensePair(lexical, anchor, topics.filter(word => word !== anchor))
-      if (pair) {
-        const readings = pair.readings.map(({ gloss, source }) => ({ gloss, source }))
-        add(anchor, 'double', [anchor], `“${anchor}” can carry both of these readings`, Math.min(1, .72 + .06 * pair.score), { readings })
+    if (technique === 'embedded' && lexical && original.length >= 3) {
+      for (const host of lexical.containing(anchor, settings.max)) {
+        if (complements.includes(host)) continue
+        add(host, 'embedded', [anchor, host], `The dictionary word “${host}” contains the spelling “${anchor}”`, .68)
       }
     }
 
@@ -140,6 +186,12 @@ export function wordplayProposals(settings: Settings, technique: WordplayMode, l
         for (const partner of units.filter(word => word !== anchor && word !== replacement).slice(0, 2)) {
           add(`${replacement} ${partner}`, 'phonetic', [anchor, replacement, partner],
             `${explanation}. Keeps “${partner}” from the brief`, confidence + .04, { sound })
+        }
+        for (const phrase of phrases.filter(words => words.length >= 3 && words.length <= 7 && words.includes(anchor)).slice(0, 3)) {
+          const slot = phrase.indexOf(anchor)
+          const rewritten = phrase.map((word, index) => index === slot ? replacement : word).join(' ')
+          add(rewritten, 'phonetic', unique([anchor, replacement, ...phrase]),
+            `${explanation}. Keeps the other words in “${phrase.join(' ')}”`, confidence + .06, { sound })
         }
       }
     }
@@ -164,6 +216,14 @@ export function wordplayProposals(settings: Settings, technique: WordplayMode, l
             : `“${replacement}” is a related word that rhymes with “${anchor}”`, .93, { sound })
         }
       }
+    }
+  }
+  if (enabled('portmanteau')) {
+    const themes = vocabulary.matches.filter(match => units.includes(match.via) && match.weight >= .78
+      && !match.word.includes(' ') && sizes(match.word) <= 20).slice(0, 12)
+    for (const head of themes) for (const tail of themes) {
+      if (head.via === tail.via || head.word === tail.word) continue
+      addBlends(head.word, tail.word, [head.word, tail.word, head.via, tail.via], .9 * Math.min(head.weight, tail.weight))
     }
   }
   return { proposals, topics, matches: vocabulary.matches }

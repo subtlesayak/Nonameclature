@@ -4,10 +4,12 @@ import { wordplayTechniques, type Settings, type WordplayMode } from '../../../.
 const hints: Record<WordplayMode, string> = {
   all: 'Try a few related words, such as “camera, sync, capture, archive”.',
   portmanteau: 'Enter two words to blend. Try “camera, camaraderie”.',
-  embedded: 'Enter a short word and a longer word it can hide in. Try “art, smart”.',
-  double: 'Try “note” with a brief about a written record and a musical sound. Install Open English WordNet from Corpora for dictionary meanings.',
+  embedded: 'Try “art, smart”, or enter a short word and use Open English WordNet to find longer spellings that contain it.',
+  double: 'Give the brief two themes. Try “heartbeat” for a tool about music and the heart. Install Open English WordNet for dictionary meanings.',
   phonetic: 'Try “night, watch”. Install the CMU Pronouncing Dictionary from Corpora for homophones.',
   compound: 'Enter words with meanings you want to keep intact. Try “moon, lantern, grove”.',
+  rhyme: 'Enter words you want to combine, such as “light, night”. Install the CMU Pronouncing Dictionary to find rhymes.',
+  metaphor: 'Describe an idea with an image or analogy. Try “repair, reuse” with the Naming Metaphors pack.',
   acronym: 'Enter a phrase, such as “Local Archive and Sync Toolkit”. Use a shorter minimum length for two- or three-letter initials.',
   variation: 'Try “photo” for a sound-inspired respelling or “camera” for a short form with a minimum length of 3.',
 }

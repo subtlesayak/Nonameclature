@@ -23,8 +23,8 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
   const [research, setResearch] = useState<Partial<Record<keyof typeof researchTitles, { status: string; detail: string; links?: { label: string; url: string }[] }>>>({})
   const [searching, setSearching] = useState<keyof typeof researchTitles>()
   const references = researchLinks(item.name)
-  const evidence = [item.evidence, ...(item.contributingEvidence ?? [])]
-    .flatMap(match => match?.form ? [{ form: match.form, source: match.source }] : [])
+  const matches = [item.evidence, ...(item.contributingEvidence ?? [])].filter(match => !!match)
+  const evidence = matches.flatMap(match => match.form ? [{ form: match.form, source: match.source }] : [])
   const namedForm = item.evidence?.form
   const exactForm = namedForm && [namedForm.form, namedForm.native].some(form => form && normalize(form) === normalize(item.name))
   const checks = {
@@ -50,9 +50,11 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
       <span className={'method method-' + item.method}>{resultMethodName(item)}</span>
       <div className={'type-preview font-' + font} dir="auto">{item.name}</div>
       <p dir="auto">{item.explanation}</p>
-      {item.evidence?.relation === 'metaphor' && <p>Metaphor for <bdi>{item.evidence.via}</bdi> · {sourceTitle(item.evidence.source)}</p>}
-      {item.evidence && !item.evidence.form && item.evidence.relation !== 'metaphor'
-        && <p>Lexical evidence from {sourceTitle(item.evidence.source)} · {item.evidence.relation} of <bdi>{item.evidence.via}</bdi></p>}
+      {matches.filter(match => !match.form).map(match => <p key={match.source + ':' + match.word}>
+        {match.relation === 'metaphor'
+          ? <>Metaphor for <bdi>{match.via}</bdi> · {sourceTitle(match.source)}. {match.gloss}</>
+          : <>Lexical evidence from {sourceTitle(match.source)} · {match.relation} of <bdi>{match.via}</bdi></>}
+      </p>)}
       <div className="button-row">
         <label className="sr-only" htmlFor="preview-font">Preview font</label>
         <select id="preview-font" value={font} onChange={event => setFont(event.target.value as keyof typeof fonts)}>

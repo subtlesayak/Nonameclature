@@ -13,7 +13,7 @@ export type Dataset = { id: string; name: string; language: string; source: stri
 export type WeightedDataset = { dataset: Dataset; weight: number }
 export const wordplayTechniques = {
   portmanteau: 'Portmanteau', embedded: 'Embedded word', double: 'Double meaning', phonetic: 'Phonetic substitution',
-  compound: 'Compound', acronym: 'Acronym', variation: 'Word variation',
+  compound: 'Compound', rhyme: 'Rhyming compound', metaphor: 'Metaphor', acronym: 'Acronym', variation: 'Word variation',
 } as const
 export type WordplayTechnique = keyof typeof wordplayTechniques
 export type WordplayMode = WordplayTechnique | 'all'

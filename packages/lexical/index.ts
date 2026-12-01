@@ -183,6 +183,19 @@ export class LexicalIndex {
     return [...new Set(this.pronunciations(word).map(value => (value.match(/[012]/g) ?? []).length))]
   }
 
+  containing(word: string, maxLength: number, limit = 12) {
+    const term = normalize(word)
+    if (!/^[a-z]{3,20}$/u.test(term) || maxLength < term.length + 2) return []
+    const matches = new Set<string>()
+    for (const pack of this.semantics) {
+      for (const host in pack.terms) {
+        if (host.length < term.length + 2 || host.length > maxLength || !host.includes(term) || !/^[a-z'-]+$/u.test(host)) continue
+        matches.add(host)
+      }
+    }
+    return [...matches].sort((a, b) => a.length - b.length || compare(a, b)).slice(0, limit)
+  }
+
   private buildSoundIndexes() {
     if (this.bySound && this.byRhyme) return [this.bySound, this.byRhyme] as const
     const bySound = new Map<string, Set<string>>()

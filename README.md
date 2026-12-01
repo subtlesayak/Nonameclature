@@ -39,7 +39,9 @@ Open **History** above the results to review up to 20 completed batches in the s
 
 ### Explore the Wordplay Lab
 
-Open **Wordplay Lab**, choose a technique, and enter a few source words or a phrase. Try `camera, camaraderie` for **Cameraderie**, `art, smart` to expose the word inside **Smart**, or `Local Archive and Sync Toolkit` for **LAST**. The Lab also generates compounds, sound-alikes, double meanings, and variations of familiar words.
+Open **Wordplay Lab**, choose a technique, and enter a few source words or a phrase. Try `camera, camaraderie` for **Cameraderie**, `art, smart` to expose the word inside **Smart**, or `Local Archive and Sync Toolkit` for **LAST**.
+
+With Open English WordNet installed, **Double meaning** can find a related word whose two dictionary readings each match a cue in the brief. **Embedded word** can discover longer dictionary spellings from a short cue. With CMU Pronouncing Dictionary installed, use **Rhyming compound** for combinations such as **Night Light**, or **Phonetic substitution** to change a word while keeping the rest of a phrase. The Naming Metaphors pack adds the **Metaphor** technique for images such as **Inlay** from repair and reuse.
 
 Download Open English WordNet for dictionary senses and the CMU Pronouncing Dictionary for homophones and rhymes. Both packs run offline once installed. Open a result’s details for its source words, dictionary definitions, or pronunciation evidence. Lab batches keep their own results and appear in the shared generation history. The Lab follows the Studio’s naming mode and filters. Lower the minimum length for short acronyms and clippings.
 
