@@ -16,10 +16,15 @@ export function findMeanings(name: string, lexical?: LexicalIndex): RecordedMean
   const curated = (entries: typeof starterMeanings, match: RecordedMeaning['match']) =>
     entries.map(({ language, form, gloss, source, sourceUrl, native, reading }) =>
       ({ language, form, gloss, source, sourceUrl, native, reading, match }))
-  const vocabulary = lexical?.exactVocabulary(word).slice(0, 8).map(({ entry, source }): RecordedMeaning => ({
+  const entries = lexical?.exactVocabulary(word) ?? []
+  const languages = new Map<string, typeof entries[number]>()
+  for (const entry of entries) {
+    if (!languages.has(entry.entry.language)) languages.set(entry.entry.language, entry)
+  }
+  const vocabulary = unique([...languages.values(), ...entries]).slice(0, 8).map(({ entry, source }): RecordedMeaning => ({
     language: entry.language, form: entry.form, native: entry.native, reading: entry.reading,
     gloss: entry.gloss, source, match: 'exact',
-  })) ?? []
+  }))
   const english = lexical?.senses(word, { exact: true }).slice(0, 3).map(({ gloss, source }): RecordedMeaning =>
     ({ language: 'en', form: word, gloss, source, match: 'exact' })) ?? []
   const related = starterMeanings.filter(entry => entry.family && groups.has(entry.family) && !matching.includes(entry))

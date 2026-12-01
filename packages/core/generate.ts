@@ -4,6 +4,7 @@ import { familyProposals } from './family.ts'
 import { markovTrainingRows, trainMarkov, type MarkovModelCache } from './markov.ts'
 import { discoveryCandidates } from './meanings.ts'
 import { nameDnaProposals, type NameDnaInput } from './name-dna.ts'
+import { readingGuide } from './reading-guide.ts'
 import { makeScorer } from './scoring.ts'
 import type { SemanticScorer } from './semantic.ts'
 import { estimateSyllables, graphemes, normalize, pick, seededRandom, similarity, titleCase, unique } from './text.ts'
@@ -49,7 +50,7 @@ export function sanitizeSettings(value: unknown): Settings {
   }
 }
 
-export function nameConstraints(settings: Settings, lexical?: LexicalIndex) {
+export function nameConstraints(settings: Settings, lexical?: LexicalIndex, englishMarkov = true) {
   let regex: RegExp | undefined
   try {
     if (settings.regex) regex = new RegExp(settings.regex, 'iu')
@@ -61,7 +62,7 @@ export function nameConstraints(settings: Settings, lexical?: LexicalIndex) {
   const include = canonicalName(settings.includes, settings.mode)
   const exclude = canonicalName(settings.excludes, settings.mode)
   const target = graphemes(canonicalName(settings.target, settings.mode))
-  return (candidate: string) => {
+  return (candidate: string, evidence?: Candidate) => {
     const name = canonicalName(candidate, settings.mode)
     const tokens = graphemes(name)
     const matches = tokens.length >= settings.min && tokens.length <= settings.max
@@ -69,6 +70,12 @@ export function nameConstraints(settings: Settings, lexical?: LexicalIndex) {
       && (!exclude || !name.includes(exclude)) && (!regex || regex.test(name))
       && (!target.length || 100 * similarity(tokens, target) >= settings.similarity)
     if (!matches || !settings.syllables) return matches
+    if (evidence) {
+      const guide = readingGuide(evidence)
+      if (guide) return guide.kind === 'syllable' && guide.units.length === settings.syllables
+      const language = evidence.method === 'meaning' ? evidence.meanings?.[0]?.language : evidence.evidence?.form?.language
+      if ((language && language !== 'en') || (evidence.method === 'markov' && !englishMarkov)) return false
+    }
     const known = lexical?.syllables(name)
     return known?.length ? known.includes(settings.syllables) : estimateSyllables(name) === settings.syllables
   }
@@ -125,7 +132,7 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
     for (const candidate of discoveryCandidates(settings, topics, lexical)) {
       if (shouldCancel() || results.length >= settings.count) break
       const name = canonicalName(candidate.name, settings.mode)
-      if (added.has(name) || !valid(name) || (settings.syllables && candidate.meanings?.[0]?.language !== 'en')) continue
+      if (added.has(name) || !valid(name, candidate)) continue
       const ranked = score({ ...candidate, name: displayName(name, settings.mode) })
       if (ranked.scores.novelty >= settings.novelty) {
         added.add(name)
@@ -153,13 +160,14 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
     const fragment = prefix.join('')
     return fragment.startsWith(requiredPrefix) || requiredPrefix.startsWith(fragment)
   })
-  const valid = nameConstraints(settings, lexical)
+  const englishMarkov = !active.length || active.some(({ dataset }) => dataset.language === 'en' || dataset.language === 'und')
+  const valid = nameConstraints(settings, lexical, englishMarkov)
   const scoreContext = { lexical, matches: vocabulary.matches, semantic }
   const score = makeScorer(topics, training.map(name => canonicalName(name, settings.mode)), settings, scoreContext)
   const markovScore = useMarkov ? makeScorer(topics, unique([...markovTrainingRows(markovInputs, settings.mix), ...training, ...guidance])
     .map(name => canonicalName(name, settings.mode)), settings, {
     ...scoreContext,
-    assumeEnglish: !active.length || active.some(({ dataset }) => dataset.language === 'en' || dataset.language === 'und'),
+    assumeEnglish: englishMarkov,
   }) : score
   const pool = new Set<string>()
   const results: Result[] = []
@@ -192,7 +200,7 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
     } else if (method !== 'ai' && method !== 'mutation') candidate = engine[method](random)
     if (!candidate) continue
     const name = canonicalName(candidate.name, settings.mode)
-    if (pool.has(name) || !valid(name)) continue
+    if (pool.has(name) || !valid(name, candidate)) continue
     const scorer = method === 'markov' ? markovScore : score
     const ranked = scorer({ ...candidate, name: displayName(name, settings.mode) })
     if (ranked.scores.novelty >= settings.novelty) {
@@ -287,7 +295,7 @@ export function generateWordplay(input: Settings, corpora: readonly WeightedData
   }[]>()
   for (const { candidate, confidence } of proposals) {
     const name = canonicalName(candidate.name, settings.mode)
-    if (!valid(name)) continue
+    if (!valid(name, candidate)) continue
     const technique = candidate.wordplay.technique
     const display = technique === 'acronym' && settings.mode !== 'Username' ? name.toUpperCase() : displayName(name, settings.mode)
     const result = score({ ...candidate, name: display })

@@ -30,6 +30,10 @@ test('installs language and metaphor packs and keeps their evidence available of
   const details = page.getByRole('dialog')
   await expect(details.getByText(/Japanese · the light/)).toBeVisible()
   await expect(details.getByText(/Latin spelling hikari/)).toBeVisible()
+  await expect(details.getByRole('heading', { name: 'Reading guide' })).toBeVisible()
+  await expect(details.getByText('Japanese · 3 moras', { exact: true })).toBeVisible()
+  await expect(details.getByText('hi · ka · ri', { exact: true })).toBeVisible()
+  await expect(details.getByText('Not assessed', { exact: true })).toBeVisible()
   await expect(details.getByText(/World Loanword Vocabulary · Record 19757/)).toBeVisible()
   await page.keyboard.press('Escape')
 

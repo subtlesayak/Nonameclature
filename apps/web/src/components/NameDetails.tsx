@@ -38,7 +38,8 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
     if (!voices?.length) { notify('No offline pronunciation voice is available in this browser.'); return }
     const discovered = item.method === 'meaning' ? item.meanings?.[0] : undefined
     const announcement = new SpeechSynthesisUtterance(discovered?.native || (exactForm && namedForm.native) || item.name)
-    const language = discovered?.language ?? (exactForm ? namedForm.language : /\p{Script=Malayalam}/u.test(item.name) ? 'ml' : 'en')
+    const language = discovered?.language ?? item.readingGuide?.language
+      ?? (exactForm ? namedForm.language : /\p{Script=Malayalam}/u.test(item.name) ? 'ml' : 'en')
     const voice = voices.find(voice => voice.lang.toLowerCase().startsWith(language))
     if (!voice) { notify('No offline voice is available for this language.'); return }
     announcement.voice = voice
@@ -111,6 +112,16 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
         {item.wordplay.sound && <p>Dictionary {item.wordplay.sound.relation} in {sourceTitle(item.wordplay.sound.source)}.{' '}
           <code>{item.wordplay.sound.original}</code> and <code>{item.wordplay.sound.replacement}</code> (ARPAbet).</p>}
       </section>}
+      {item.readingGuide && <section>
+        <h3>Reading guide</h3>
+        <p>{item.readingGuide.language === 'zh' ? 'Mandarin' : languageNames.of(item.readingGuide.language)} · {item.readingGuide.units.length}{' '}
+          {item.readingGuide.kind === 'mora' ? item.readingGuide.units.length === 1 ? 'mora' : 'moras'
+            : item.readingGuide.units.length === 1 ? 'syllable' : 'syllables'}</p>
+        <p><code>{item.readingGuide.units.map((unit, index) =>
+          index === item.readingGuide!.stress ? unit.toUpperCase() : unit).join(' · ')}</code>
+          {item.readingGuide.stress !== undefined && <> · Capitals mark usual stress</>}
+          {item.readingGuide.language === 'zh' && <> · Pinyin tone numbers</>}</p>
+      </section>}
       <section>
         <h3>Heuristic scores <strong>{item.score}/100</strong></h3>
         <div className="score-line-list">
@@ -126,7 +137,7 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
         {item.semanticSimilarity !== undefined && <p>Local semantic similarity <strong>{item.semanticSimilarity.toFixed(2)}</strong> on a −1 to 1 scale.</p>}
         {item.styleFit !== undefined && <p>Name DNA fit <strong>{item.styleFit}/100</strong> for patterns drawn from your examples.</p>}
         {item.pronunciations?.length ? <p>CMU Dictionary pronunciation (ARPAbet) <code>{item.pronunciations.join(' · ')}</code></p>
-          : <p>{item.scores.pronunciation === null ? 'Pronunciation information is unavailable for this spelling.'
+          : !item.readingGuide && <p>{item.scores.pronunciation === null ? 'Pronunciation information is unavailable for this spelling.'
             : 'Pronounceability uses an English spelling estimate.'}</p>}
       </section>
       <section>

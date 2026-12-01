@@ -26,7 +26,10 @@ export type Candidate = {
   name: string; method: Engine; explanation: string; sources: string[]
   evidence?: LexicalMatch; contributingEvidence?: LexicalMatch[]; wordplay?: WordplayDetails; meanings?: RecordedMeaning[]
 }
-export type Result = Candidate & { score: number; scores: Scores; pronunciations?: string[]; semanticSimilarity?: number; styleFit?: number }
+export type ReadingGuide = { language: 'ja' | 'sw' | 'zh'; kind: 'mora' | 'syllable'; units: string[]; stress?: number }
+export type Result = Candidate & {
+  score: number; scores: Scores; pronunciations?: string[]; semanticSimilarity?: number; styleFit?: number; readingGuide?: ReadingGuide
+}
 export type Settings = {
   brief: string; words: string; mode: Mode; tone: Tone; method: Method; seed: string
   vocabularyLanguage: string; vocabularyScript: VocabularyScript; meaningLanguage: string

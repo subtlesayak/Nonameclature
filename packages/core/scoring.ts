@@ -1,6 +1,7 @@
 import type { LexicalIndex } from '../lexical/index.ts'
 import type { LexicalMatch } from '../lexical/types.ts'
 import { CorpusSimilarity } from './corpus-similarity.ts'
+import { readingGuide } from './reading-guide.ts'
 import type { SemanticScorer } from './semantic.ts'
 import { estimateSyllables, graphemes, normalize, similarity } from './text.ts'
 import type { Candidate, Result, Scores, Settings } from './types.ts'
@@ -59,6 +60,7 @@ export function makeScorer(topics: readonly string[], corpus: readonly string[],
       return Math.max(best, related || name.includes(term) ? 1 : similarity(letters, tokens))
     }, semanticMatch)
     const nearestCorpus = corpusIndex.nearest(name, letters)
+    const guide = readingGuide(candidate)
     const targetLength = settings.mode === 'Username' ? 7 : settings.mode === 'Fantasy' ? 9 : 8
     const pronunciation = otherLanguage ? null : pronunciations.length ? clamp(98 - 7 * Math.max(0, syllables - 3))
       : latin && candidate.method !== 'dna' ? clamp(98 - 20 * awkward - (difficultSuffix ? 10 : 0) - 9 * Math.max(0, syllables - 3) - (syllables === 1 && letters.length > 7 ? 14 : 0)) : null
@@ -77,6 +79,7 @@ export function makeScorer(topics: readonly string[], corpus: readonly string[],
     const score = clamp(keys.reduce((sum, key) => sum + scores[key]!
       * (totalWeights > 0 ? settings.ranking[key] / totalWeights : 1 / keys.length), 0))
     return { ...candidate, scores, score, ...(pronunciations.length ? { pronunciations } : {}),
+      ...(guide ? { readingGuide: guide } : {}),
       ...(semanticSimilarity === undefined ? {} : { semanticSimilarity }) }
   }
 }

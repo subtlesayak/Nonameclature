@@ -55,7 +55,7 @@ function evaluate(results: Result[], settings: Settings, anchors: string[]) {
   }
   const english = names.map(name => name.normalize('NFD').replace(/\p{M}/gu, '')).filter(name => /^[a-z '_’-]+$/.test(name))
   const conforms = nameConstraints(settings, lexical)
-  const complies = results.map(result => Number(conforms(result.name) && result.scores.novelty >= settings.novelty))
+  const complies = results.map(result => Number(conforms(result.name, result) && result.scores.novelty >= settings.novelty))
   return {
     returned: results.length,
     fillRate: results.length / settings.count,
