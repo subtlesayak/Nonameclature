@@ -12,20 +12,22 @@ import { LexicalIndex } from '../packages/lexical/index.ts'
 import { semanticPack } from '../packages/lexical/semantic-catalog.ts'
 import { readPack, type PackManifest } from '../packages/lexical/types.ts'
 
-type Brief = { id: string; mode: Mode; brief: string; words: string; anchors: string[]; filters: Partial<Settings>;
+type Brief = { id: string; mode: Mode; brief: string; words: string; anchors?: string[]; filters: Partial<Settings>;
   familyNames?: string; wordplayMode?: WordplayMode; inspirationOnly?: boolean }
 const { values } = parseArgs({ options: {
   runs: { type: 'string', default: '3' }, label: { type: 'string', default: 'current' }, 'without-timing': { type: 'boolean' },
   'lexical-packs': { type: 'boolean' },
   'semantic-model': { type: 'boolean' },
   packs: { type: 'string' },
-  suite: { type: 'string', default: 'core' },
+  suite: { type: 'string', default: 'core' }, 'style-control': { type: 'boolean' },
 } })
-const fixtures = { core: './briefs.json', vocabulary: './vocabulary-briefs.json', workflows: './workflow-briefs.json' }
-if (values.suite !== 'core' && values.suite !== 'vocabulary' && values.suite !== 'workflows') {
-  throw Error('Choose core, vocabulary, or workflows for --suite.')
+const fixtures = { core: './briefs.json', vocabulary: './vocabulary-briefs.json', workflows: './workflow-briefs.json', style: './style-briefs.json' }
+if (!Object.hasOwn(fixtures, values.suite)) {
+  throw Error('Choose core, vocabulary, workflows, or style for --suite.')
 }
-const fixture = fixtures[values.suite]
+const style = values.suite === 'style'
+if (values['style-control'] && !style) throw Error('Use --style-control with --suite style.')
+const fixture = fixtures[values.suite as keyof typeof fixtures]
 const suite = JSON.parse(readFileSync(new URL(fixture, import.meta.url), 'utf8')) as {
   format: number; seeds: string[]; cases: Brief[]
 }
@@ -46,7 +48,7 @@ const average = (numbers: number[]) => numbers.length
   ? Math.round(1000 * numbers.reduce((sum, n) => sum + n, 0) / numbers.length) / 1000
   : null
 
-function evaluate(results: Result[], settings: Settings, anchors: string[]) {
+function evaluate(results: Result[], settings: Settings, anchors: string[] = []) {
   const names = results.map(result => normalize(result.name))
   const tokens = names.map(graphemes)
   const distances: number[] = []
@@ -59,7 +61,7 @@ function evaluate(results: Result[], settings: Settings, anchors: string[]) {
   return {
     returned: results.length,
     fillRate: results.length / settings.count,
-    semanticAnchorRate: average(names.map(name => Number(anchors.some(anchor => name.includes(normalize(anchor)))))),
+    semanticAnchorRate: anchors.length ? average(names.map(name => Number(anchors.some(anchor => name.includes(normalize(anchor)))))) : null,
     englishReadingRate: average(english.map(name => Number(/[aeiouy]/.test(name) && !/[^aeiouy _'’-]{4,}|[aeiouy]{5,}/.test(name)))),
     meanDiversity: average(distances),
     duplicateRate: names.length ? (names.length - new Set(names).size) / names.length : null,
@@ -70,11 +72,14 @@ function evaluate(results: Result[], settings: Settings, anchors: string[]) {
 
 const cases = suite.cases.map(item => {
   const corpora = item.inspirationOnly ? [] : activeDatasets(modeWeights[item.mode])
+  const method = style ? (values['style-control'] ? 'markov' : 'dna') : item.filters.method
+  const nameDna = method === 'dna' ? { examples: item.words } : undefined
+  const examples = style ? new Set(item.words.split(',').map(normalize)) : undefined
   const batches = suite.seeds.map(seed => {
-    const settings = sanitizeSettings({ ...item.filters, brief: item.brief, words: item.words, mode: item.mode, count: 10, seed })
+    const settings = sanitizeSettings({ ...item.filters, method, brief: item.brief, words: item.words, mode: item.mode, count: 10, seed })
     const semantic = model && createSemanticScorer(model, settings)
     const run = () => item.wordplayMode ? generateWordplay(settings, corpora, item.wordplayMode, { lexical, semantic })
-      : generate(settings, corpora, undefined, { lexical, semantic, familyNames: item.familyNames })
+      : generate(settings, corpora, undefined, { lexical, semantic, familyNames: item.familyNames, nameDna })
     const results = run()
     const elapsed: number[] = []
     if (!values['without-timing']) {
@@ -89,6 +94,7 @@ const cases = suite.cases.map(item => {
     const median = elapsed.length % 2 ? elapsed[middle] : (elapsed[middle - 1] + elapsed[middle]) / 2
     return {
       seed, ...evaluate(results, settings, item.anchors),
+      ...(examples ? { exampleCopies: results.filter(({ name }) => examples.has(normalize(name))).length } : {}),
       ...(model ? { semanticCoverage: average(results.map(result => Number(result.semanticSimilarity !== undefined))) } : {}),
       ...(elapsed.length ? { medianMilliseconds: Math.round(1000 * median) / 1000 } : {}),
     }

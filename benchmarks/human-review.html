@@ -87,7 +87,7 @@
     const list = trial.lists[order % 2 ? trial.lists.length - 1 - listIndex : listIndex]
     heading('Brief ' + (trialIndex + 1) + ' of ' + packet.trials.length + ' · List ' + (listIndex + 1))
     element('p', trial.brief || 'Create a name that reflects the sources for this brief.')
-    if (trial.words) element('p', 'Inspiration words · ' + trial.words)
+    if (trial.words) element('p', (trial.style ? 'Style examples · ' : 'Inspiration words · ') + trial.words)
     if (!list.names.length) {
       const { submit } = form('Continue', advance)
       element('p', 'This list returned zero names.')
@@ -104,7 +104,8 @@
       }
       recall(list, rating)
     })
-    question(node, 'relevance', 'Creative fit for the brief', ['Unrelated', 'Weak link', 'Some fit', 'Strong fit', 'Strong and inventive'])
+    question(node, 'relevance', trial.style ? 'Fit to the example style and brief' : 'Creative fit for the brief',
+      ['Unrelated', 'Weak link', 'Some fit', 'Strong fit', 'Strong and inventive'])
     question(node, 'pronunciation', 'Ease of saying the names in ' + new Intl.DisplayNames(['en'], { type: 'language' }).of(trial.language),
       ['Very hard', 'Mostly hard', 'Mixed', 'Mostly easy', 'Consistently easy'], true)
     if (list.names.length > 1) question(node, 'diversity', 'Variety of naming ideas',

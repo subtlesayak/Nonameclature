@@ -79,6 +79,18 @@ Give reviewers the generated `review.html` and retain `review-key.json` for scor
 
 The summary reports observations and means for the rating scales, pronunciation by language, and recalled names out of names shown. Compare these alongside fill rates. A list with zero names has no rating. Human ratings are collected separately from automated test runs.
 
+### Name DNA style comparison
+
+The [style fixtures](../benchmarks/style-briefs.json) pair Name DNA with inspiration-guided Markov on the same examples, filters, and seeds, with the default corpora disabled. They cover short character names, lyrical fantasy place names, and Hindi given names in Devanagari. The review form asks how well each list fits the examples and the brief. Reviewers can skip the Hindi pronunciation rating if they do not speak the language.
+
+```sh
+npm run --silent benchmark -- --suite style --label guided-markov --style-control --lexical-packs --without-timing > style-control.json
+npm run --silent benchmark -- --suite style --label name-dna --lexical-packs --without-timing > style-candidate.json
+npm run benchmark:review -- prepare style-control.json style-candidate.json --out /tmp/naming-style-review
+```
+
+Both methods met all filters and returned no exact copies of the examples across nine seeded batches each. For the short character names, Name DNA returned eight of ten requested per seed and Markov returned ten. Both filled the other two briefs. Each method gave byte-identical reports across two runs. The style suite leaves literal topic overlap unmeasured. Human ratings are pending.
+
 ## Indexed corpus novelty
 
 Novelty now uses the closest spelling across the entire selected corpus. A grapheme index rules out entries that cannot beat the best match found so far, then the same Damerau–Levenshtein distance verifies the remaining matches. The older scorer checked exact matches plus a sample of up to 320 entries. Run the same seed and corpus on the same build to reproduce the new ranking.

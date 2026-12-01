@@ -8,14 +8,14 @@ type Report = { format: number; label: string; suite?: string; seeds: string[]
   cases: { id: string; batches: { seed: string; names: { name: string }[] }[] }[]
 }
 type Trial = {
-  id: string; brief: string; words: string; language: string; wordplay: boolean
+  id: string; brief: string; words: string; language: string; wordplay: boolean; style?: true
   lists: { id: string; names: string[] }[]
 }
 type Key = { format: 1; packet: string; trials: Trial[]; versions: Record<string, string> }
 const metrics = ['relevance', 'pronunciation', 'diversity', 'wordplay'] as const
 type Metric = typeof metrics[number]
 type Rating = Record<Metric, number | null> & { recall: string[] }
-const fixtures = { core: './briefs.json', vocabulary: './vocabulary-briefs.json', workflows: './workflow-briefs.json' }
+const fixtures = { core: './briefs.json', vocabulary: './vocabulary-briefs.json', workflows: './workflow-briefs.json', style: './style-briefs.json' }
 const parseFile = (path: string) => JSON.parse(readFileSync(path, 'utf8'))
 const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n'
 
@@ -32,7 +32,7 @@ function prepare() {
     throw Error('Use reports from the same suite and seeds with distinct version labels.')
   }
   const source = readFileSync(new URL(fixtures[suite as keyof typeof fixtures], import.meta.url), 'utf8')
-  const cases = (JSON.parse(source).cases as { id: string; brief: string; words: string; familyNames?: string; wordplayMode?: string
+  const cases = (JSON.parse(source).cases as { id: string; brief: string; words: string; familyNames?: string; wordplayMode?: string; reviewLanguage?: string
     filters: { method?: string; vocabularyLanguage?: string } }[]).filter(item => !values.case?.length || values.case.includes(item.id))
   if (!cases.length || values.case?.some(id => !cases.some(item => item.id === id))) throw Error('Choose case IDs from the benchmark suite.')
   const seed = values.seed ?? 'review-01'
@@ -48,8 +48,10 @@ function prepare() {
       return { id, names: result.names.slice(0, 5).map(candidate => candidate.name) }
     })
     if (random() < .5) lists.reverse()
-    return { id: item.id, brief: item.brief, words: item.words || item.familyNames || '', language: item.filters.vocabularyLanguage ?? 'en',
-      wordplay: !!item.wordplayMode || item.filters.method === 'wordplay', lists }
+    return { id: item.id, brief: item.brief, words: item.words || item.familyNames || '',
+      language: item.reviewLanguage ?? item.filters.vocabularyLanguage ?? 'en',
+      wordplay: !!item.wordplayMode || item.filters.method === 'wordplay', lists,
+      ...(suite === 'style' ? { style: true as const } : {}) }
   })
   const packet = createHash('sha256').update(JSON.stringify([suite, seed, trials, versions])).digest('hex').slice(0, 16)
   const key = { format: 1, packet, trials, versions } satisfies Key

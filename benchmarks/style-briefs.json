@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "seeds": ["field-notes-01", "copper-fern", "orbit-24"],
+  "cases": [
+    {
+      "id": "style-short-character-names",
+      "mode": "Fantasy",
+      "brief": "Name a character in a cozy adventure. Look for a warm, short name with two clear beats that feels at home alongside the examples.",
+      "words": "Milo, Nico, Luca",
+      "inspirationOnly": true,
+      "filters": { "min": 3, "max": 7, "regex": "^[a-z]+$" }
+    },
+    {
+      "id": "style-lyrical-place-names",
+      "mode": "Fantasy",
+      "brief": "Name a settlement on a coastal fantasy map. Look for flowing vowel sounds, a soft ending, and a cadence that fits the examples.",
+      "words": "Aveloria, Selennia, Mirelune, Elowara",
+      "inspirationOnly": true,
+      "filters": { "min": 6, "max": 11, "regex": "^[a-z]+$" }
+    },
+    {
+      "id": "style-devanagari-given-names",
+      "mode": "Fantasy",
+      "brief": "Name a character in a Hindi short story. Look for a short given name with a rhythm and written shape similar to the examples.",
+      "words": "कमल, नयन, किरण, तरंग, चंदन",
+      "reviewLanguage": "hi",
+      "inspirationOnly": true,
+      "filters": { "min": 2, "max": 5, "regex": "^[\\p{Script_Extensions=Devanagari}]+$" }
+    }
+  ]
+}
