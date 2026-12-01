@@ -86,3 +86,23 @@ Novelty now uses the closest spelling across the entire selected corpus. A graph
 In one local comparison of 24 core batches with five timing runs per batch, the index changed the ordered names in 13 batches. Fill rate and constraint compliance stayed at 100%, and edit-distance diversity went from 0.701 to 0.706. The mean of the batch medians went from 15.4 ms to 12.2 ms on that machine. The foreground timing excludes loading and browser rendering.
 
 The beta ranking also accounts for word length, phrase length, heavy repetition, and alliteration in its memorability estimate. General generation and imported suggestions diversify the shortlist while honoring explicit similarity targets and Markov inspiration priority. Setting Semantic influence to 50% maintains the previous model adjustment scale. The model is optional and 0% skips it.
+
+## Beta candidate results
+
+Revision `9db294a` was run twice on Node 26.12.0 with WordNet 2025.1, CMUdict 7479086.1, WOLD 4.2.1, and Naming Metaphors 1.0.0. The core suite also used the English semantic model bf8b056.1. Each suite produced byte-identical output across its two runs.
+
+```sh
+npm run benchmark -- --suite core --label beta --lexical-packs --semantic-model --without-timing
+npm run benchmark -- --suite vocabulary --label beta --lexical-packs --without-timing
+npm run benchmark -- --suite workflows --label beta --lexical-packs --without-timing
+```
+
+| Suite | Batches | Fill | Constraint compliance among results | Edit-distance diversity |
+| --- | ---: | ---: | ---: | ---: |
+| Core | 24 | 100% | 100% | 0.784 |
+| Vocabulary | 12 | 72.5% | 100% | 0.702 |
+| Workflows | 15 | 82% | 100% | 0.576 |
+
+All three suites returned zero duplicates within batches. The Japanese, Swahili, and historical English fixtures returned four, nine, and six candidates respectively per ten requested. The sound-alike fixture returned one candidate per ten requested under its phonetic and syllable requirements.
+
+Human ratings are pending. The automated runs measure spelling differences and constraint compliance. The blind review measures creative fit, ease of pronunciation, diversity of ideas, recognizable wordplay, and recall.

@@ -12,9 +12,9 @@ Start with a short brief and a few inspiration words. Nonameclature can blend th
 
 The studio runs in the browser. Generation, ranking, and saved collections work offline after the first successful load.
 
-## What’s in v0.2
+## Features
 
-- **Generation methods.** Markov chains, portmanteaus, phonetics, syllables, linguistic roots, wordplay, and Meaning Discovery.
+- **Generation methods.** Markov chains, portmanteaus, phonetics, syllables, linguistic roots, Wordplay Lab, Meaning Discovery, Family Tree, and Name DNA.
 - **Searchable name data presets.** Mix themed training lists from animals and places to given names and mythology, or import your own words. Presets work offline and show their source and license.
 - **Repeatable batches.** Set a seed, adjust the Markov model, and filter by length, syllables, text, regular expression, similarity, or novelty.
 - **A workspace for shortlisting.** Save favorites in project collections, preview type, hear names with an installed local voice, and generate variations.
@@ -27,11 +27,11 @@ Choose **Help** in the app to [open the guide in Nonameclature](https://subtlesa
 ### First use
 
 1. On **Studio**, choose **Brand**, **Project**, **Username**, or **Fantasy**.
-2. Describe what you’re naming and add inspiration words separated by commas. For example, try `Lens, Sync, Together` for a camera app.
+2. Describe what you’re naming and add inspiration words separated by commas, or load an example from **Example briefs**. The studio suggests relevant optional vocabulary packs as you work.
 3. Leave **Method** on **Hybrid** for a mix of approaches, or choose one method. Select **Generate names**.
 4. To refine a batch, open **Advanced controls** and adjust the length, syllables, novelty, or other filters. Enable **Lock seed** to rerun the same seed. If nothing matches, relax a filter and generate again.
 
-The studio advances an unchanged seed after a completed run, using suffixes such as `~1` and `~2`. A manually entered seed is used for the next run. The seed lock and the CLI use the supplied seed on each run. Reproducing a batch also requires the same app version, settings, corpora, lexical pack versions, and compatible Unicode segmentation. The v0.2 changes to multipart generation and novelty sampling can change batches made with older builds.
+The studio advances an unchanged seed after a completed run, using suffixes such as `~1` and `~2`. A manually entered seed is used for the next run. The seed lock and the CLI use the supplied seed on each run. Reproducing a batch also requires the same app build, settings, corpora, lexical pack versions, and compatible Unicode segmentation. Generation and ranking changes across builds can change the results for a seed.
 
 If you select **Markov**, the engine uses recognizable fragments from **Inspiration words**. Clear that field to train from the selected corpora alone. Use **Corpora → Disable all** to generate from the supplied inspiration alone. **Join by position** reserves room for the inspiration and each corpus part, shortening source material when the length limit is tight. This changes seeded joined Markov batches that use inspiration. For more room, raise **Maximum length** or include fewer corpora.
 
@@ -61,15 +61,17 @@ Use **Naming profiles** to save and reuse typed examples. **Learn from recent fa
 
 Choose **Meaning Discovery** in Studio to find words with recorded meanings. Select **Surprise me** for a seeded sample, or use a theme such as `river, current`. The built-in glossary covers English and a small selection of Hindi, Malayalam, and Sanskrit words. Install Open English WordNet or World Loanword Vocabulary for more coverage. Open **Recorded meanings** in a result’s details to see language, spelling, and sources.
 
-Install **World Loanword Vocabulary** from **Corpora**, choose a vocabulary language, then use **Linguistic roots** with a cue such as `light`. For Japanese, the pack offers **Hikari** in Latin spelling and **光** in original script when the length filter allows it. Candidate details show the paired spelling and any recorded borrowing.
+Install **World Loanword Vocabulary** from **Corpora**, choose a vocabulary language, then use **Linguistic roots** with a cue such as `light`. For Japanese, the pack offers **Hikari** in Latin spelling and **光** in original script when the length filter allows it. Candidate details show the paired spelling and any recorded borrowing. **Reading guide** shows mora divisions for supported Japanese forms, tone-number Pinyin for recorded Mandarin forms, and syllables and typical stress for regular Swahili forms.
 
 Install **Naming Metaphors** and select **Wordplay** to explore analogies. Try `repair, reuse` for ideas such as **Inlay**.
 
-For optional meaning-based ranking, download **English Semantic Model** in **Corpora → Lexical packs**, then select **Use local semantic ranking**. Studio and Wordplay Lab use it locally when the brief or inspiration contains supported English vocabulary. Open a result’s details to see its similarity score when available. Repeat a model-assisted batch with the same model version and preference.
+For optional meaning-based ranking, download **English Semantic Model** in **Corpora → Lexical packs**, then select **Use local semantic ranking**. Set **Semantic influence** in Studio’s **Advanced controls** to change its contribution. Studio and Wordplay Lab use it locally when the brief or inspiration contains supported English vocabulary. Open a result’s details to see its similarity score when available. Repeat a model-assisted batch with the same model version and preference.
 
 ### Generate from your own corpus
 
 Open **Corpora → Name data presets** to search by theme, preset name, or an exact training word. Select **Include** next to any number of lists. Set weights to change their influence, or switch to **Append words** or **Join by position** from Studio’s **Advanced controls**. Use **Included only** to review the mix. Choose **Markov** to generate from the selected corpora.
+
+For Indian-style given names, search for `Indian names` and include **Indian given names**. Choose **Disable all** before including it to train on that preset alone, then clear **Inspiration words** in Studio. The preset contains 939 Latin-script given names with language associations recorded in Wikidata. [Preset sources and selection](docs/name-data-presets.md#indian-given-names)
 
 1. Open **Corpora**. Paste into **Training words** and select **Use these words**, or choose **Import file** for a TXT or CSV file.
 2. Use underscores to separate parts that should be learned independently. For example, enter `Mira_Voss, Noli_Ross, Tavi_Mora` to train first and last names separately.
@@ -97,7 +99,7 @@ The browser stores settings, custom corpora, collections, and generation history
 
 Family names are kept in a separate local field. Source attributions can appear in saved details, history, and detailed export files. The names-only link contains the selected batch’s generated names.
 
-Optional research checks report records from the .com registry, public GitHub repositories, and GitHub profiles. The app also links to official trademark search tools. A missing record does not establish availability or clearance. Ranking scores are heuristics. Pronounceability and syllable estimates use Latin-script spelling patterns.
+Optional research checks report records from the .com registry, public GitHub repositories, and GitHub profiles. The app also links to official trademark search tools. A missing record does not establish availability or clearance. Ranking scores are heuristics. English pronunciation estimates use dictionary evidence when available and English spelling patterns otherwise. Sourced forms outside that model can have a reading guide and an unassessed pronunciation score.
 
 From a name’s details, open **Research this name → Social search** for public Bluesky and Mastodon.social results and direct links to X, TikTok, and Instagram. The in-app search sends the candidate’s displayed name when you select **Search public profiles**. Each provider reports its own result or error. Account availability remains unverified. [Bluesky actor search](https://docs.bsky.app/docs/api/app-bsky-actor-search-actors) · [Mastodon account search](https://docs.joinmastodon.org/methods/search/#v2)
 
