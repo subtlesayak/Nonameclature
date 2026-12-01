@@ -66,6 +66,8 @@ npm run benchmark -- --suite workflows --lexical-packs --without-timing
 
 The joined Markov case returned ten names with visible inspiration for each of the three seeds. The phonetic fixture returned one name per seed. This narrow test checks the sound-alike and syllable behavior even when the valid result set is small.
 
+For a separate WordNet smoke check, use **Double meaning** with `heartbeat, rhythm` and the brief “A music app with songs that follow the heartbeat.” **Beat** now ranks first. Its two readings refer to the heartbeat and the rhythmic unit in music. **Rhythm** remains available with its dictionary readings.
+
 ## Human review
 
 Prepare two benchmark reports from distinct revisions or configurations using the same suite and seeds. Use a distinct label for each. The review form picks one shared seed per brief and presents up to five names per version. It assigns the lists opaque IDs and shuffles the version order per brief.

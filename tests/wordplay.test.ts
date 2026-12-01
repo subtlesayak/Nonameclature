@@ -5,12 +5,14 @@ import { LexicalIndex } from '../packages/lexical/index.ts'
 const lexical = new LexicalIndex([
   {
     id: 'test-senses', format: 1, version: '1', language: 'en', kind: 'semantics',
-    terms: { pulse: ['heart', 'music', 'legume'], heartbeat: ['heart'], night: ['night'], knight: ['knight'],
+    terms: { pulse: ['heart', 'music', 'legume'], heartbeat: ['heart'], rhythm: ['rhythm', 'recurrence'], night: ['night'], knight: ['knight'],
       cartwheel: ['cartwheel'], capture: ['camera'], community: ['camaraderie'] },
     senses: {
       heart: ['n', 'a heartbeat felt in an artery', ['pulse', 'heartbeat'], []],
       music: ['n', 'a regular rhythm in music', ['pulse', 'beat'], []],
       legume: ['n', 'the edible seeds of a legume', ['pulse'], []],
+      rhythm: ['n', 'the basic rhythmic unit in a piece of music', ['rhythm'], []],
+      recurrence: ['n', 'recurring at regular intervals', ['rhythm'], []],
       night: ['n', 'the period of darkness', ['night'], []],
       knight: ['n', 'a mounted warrior', ['knight'], []],
       cartwheel: ['n', 'a sideways gymnastic movement', ['cartwheel'], []],
@@ -69,6 +71,13 @@ describe('Wordplay Lab', () => {
         { gloss: 'a regular rhythm in music', source: 'test-senses' },
       ] } })
     expect(generateWordplay({ ...input, brief: 'Watch your heart beat' }, [], 'double', { lexical })).toEqual([])
+  })
+
+  it('ranks two supported readings ahead of a direct cue with a loosely related second reading', () => {
+    const input = { ...settings, words: 'heartbeat, rhythm', brief: 'Music that follows your heartbeat' }
+    const results = generateWordplay(input, [], 'double', { lexical })
+    expect(results[0]).toMatchObject({ name: 'Pulse', sources: ['heartbeat', 'pulse'] })
+    expect(results).toContainEqual(expect.objectContaining({ name: 'Rhythm' }))
   })
 
   it('uses attested homophones and gives contextual rhymes separate evidence', () => {

@@ -18,7 +18,7 @@ function sensePair(lexical: LexicalIndex, word: string, context: readonly string
     if (related?.relation === 'synonym' && related.gloss === sense.gloss && !cues.includes(related.via)) cues.push(related.via)
     return { sense, gloss, cues, index }
   }).filter(entry => entry.gloss.length > 1)
-  let best: { readings: [WordSense, WordSense]; score: number } | undefined
+  let best: { readings: [WordSense, WordSense]; score: number; bothSupported: boolean } | undefined
   for (const [index, first] of senses.entries()) {
     for (const second of senses.slice(index + 1)) {
       const shared = overlap(first.gloss, second.gloss) / Math.min(first.gloss.length, second.gloss.length)
@@ -28,9 +28,10 @@ function sensePair(lexical: LexicalIndex, word: string, context: readonly string
       const secondSupport = second.cues.length - commonCues
       const bothSupported = firstSupport > 0 && secondSupport > 0
       if (related && !bothSupported) continue
-      const score = Math.min(3, firstSupport) + Math.min(3, secondSupport)
-        + Number(bothSupported) - .08 * (first.index + second.index) - shared
-      if (!best || score > best.score) best = { readings: [first.sense, second.sense], score }
+      const score = Math.min(3, firstSupport) + Math.min(3, secondSupport) - .08 * (first.index + second.index) - shared
+      if (!best || (bothSupported && !best.bothSupported) || (bothSupported === best.bothSupported && score > best.score)) {
+        best = { readings: [first.sense, second.sense], score, bothSupported }
+      }
     }
   }
   return best
@@ -120,8 +121,8 @@ export function wordplayProposals(settings: Settings, technique: WordplayMode, l
       const explanation = via ? `“${word}” relates to “${via}” and has these two readings in the dictionary`
         : `“${word}” can carry both of these readings`
       const readings = pair.readings.map(({ gloss, source }) => ({ gloss, source }))
-      add(word, 'double', via ? [via, word] : [word], explanation,
-        Math.min(1, (via ? .67 : .72) + .06 * pair.score), { readings })
+      const confidence = pair.bothSupported ? Math.min(1, .81 + .05 * pair.score) : .55 + .035 * pair.score
+      add(word, 'double', via ? [via, word] : [word], explanation, confidence, { readings })
     }
   }
 
