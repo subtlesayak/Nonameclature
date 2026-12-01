@@ -114,6 +114,15 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .lexical-preferences { margin-block: 1rem; padding: .65rem; border: 1px solid var(--line); border-radius: .55rem; }
 .lexical-preferences p { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: .84rem; }
 .lexical-preferences .button-row { grid-column: 1 / -1; }
+.name-dna { display: grid; gap: .68rem; padding: .8rem; border: 1px solid var(--line); border-radius: .58rem; }
+.name-dna p { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.45; }
+.dna-patterns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem .65rem; margin: 0; }
+.dna-patterns > div { min-width: 0; padding: .38rem .5rem; border-radius: .4rem; background: var(--soft); }
+.dna-patterns dt { color: var(--muted); font-size: .73rem; }
+.dna-patterns dd { margin: 0; overflow-wrap: anywhere; font-size: .88rem; font-weight: 610; }
+.dna-profiles { border-top: 1px solid var(--line); }
+.dna-profiles summary { min-height: 38px; cursor: pointer; align-content: center; font-size: .84rem; font-weight: 620; }
+.dna-profiles .stack { gap: .62rem; margin-top: .45rem; }
 label, legend { font-size: .82rem; font-weight: 635; }
 label, .input-group { display: grid; align-content: start; min-width: 0; gap: .4rem; }
 legend { padding: 0; margin-bottom: .45rem; }

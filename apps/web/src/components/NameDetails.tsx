@@ -122,6 +122,7 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
           })}
         </div>
         {item.semanticSimilarity !== undefined && <p>Local semantic similarity <strong>{item.semanticSimilarity.toFixed(2)}</strong> on a −1 to 1 scale.</p>}
+        {item.styleFit !== undefined && <p>Name DNA fit <strong>{item.styleFit}/100</strong> for patterns drawn from your examples.</p>}
         {item.pronunciations?.length ? <p>CMU Dictionary pronunciation (ARPAbet) <code>{item.pronunciations.join(' · ')}</code></p>
           : <p>{item.scores.pronunciation === null ? 'Pronunciation information is unavailable for this spelling.'
             : 'Pronounceability uses an English spelling estimate.'}</p>}

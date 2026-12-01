@@ -1,11 +1,11 @@
-import { findMeanings, generate, generateWordplay, scoreExternal, variants, type Result, type Settings, type WeightedDataset, type WordplayMode } from '../../../packages/core/index.ts'
+import { findMeanings, generate, generateWordplay, scoreExternal, variants, type NameDnaInput, type Result, type Settings, type WeightedDataset, type WordplayMode } from '../../../packages/core/index.ts'
 import { MarkovModelCache } from '../../../packages/core/markov.ts'
 import { createSemanticScorer } from '../../../packages/core/semantic.ts'
 import type { Batch } from './batches.ts'
 import { loadInstalledIndex } from './lexicalPacks.ts'
 
 export type WorkerTask = { settings: Settings; datasets: WeightedDataset[]; semanticRanking?: boolean } & (
-  { type: 'generate'; familyNames?: string } | { type: 'mutate'; name: string } | { type: 'external'; names: string[] } | { type: 'wordplay'; mode: WordplayMode }
+  { type: 'generate'; familyNames?: string; nameDna?: NameDnaInput } | { type: 'mutate'; name: string } | { type: 'external'; names: string[] } | { type: 'wordplay'; mode: WordplayMode }
 )
 export type WorkerRequest = WorkerTask & { id: number }
 export type WorkerResponse = { id: number } & (
@@ -32,7 +32,7 @@ self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
       : task.type === 'external' ? scoreExternal(task.names, settings, datasets, lexical, semantic)
       : task.type === 'wordplay' ? generateWordplay(settings, datasets, task.mode, { lexical, semantic })
         : generate(settings, datasets, undefined, {
-          lexical, semantic, modelCache, familyNames: task.familyNames,
+          lexical, semantic, modelCache, familyNames: task.familyNames, nameDna: task.nameDna,
           onProgress: results => self.postMessage({ id, type: 'preview', results } satisfies WorkerResponse),
         })
     const semanticModel = model && results.some(item => item.semanticSimilarity !== undefined)

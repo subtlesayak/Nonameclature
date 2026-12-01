@@ -20,6 +20,11 @@ export function Help() {
       </ol>
       <p>Switching methods keeps your family names. Choose <strong>Family Tree</strong> again to edit the saved draft.</p>
     </section>
+    <section aria-labelledby="help-name-dna">
+      <h2 id="help-name-dna">Generate names in a style you like</h2>
+      <p>Choose <strong>Name DNA</strong> under <strong>Method</strong>. Enter at least two names in the same script, such as <em>Milo, Nico, Luca</em>. The preview shows length and word-part patterns, plus vowel groups for Latin spellings. Select <strong>Generate names</strong> for distinct names built around those patterns.</p>
+      <p>Use <strong>Naming profiles</strong> to save and reload your examples. Turn on <strong>Learn from recent favorites</strong> to include up to six suitable names from Favorites. Examples and profiles stay in this browser.</p>
+    </section>
     <section aria-labelledby="help-wordplay">
       <h2 id="help-wordplay">Try the Wordplay Lab</h2>
       <ol>

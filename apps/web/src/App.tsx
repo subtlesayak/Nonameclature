@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { Bookmark, BookOpen, ChevronDown, Circle, CircleHelp, Command, FlaskConical, GitBranch, Layers3, Sparkles, Square, WandSparkles } from 'lucide-react'
-import { familyMembersLimit, familyNamesLimit, methods, type Dataset, type Mode, type Result, type Settings, type WordplayMode } from '../../../packages/core/index.ts'
+import { analyzeNameDna, familyMembersLimit, familyNamesLimit, methods, type Dataset, type Mode, type NameDnaInput, type Result, type Settings, type WordplayMode } from '../../../packages/core/index.ts'
 import { activeDatasets, datasets } from '../../../packages/datasets/index.ts'
 import { nextSeed, type Batch, type HistoryEntry, type ResultView } from './batches.ts'
 import { Advanced } from './components/Advanced.tsx'
@@ -8,18 +8,19 @@ import { Corpus } from './components/Corpus.tsx'
 import { Help } from './components/Help.tsx'
 import { History } from './components/History.tsx'
 import { MeaningDiscovery } from './components/MeaningDiscovery.tsx'
+import { NameDna } from './components/NameDna.tsx'
 import { NameDetails } from './components/NameDetails.tsx'
 import { AIDialog, CollectionDialog, ShareDialog } from './components/OptionsDialogs.tsx'
 import { Results, Saved, SharedNames } from './components/Results.tsx'
 import { WordplayLab } from './components/WordplayLab.tsx'
 import { exportResults, readNamesShare, readShare } from './sharing.ts'
-import { hasStorageFailure, inCollection, initializeWorkspace, storageWarning, useStudio } from './store.ts'
+import { hasStorageFailure, inCollection, initializeWorkspace, storageWarning, useStudio, type NameDnaDraft } from './store.ts'
 import { useGeneration } from './useGeneration.ts'
 
 const modes: Mode[] = ['Brand', 'Project', 'Username', 'Fantasy']
 const methodNames = {
   hybrid: 'Hybrid', markov: 'Markov', blend: 'Portmanteau', phonetic: 'Phonetic',
-  syllable: 'Syllable', roots: 'Linguistic roots', wordplay: 'Wordplay', meaning: 'Meaning Discovery', family: 'Family tree',
+  syllable: 'Syllable', roots: 'Linguistic roots', wordplay: 'Wordplay', meaning: 'Meaning Discovery', dna: 'Name DNA', family: 'Family tree',
 }
 const tones: Settings['tone'][] = ['Clever & playful', 'Clean & direct', 'Elegant & warm', 'Bold & unusual']
 const tabs = [
@@ -38,6 +39,11 @@ type Overlay = 'share' | 'shareNames' | 'collection' | 'ai' | 'history' | null
 const helpHref = '?view=help'
 const isHelpLocation = () => new URLSearchParams(window.location.search).get('view') === 'help'
 const isShareHash = (hash: string) => hash.startsWith('#config=') || hash.startsWith('#names=')
+const privateMethod = (method?: Settings['method']) => method === 'family' || method === 'dna'
+
+function dnaInput(draft: NameDnaDraft, favorites: readonly Result[]): NameDnaInput {
+  return { examples: draft.examples, favorites: draft.learn ? favorites.slice(-24).reverse().map(item => item.name) : undefined }
+}
 
 function clearShareHash() {
   const url = new URL(window.location.href)
@@ -80,6 +86,10 @@ export function App() {
   const busyHere = generator.runningView === resultView
   const generationDisabled = !ready || generator.busy
   const familyMethod = studio.settings.method === 'family'
+  const dnaMethod = studio.settings.method === 'dna'
+  const dnaAnalysis = useMemo(() => dnaMethod ? analyzeNameDna(dnaInput(studio.nameDna, studio.collections[0].items)) : undefined,
+    [dnaMethod, studio.nameDna, studio.collections])
+  const needsDnaExamples = dnaMethod && !dnaAnalysis?.usable
   const statusText = helpOpen ? '' : status.text
   const joinSuggestion = shown?.settings.method === 'markov' && shown.settings.mix === 'join' && shown.settings.words.trim()
     && (shown.results.length < shown.settings.count || shown.results.some(item => !item.sources.length))
@@ -97,9 +107,11 @@ export function App() {
   function generate(settings: Settings, weights: Record<string, number>, custom?: Dataset,
     { record = false, familyNames, view = 'studio' }: { record?: boolean; familyNames?: string; view?: 'studio' | 'shared' } = {}) {
     if (view === 'studio') initialRun.current = true
+    const workspace = useStudio.getState()
     setHistorical(undefined)
     generator.run({ type: 'generate', settings, datasets: activeDatasets(weights, custom),
-      semanticRanking: useStudio.getState().semanticRanking,
+      semanticRanking: workspace.semanticRanking,
+      nameDna: settings.method === 'dna' && view === 'studio' ? dnaInput(workspace.nameDna, workspace.collections[0].items) : undefined,
       familyNames: settings.method === 'family' ? familyNames : undefined }, {
       custom,
       view,
@@ -210,7 +222,7 @@ export function App() {
     setHelpOpen(true)
   }
   function run(overrides: Partial<Pick<Settings, 'brief' | 'words'>> = {}) {
-    if (generationDisabled) return
+    if (generationDisabled || needsDnaExamples) return
     const seed = !studio.seedLocked && studio.settings.seed === lastCompletedSeed.current
       ? nextSeed(studio.settings.seed) : studio.settings.seed
     studio.setSettings({ seed })
@@ -295,7 +307,9 @@ export function App() {
     title={variation ? <>Variations of <bdi>{variation.variationOf}</bdi></> : pastBatch ? 'Past results'
       : resultView === 'wordplay' ? 'Wordplay results' : shown?.settings.method === 'family' ? 'Family name ideas' : undefined}
     description={pastBatch && !variation
-      ? `Seed ${pastBatch.settings.seed || '(empty)'}${pastBatch.usedCustom ? ' · Custom corpus used' : ''}` : joinSuggestion}
+      ? `Seed ${pastBatch.settings.seed || '(empty)'}${pastBatch.usedCustom ? ' · Custom corpus used' : ''}`
+      : shown?.settings.method === 'dna' && shown.results.length < shown.settings.count
+        ? 'Add examples in the same script or relax a filter for a larger batch.' : joinSuggestion}
     items={(busyHere ? generator.preview : undefined) ?? shown?.results ?? []} favorite={studio.collections[0]}
     onToggle={item => save('favorites', item)} onOpen={setDetails}
     busy={busyHere} error={generator.requestView === resultView ? generator.error : ''}
@@ -306,7 +320,7 @@ export function App() {
       else setHistorical(undefined)
       focusResults()
     } : undefined}
-    share={resultView === 'studio' && !pastBatch && !variation && !familyMethod && shown?.settings.method !== 'family'
+    share={resultView === 'studio' && !pastBatch && !variation && !privateMethod(studio.settings.method) && !privateMethod(shown?.settings.method)
       ? () => setOverlay('share') : undefined}
     shareNames={() => setOverlay('shareNames')}
     exportWorkspace={shown ? () => exportResults('json', shown.results, {
@@ -407,6 +421,8 @@ export function App() {
               {studio.settings.method === 'meaning' && <MeaningDiscovery settings={studio.settings}
                 update={studio.setSettings} openCorpora={() => navigate('corpora')} disabled={generationDisabled}
                 surprise={() => run({ brief: '', words: '' })} />}
+              {dnaAnalysis && <NameDna draft={studio.nameDna} analysis={dnaAnalysis} update={studio.editNameDna}
+                load={studio.loadNameProfile} save={studio.saveNameProfile} remove={studio.removeNameProfile} />}
               {!familyMethod && studio.familyNames.trim() && <p className="field-hint">
                 Your family names are still here. Choose <strong>Family Tree</strong> to edit them.
               </p>}
@@ -420,7 +436,7 @@ export function App() {
               </>}
               {busyHere ? <button className="button primary generate" type="button" onClick={cancelGeneration}>
                 <Square size={15} aria-hidden="true" /> Stop generation
-              </button> : <button className="button primary generate" type="submit" disabled={generationDisabled}><Sparkles size={18} aria-hidden="true" /> Generate names</button>}
+              </button> : <button className="button primary generate" type="submit" disabled={generationDisabled || needsDnaExamples}><Sparkles size={18} aria-hidden="true" /> Generate names</button>}
               <Advanced settings={studio.settings} update={studio.setSettings} randomize={randomize}
                 setRankingWeight={studio.setRankingWeight} seedLocked={studio.seedLocked} lockSeed={studio.setSeedLocked} generationDisabled={generationDisabled} />
               <div className="brief-footer">

@@ -49,6 +49,12 @@ Choose **Family Tree** under **What are you naming?** in Studio and enter up to 
 
 The Family Tree draft stays in this browser when you switch methods. Return to **Family Tree** to edit it.
 
+### Generate from naming examples
+
+Choose **Name DNA** under **Method** and enter at least two distinct examples in the same script. Try `Milo, Nico, Luca` for short, two-vowel-group names. Name DNA looks for typical lengths, word parts, recurring endings, and the positions of vowels and consonants in Latin spellings. It ranks distinctly spelled names by these patterns. With CMU Pronouncing Dictionary installed, it also checks recorded English stress where available.
+
+Use **Naming profiles** to save and reuse typed examples. **Learn from recent favorites** is off by default. Turn it on to include up to six compatible Favorites. Examples, profiles, and the preference stay in this browser and are excluded from links and exports. Use **Share results** to send the generated names.
+
 ### Explore another language or a metaphor
 
 Choose **Meaning Discovery** in Studio to find words with recorded meanings. Select **Surprise me** for a seeded sample, or use a theme such as `river, current`. The built-in glossary covers English and a small selection of Hindi, Malayalam, and Sanskrit words. Install Open English WordNet or World Loanword Vocabulary for more coverage. Open **Recorded meanings** in a result’s details to see language, spelling, and sources.

@@ -1,9 +1,12 @@
 import { create } from 'zustand'
-import { defaultSettings, familyNamesLimit, sanitizeSettings, type Dataset, type Mode, type Result, type Scores, type Settings } from '../../../packages/core/index.ts'
+import { defaultSettings, familyNamesLimit, nameDnaDraftLimit, sanitizeSettings, type Dataset, type Mode, type Result, type Scores, type Settings } from '../../../packages/core/index.ts'
 import { datasets, modeWeights } from '../../../packages/datasets/index.ts'
 import type { Batch, HistoryEntry } from './batches.ts'
 
 export type Collection = { id: string; name: string; items: Result[] }
+type NameProfile = { id: string; name: string; examples: string }
+export type NameDnaDraft = { examples: string; profileId: string; profileName: string; learn: boolean; profiles: NameProfile[] }
+const initialDna: NameDnaDraft = { examples: '', profileId: '', profileName: '', learn: false, profiles: [] }
 const favorites: Collection = { id: 'favorites', name: 'Favorites', items: [] }
 export const initialSettings = {
   ...defaultSettings,
@@ -15,11 +18,12 @@ type Workspace = {
   settings: Settings; weights: Record<string, number>; weightOverrides: Record<string, number>
   custom?: Dataset; corpusDraft?: string; collections: Collection[]; previousWeights: Record<string, number>
   seedLocked: boolean; history: HistoryEntry[]; familyNames: string; semanticRanking: boolean
+  nameDna: NameDnaDraft
 }
 
 const initialWorkspace: Workspace = {
   settings: initialSettings, weights: modeWeights.Project, weightOverrides: {}, previousWeights: {},
-  collections: [favorites], seedLocked: false, semanticRanking: false, history: [], familyNames: '',
+  collections: [favorites], seedLocked: false, semanticRanking: false, history: [], familyNames: '', nameDna: initialDna,
 }
 type Edit = (workspace: Workspace) => Workspace
 type Snapshot = { revision: number; state: Workspace }
@@ -64,7 +68,8 @@ async function accessWorkspace(edit?: Edit): Promise<Snapshot> {
     const store = tx.objectStore('workspace')
     let snapshot = emptySnapshot
     function useSnapshot(previous: Snapshot, migrating = false) {
-      snapshot = edit ? { revision: previous.revision + 1, state: edit(previous.state) } : previous
+      const state = { ...initialWorkspace, ...previous.state }
+      snapshot = edit ? { revision: previous.revision + 1, state: edit(state) } : { ...previous, state }
       if (edit) {
         store.put(snapshot, key)
         if (migrating) store.delete('studio-v1')
@@ -169,6 +174,10 @@ type Studio = Workspace & {
   setSeedLocked: (seedLocked: boolean) => void
   setSemanticRanking: (semanticRanking: boolean) => void
   setFamilyNames: (familyNames: string) => void
+  editNameDna: (draft: Partial<Pick<NameDnaDraft, 'examples' | 'profileName' | 'learn'>>) => void
+  loadNameProfile: (id: string) => void
+  saveNameProfile: () => void
+  removeNameProfile: () => void
   recordBatch: (batch: Batch) => void
   clearHistory: () => void
   setCorpusWeight: (id: string, weight: number) => void
@@ -208,6 +217,41 @@ export const useStudio = create<Studio>()((_set, get) => ({
   setSeedLocked: seedLocked => change(state => ({ ...state, seedLocked })),
   setSemanticRanking: semanticRanking => change(state => ({ ...state, semanticRanking })),
   setFamilyNames: familyNames => change(state => ({ ...state, familyNames: familyNames.slice(0, familyNamesLimit) })),
+  editNameDna: draft => change(state => ({
+    ...state, nameDna: { ...state.nameDna, ...draft,
+      examples: (draft.examples ?? state.nameDna.examples).slice(0, nameDnaDraftLimit),
+      profileName: (draft.profileName ?? state.nameDna.profileName).slice(0, 64) },
+  })),
+  loadNameProfile: id => change(state => {
+    const profile = state.nameDna.profiles.find(item => item.id === id)
+    return { ...state, nameDna: { ...state.nameDna, profileId: profile?.id ?? '', profileName: profile?.name ?? '',
+      examples: profile?.examples ?? state.nameDna.examples } }
+  }),
+  saveNameProfile: () => {
+    const draft = get().nameDna
+    const id = draft.profileId || crypto.randomUUID()
+    const name = draft.profileName.trim()
+    const examples = draft.examples
+    if (!name || !examples.trim()) return
+    change(state => {
+      const { profiles } = state.nameDna
+      if (profiles.some(item => item.id !== id && item.name.toLowerCase() === name.toLowerCase())) return state
+      const updated = { id, name, examples }
+      const exists = profiles.some(item => item.id === id)
+      return { ...state, nameDna: { ...state.nameDna, profileId: id,
+        profiles: exists ? profiles.map(item => item.id === id ? updated : item) : [...profiles, updated] } }
+    }, false)
+  },
+  removeNameProfile: () => {
+    const id = get().nameDna.profileId
+    change(state => ({
+      ...state, nameDna: {
+        ...state.nameDna,
+        profiles: state.nameDna.profiles.filter(item => item.id !== id),
+        profileId: state.nameDna.profileId === id ? '' : state.nameDna.profileId,
+      },
+    }), false)
+  },
   recordBatch: ({ settings, weights, results, lexicalPacks, semanticModel, wordplayMode }) => {
     const entry: HistoryEntry = { id: crypto.randomUUID(), createdAt: Date.now(), usedCustom: (weights.custom ?? 0) > 0,
       settings, weights, results, lexicalPacks, semanticModel, wordplayMode }

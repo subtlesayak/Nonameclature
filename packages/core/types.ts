@@ -1,6 +1,6 @@
 import type { LexicalMatch, RecordedMeaning, VocabularyScript } from '../lexical/types.ts'
 
-export const methods = ['hybrid', 'markov', 'blend', 'phonetic', 'syllable', 'roots', 'wordplay', 'meaning', 'family'] as const
+export const methods = ['hybrid', 'markov', 'blend', 'phonetic', 'syllable', 'roots', 'wordplay', 'meaning', 'dna', 'family'] as const
 export type Method = typeof methods[number]
 export type Engine = Exclude<Method, 'hybrid'> | 'mutation' | 'ai'
 export type Random = () => number
@@ -26,7 +26,7 @@ export type Candidate = {
   name: string; method: Engine; explanation: string; sources: string[]
   evidence?: LexicalMatch; contributingEvidence?: LexicalMatch[]; wordplay?: WordplayDetails; meanings?: RecordedMeaning[]
 }
-export type Result = Candidate & { score: number; scores: Scores; pronunciations?: string[]; semanticSimilarity?: number }
+export type Result = Candidate & { score: number; scores: Scores; pronunciations?: string[]; semanticSimilarity?: number; styleFit?: number }
 export type Settings = {
   brief: string; words: string; mode: Mode; tone: Tone; method: Method; seed: string
   vocabularyLanguage: string; vocabularyScript: VocabularyScript; meaningLanguage: string
@@ -43,7 +43,7 @@ export const defaultSettings: Settings = {
 }
 export const engineNames: Record<Engine, string> = {
   markov: 'Markov', blend: 'Portmanteau', phonetic: 'Phonetic', syllable: 'Syllable',
-  roots: 'Linguistic roots', wordplay: 'Wordplay', meaning: 'Meaning Discovery', family: 'Family tree', mutation: 'Variation', ai: 'AI-assisted',
+  roots: 'Linguistic roots', wordplay: 'Wordplay', meaning: 'Meaning Discovery', dna: 'Name DNA', family: 'Family tree', mutation: 'Variation', ai: 'AI-assisted',
 }
 export function resultMethodName(item: Pick<Candidate, 'method' | 'wordplay'>) {
   return item.wordplay ? wordplayTechniques[item.wordplay.technique] : engineNames[item.method]

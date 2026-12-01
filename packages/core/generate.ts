@@ -3,6 +3,7 @@ import { createEngines, inspiration, mutateName } from './engines.ts'
 import { familyProposals } from './family.ts'
 import { markovTrainingRows, trainMarkov, type MarkovModelCache } from './markov.ts'
 import { discoveryCandidates } from './meanings.ts'
+import { nameDnaProposals, type NameDnaInput } from './name-dna.ts'
 import { makeScorer } from './scoring.ts'
 import type { SemanticScorer } from './semantic.ts'
 import { estimateSyllables, graphemes, normalize, pick, seededRandom, similarity, titleCase, unique } from './text.ts'
@@ -72,7 +73,7 @@ export function nameConstraints(settings: Settings, lexical?: LexicalIndex) {
   }
 }
 
-const hybridMethods: Record<Settings['mode'], Exclude<Engine, 'family' | 'meaning'>[]> = {
+const hybridMethods: Record<Settings['mode'], Exclude<Engine, 'family' | 'meaning' | 'dna'>[]> = {
   Brand: ['blend', 'wordplay', 'markov', 'roots', 'phonetic', 'syllable'],
   Project: ['blend', 'wordplay', 'markov', 'roots', 'phonetic', 'blend', 'syllable'],
   Username: ['blend', 'phonetic', 'markov', 'syllable', 'wordplay', 'phonetic'],
@@ -85,16 +86,36 @@ export type GenerateOptions = {
   modelCache?: MarkovModelCache
   onProgress?: (preview: Result[]) => void
   familyNames?: string
+  nameDna?: NameDnaInput
 }
 
 export function generate(input: Settings, corpora: readonly WeightedDataset[], shouldCancel = () => false,
-  { lexical, semantic, modelCache, onProgress, familyNames = '' }: GenerateOptions = {}): Result[] {
+  { lexical, semantic, modelCache, onProgress, familyNames = '', nameDna }: GenerateOptions = {}): Result[] {
   const settings = sanitizeSettings(input)
   const active = corpora.filter(({ weight }) => weight > 0 && Number.isFinite(weight))
   const training = unique(active.flatMap(({ dataset }) => dataset.words))
   if (settings.method === 'family') return rankFamily(familyNames, settings, training, lexical, shouldCancel)
   const vocabulary = inspiration(settings.brief, settings.words, lexical, settings)
   const topics = unique([...vocabulary.explicit, ...vocabulary.topical])
+  if (settings.method === 'dna') {
+    if (!nameDna) return []
+    const valid = nameConstraints(settings, lexical)
+    const score = makeScorer(topics, training.map(name => canonicalName(name, settings.mode)), settings, {
+      lexical, matches: vocabulary.matches, semantic,
+    })
+    const target = graphemes(canonicalName(settings.target, settings.mode))
+    const ranked: Result[] = []
+    for (const { name: raw, fit, documentedSound } of nameDnaProposals(nameDna, settings.seed, settings.count, lexical, shouldCancel)) {
+      if (shouldCancel()) break
+      const name = canonicalName(raw, settings.mode)
+      if (!valid(name)) continue
+      const candidate = score({ name: displayName(name, settings.mode), method: 'dna', sources: [],
+        explanation: documentedSound ? 'Shaped by example structure and recorded stress' : 'Shaped by the spelling patterns in your examples' })
+      if (candidate.scores.novelty >= settings.novelty) ranked.push({ ...candidate, styleFit: Math.round(100 * fit) })
+    }
+    return variedShortlist(ranked, settings.count, result => .62 * (result.styleFit ?? 0) + .38 * result.score
+      + (target.length ? 18 * similarity(graphemes(normalize(result.name)), target) : 0))
+  }
   if (settings.method === 'meaning') {
     const valid = nameConstraints(settings, lexical)
     const score = makeScorer(topics, training.map(name => canonicalName(name, settings.mode)), settings, { lexical, semantic })
@@ -195,10 +216,10 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
   return [...images, ...ranked.filter(item => !featured.has(item))].slice(0, settings.count).sort(compare)
 }
 
-function variedShortlist(ranked: Result[], count: number) {
-  const pool = ranked.map(result => ({ result, letters: graphemes(normalize(result.name)), closest: 0 }))
+function variedShortlist(ranked: Result[], count: number, initialMerit = (result: Result) => result.score) {
+  const pool = ranked.map(result => ({ result, base: initialMerit(result), letters: graphemes(normalize(result.name)), closest: 0 }))
   const selected: Result[] = []
-  const merit = (item: typeof pool[number]) => item.result.score - 14 * Math.max(0, item.closest - .57)
+  const merit = (item: typeof pool[number]) => item.base - 14 * Math.max(0, item.closest - .57)
   while (pool.length && selected.length < count) {
     const best = pool.reduce((index, item, i) => merit(item) > merit(pool[index]) ? i : index, 0)
     const [choice] = pool.splice(best, 1)

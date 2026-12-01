@@ -54,7 +54,7 @@ export function makeScorer(topics: readonly string[], corpus: readonly string[],
     }, 0)
     const targetLength = settings.mode === 'Username' ? 7 : settings.mode === 'Fantasy' ? 9 : 8
     const pronunciation = otherLanguage ? null : pronunciations.length ? clamp(98 - 7 * Math.max(0, syllables - 3))
-      : latin ? clamp(98 - 20 * awkward - (difficultSuffix ? 10 : 0) - 9 * Math.max(0, syllables - 3) - (syllables === 1 && letters.length > 7 ? 14 : 0)) : null
+      : latin && candidate.method !== 'dna' ? clamp(98 - 20 * awkward - (difficultSuffix ? 10 : 0) - 9 * Math.max(0, syllables - 3) - (syllables === 1 && letters.length > 7 ? 14 : 0)) : null
     const semanticSimilarity = otherLanguage ? undefined : semantic?.(candidate)
     const adjustment = semanticSimilarity === undefined ? 0 : Math.max(-12, Math.min(12, 32 * (semanticSimilarity - .38)))
     const retention = 35 + 2 * Math.min(letters.length, 8) - 7 * Math.max(0, letters.length - 9)

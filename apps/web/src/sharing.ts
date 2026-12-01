@@ -23,7 +23,8 @@ export function readShare(hash: string) {
       const value = config.weights?.[dataset.id]
       return [dataset.id, typeof value === 'number' && Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0]
     }))
-    return { settings: sanitizeSettings(config.settings), weights }
+    const settings = sanitizeSettings(config.settings)
+    return settings.method === 'dna' ? undefined : { settings, weights }
   } catch { return undefined }
 }
 
