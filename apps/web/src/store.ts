@@ -102,7 +102,7 @@ let channel: BroadcastChannel | undefined
 let initialized: Promise<void> | undefined
 let writing = false
 let refreshPending = false
-const pending: { edit: Edit; optimistic: boolean }[] = []
+const pending: { edit: Edit; optimistic: boolean; settled?: (saved: boolean) => void }[] = []
 
 function publish() {
   useStudio.setState(pending.reduce((state, { edit, optimistic }) => optimistic ? edit(state) : state, committed.state))
@@ -145,25 +145,30 @@ async function flush() {
   writing = true
   await initializeWorkspace()
   while (pending.length) {
-    const { edit } = pending[0]
+    const { edit, settled } = pending[0]
+    let saved = false
     try {
       if (storageFailed) committed = { revision: committed.revision + 1, state: edit(committed.state) }
-      // Apply the action to the latest durable state inside one read/write transaction.
-      else committed = await accessWorkspace(edit)
+      else {
+        // Apply the action to the latest durable state inside one read/write transaction.
+        committed = await accessWorkspace(edit)
+        saved = true
+      }
     } catch {
       committed = { revision: committed.revision + 1, state: edit(committed.state) }
       reportStorageFailure()
     }
     pending.shift()
     publish()
-    if (!storageFailed) channel?.postMessage('changed')
+    settled?.(saved)
+    if (saved) channel?.postMessage('changed')
   }
   writing = false
   if (refreshPending) void refresh()
 }
 
-function change(edit: Edit, optimistic = true) {
-  pending.push({ edit, optimistic })
+function change(edit: Edit, optimistic = true, settled?: (saved: boolean) => void) {
+  pending.push({ edit, optimistic, settled })
   if (optimistic) publish()
   void flush()
 }
@@ -187,7 +192,7 @@ type Studio = Workspace & {
   resetWeights: () => void
   useMarkovPreset: (id: string) => void
   setConfiguration: (settings: Settings, weights: Record<string, number>) => void
-  setCustom: (custom?: Dataset) => void
+  setCustom: (custom?: Dataset) => Promise<boolean>
   setCorpusDraft: (value: string) => void
   addCollection: (name: string) => string
   toggleSaved: (id: string, result: Result) => void
@@ -286,10 +291,10 @@ export const useStudio = create<Studio>()((_set, get) => ({
     if (state.custom) selected.custom = weights.custom ?? 0
     return { ...state, settings, weights: selected, weightOverrides: selected }
   }),
-  setCustom: custom => change(state => ({
+  setCustom: custom => new Promise(resolve => change(state => ({
     ...updateWeights(state, { custom: custom ? 35 : 0 }), custom,
     corpusDraft: custom?.words.join('\n') ?? state.corpusDraft ?? state.custom?.words.join('\n'),
-  })),
+  }), false, resolve)),
   setCorpusDraft: corpusDraft => change(state => ({ ...state, corpusDraft })),
   addCollection: name => {
     const match = get().collections.find(collection => collection.name.toLowerCase() === name.toLowerCase())

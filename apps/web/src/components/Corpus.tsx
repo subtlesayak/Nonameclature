@@ -21,6 +21,7 @@ export function Corpus({ notify, usePreset, generationDisabled }: {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<PresetCategory | 'all' | 'included'>('all')
   const [csv, setCsv] = useState<CsvImport>()
+  const [saving, setSaving] = useState(false)
   const fileRequest = useRef(0)
   const preview = useMemo<{ corpus?: Dataset; error?: string } | undefined>(() => {
     if (!csv) return
@@ -49,17 +50,23 @@ export function Corpus({ notify, usePreset, generationDisabled }: {
   })
   const weighted = settings.mix === 'weighted'
 
-  function save(dataset: Dataset) {
-    setCustom(dataset)
+  async function save(dataset?: Dataset) {
+    setSaving(true)
     setCsv(undefined)
     setError('')
-    notify(`Imported ${dataset.words.length} words.`)
+    const saved = await setCustom(dataset)
+    setSaving(false)
+    if (!saved) {
+      setError('This change will last until you close or reload this tab.')
+      return
+    }
+    notify(dataset ? `Imported ${dataset.words.length} words.` : 'Removed the corpus from the mixer. The words are still in the editor.')
   }
 
   function applyDraft() {
     try {
       fileRequest.current++
-      save(importCorpus(draft, 'Pasted words'))
+      void save(importCorpus(draft, 'Pasted words'))
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Unable to read the corpus. Try a plain text file.')
     }
@@ -82,7 +89,7 @@ export function Corpus({ notify, usePreset, generationDisabled }: {
           return
         }
       }
-      save(importCorpus(contents, file.name))
+      await save(importCorpus(contents, file.name))
     } catch (error) {
       if (request === fileRequest.current) setError(error instanceof Error ? error.message : 'Unable to read this file.')
     }
@@ -148,12 +155,12 @@ export function Corpus({ notify, usePreset, generationDisabled }: {
       </section>
       <section className="panel large-panel" aria-labelledby="custom-title">
         <div className="section-top"><div><h2 id="custom-title">Custom corpus</h2><p>Paste words or import a text or CSV file. Use underscores to separate name parts, as in Mira_Voss. Your corpus stays on this device.</p></div></div>
-        <form className="stack" onSubmit={event => { event.preventDefault(); applyDraft() }}>
-          <label>Training words<textarea rows={9} value={draft} maxLength={maxCorpusFileSize} placeholder="lumen, iris, vista…" onChange={event => setCorpusDraft(event.target.value)} /></label>
+        <form className="stack" aria-busy={saving} onSubmit={event => { event.preventDefault(); if (!saving) applyDraft() }}>
+          <label>Training words<textarea rows={9} value={draft} readOnly={saving} maxLength={maxCorpusFileSize} placeholder="lumen, iris, vista…" onChange={event => setCorpusDraft(event.target.value)} /></label>
           <div className="button-row">
-            <button className="button primary" type="submit">Use these words</button>
+            <button className="button primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Use these words'}</button>
             <label className="button secondary file-button"><FileUp size={16} aria-hidden="true" /> Import file
-              <input type="file" accept=".txt,.csv,text/plain,text/csv" onChange={event => {
+              <input type="file" disabled={saving} accept=".txt,.csv,text/plain,text/csv" onChange={event => {
                 const file = event.target.files?.[0]
                 event.target.value = ''
                 if (file) void importFile(file)
@@ -184,13 +191,14 @@ export function Corpus({ notify, usePreset, generationDisabled }: {
               : preview?.error}</p>
             <div className="button-row">
               <button type="button" className="button primary" disabled={!preview?.corpus}
-                onClick={() => { if (preview?.corpus) save(preview.corpus) }}>Import column</button>
+                onClick={() => { if (preview?.corpus) void save(preview.corpus) }}>Import column</button>
               <button type="button" className="button secondary" onClick={() => setCsv(undefined)}>Cancel import</button>
             </div>
           </fieldset>}
           {error && <p className="error" role="alert">{error}</p>}
-          {custom && <button type="button" className="button quiet align-start" onClick={() => {
-            setCustom(undefined); notify('Removed the corpus from the mixer. The words are still in the editor.')
+          {custom && <button type="button" className="button quiet align-start" disabled={saving} onClick={() => {
+            fileRequest.current++
+            void save()
           }}><X size={16} /> Remove from mixer</button>}
         </form>
       </section>

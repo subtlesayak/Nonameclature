@@ -172,7 +172,7 @@ test('previews and imports only the chosen CSV name column offline', async ({ pa
   await context.setOffline(true)
   await page.getByRole('button', { name: 'Corpora', exact: true }).click()
   const training = page.getByLabel('Training words')
-  await training.fill('cedar, willow')
+  await training.fill('cedar, willow, maple')
   await page.getByRole('button', { name: 'Use these words', exact: true }).click()
   const file = {
     name: 'fictional-names.csv', mimeType: 'text/csv',
@@ -180,9 +180,9 @@ test('previews and imports only the chosen CSV name column offline', async ({ pa
   }
   await page.getByLabel('Import file').setInputFiles(file)
   await expect(page.getByLabel('CSV column', { exact: true })).toBeVisible()
-  await expect(training).toHaveValue('cedar\nwillow')
+  await expect(training).toHaveValue('cedar\nwillow\nmaple')
   await page.getByRole('button', { name: 'Cancel import', exact: true }).click()
-  await expect(training).toHaveValue('cedar\nwillow')
+  await expect(training).toHaveValue('cedar\nwillow\nmaple')
 
   await page.getByLabel('Import file').setInputFiles(file)
   await page.getByLabel('First row contains headers').check()
@@ -190,9 +190,29 @@ test('previews and imports only the chosen CSV name column offline', async ({ pa
   await expect(page.getByText('2 names to import · mira_voss, noli_ross')).toBeVisible()
   await page.getByRole('button', { name: 'Import column', exact: true }).click()
   await expect(training).toHaveValue('mira_voss\nnoli_ross')
+  await expect(page.locator('.status-message')).toHaveText('Imported 2 words.')
   await page.reload()
   await page.getByRole('button', { name: 'Corpora', exact: true }).click()
   await expect(training).toHaveValue('mira_voss\nnoli_ross')
+})
+
+test('keeps an import usable in the tab and reports when its save fails', async ({ page }) => {
+  await page.addInitScript(() => {
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (value, key) {
+      const request = put.call(this, value, key)
+      if (this.name === 'workspace' && key === 'studio-v2' && value.state?.custom) this.transaction.abort()
+      return request
+    }
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Corpora', exact: true }).click()
+  await page.getByLabel('Import file').setInputFiles({
+    name: 'training.txt', mimeType: 'text/plain', buffer: Buffer.from('cedar, willow'),
+  })
+  await expect(page.getByText('This change will last until you close or reload this tab.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: 'Include Custom corpus' })).toBeChecked()
+  await expect(page.getByText('Imported 2 words.', { exact: true })).toHaveCount(0)
 })
 
 test('generates and shares a multipart batch without including the workspace', async ({ page, context }) => {
