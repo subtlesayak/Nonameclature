@@ -425,7 +425,6 @@ export function App() {
     url.searchParams.delete('start')
     window.history.replaceState(null, '', url)
     navigate('studio')
-    setOverlay(null)
     setStatus('Workspace restored.')
     return true
   }

@@ -86,7 +86,7 @@ export function Help() {
     <section aria-labelledby="help-offline">
       <h2 id="help-offline">Use it offline</h2>
       <p>Open the app while connected and wait for <strong>Offline ready</strong> in the header. You can then reload, generate names, and access saved collections in the same browser while offline.</p>
-      <p>Choose <strong>Workspace backup</strong> at the bottom of the app to download your drafts, lists, combinations, saved names, and history. On another device, open the same dialog, choose the file, and review it before selecting <strong>Replace workspace</strong>. Download optional lexical packs from Corpora on that device.</p>
+      <p>Choose <strong>Workspace backup</strong> at the bottom of the app to save your drafts, lists, combinations, saved names, history, and lexical pack versions. On another device, choose the file in the same dialog, review it, and select <strong>Replace workspace</strong>. Use the pack checklist to download matching versions. You can reopen <strong>Workspace backup</strong> to finish later.</p>
     </section>
     <section aria-labelledby="help-socials">
       <h2 id="help-socials">Search social profiles</h2>

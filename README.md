@@ -113,7 +113,7 @@ Choose **Name Genealogy** in the same dialog to follow a result’s parent and v
 
 Open the app once while connected and wait for **Offline ready** in the header. You can then reload, generate names, and access saved collections offline in the same browser. Export a shortlist as a file to take it to another device.
 
-Choose **Workspace backup** in the footer to download a local file with your settings, drafts, private lists, corpus combinations, Name DNA profiles, saved names, and history. To restore it, choose the file in the same dialog, review its contents, and select **Replace workspace**. Install optional lexical packs separately on the receiving device.
+Choose **Workspace backup** in the footer to download your settings, drafts, private lists, corpus combinations, Name DNA profiles, saved names, history, and installed lexical pack versions. On the receiving device, choose the file in the same dialog, review it, and select **Replace workspace**. The pack checklist shows matching versions you can download and flags versions that are unavailable in the current build. Reopen **Workspace backup** to finish the checklist later.
 
 ## Privacy and research
 

@@ -1,7 +1,10 @@
 import { engineNames, familyNamesLimit, nameDnaAdherenceLevels, nameDnaDraftLimit, sanitizeSettings, wordplayTechniques } from '../../../packages/core/index.ts'
 import { importCorpus, maxCorpusFileSize } from '../../../packages/datasets/index.ts'
+import type { PackManifest } from '../../../packages/lexical/types.ts'
+import type { PackReference } from './batches.ts'
 import { builtInCorpusIds, corpusMixLabels, isCustomCorpusId } from './corpus-library.ts'
 import { archivedOrigins, hasNameOriginId } from './name-genealogy.ts'
+import { matchesPack, uniquePackReferences } from './pack-restoration.ts'
 import type { Workspace } from './store.ts'
 
 const format = 'nonameclature-workspace'
@@ -92,6 +95,10 @@ function nameGenealogy(value: unknown) {
 }
 
 const pack = (value: unknown) => object(value) && fields(value, ['id', 'version'])
+const packIdentifier = (value: unknown) => string(value) && /^[\da-z][\da-z._-]{0,79}$/iu.test(value)
+const packReference = (value: Record<string, unknown>) => packIdentifier(value.id) && packIdentifier(value.version)
+  && optional(value.sha256, checksum => string(checksum) && /^[\da-f]{64}$/u.test(checksum))
+const packReferences = (value: unknown): value is PackReference[] => withUniqueIds(value, packReference)
 const dnaStyle = (value: Record<string, unknown>) => limit(value.examples, nameDnaDraftLimit) && limit(value.avoid, nameDnaDraftLimit)
   && nameDnaAdherenceLevels.some(level => level === value.adherence)
 const dna = (value: unknown) => object(value) && fields(value, ['profileId', 'profileName']) && boolean(value.learn)
@@ -115,6 +122,7 @@ function validate(value: unknown): value is Workspace {
     || !withUniqueIds(value.corpusCombinations, mix => limit(mix.name, 64) && choice(mix.mix, corpusMixLabels) && weightMap(mix.weights))
     || !withUniqueIds(value.collections, collection => string(collection.name) && array(collection.items, result))
     || !optional(value.genealogy, nameGenealogy)
+    || !optional(value.packRestore, packReferences)
     || !withUniqueIds(value.history, entry => typeof entry.createdAt === 'number' && Number.isFinite(new Date(entry.createdAt).getTime())
       && boolean(entry.usedCustom) && object(entry.settings) && weightMap(entry.weights) && array(entry.results, result)
       && array(entry.lexicalPacks, pack) && optional(entry.semanticModel, pack) && optional(entry.variationOf, string)
@@ -126,8 +134,12 @@ function validate(value: unknown): value is Workspace {
       && limit(draft.name, 64) && limit(draft.words, maxCorpusFileSize))
 }
 
-export function createWorkspaceBackup(workspace: Workspace) {
-  return JSON.stringify({ format, version, workspace }, null, 2)
+export function createWorkspaceBackup(workspace: Workspace, installed?: readonly PackManifest[]) {
+  const packRestore = workspace.packRestore?.filter(reference => !installed?.some(pack => matchesPack(reference, pack)))
+  return JSON.stringify({
+    format, version, workspace: { ...workspace, packRestore: packRestore?.length ? packRestore : undefined },
+    lexicalPacks: installed && uniquePackReferences(installed),
+  }, null, 2)
 }
 
 export function parseWorkspaceBackup(text: string): Workspace {
@@ -135,9 +147,14 @@ export function parseWorkspaceBackup(text: string): Workspace {
   try { file = JSON.parse(text) } catch { throw new Error('This file is not a readable JSON backup.') }
   if (!object(file) || file.format !== format) throw new Error('Choose a Nonameclature workspace backup.')
   if (file.version !== version) throw new Error('This workspace backup uses an unsupported version.')
-  if (!validate(file.workspace)) throw new Error('The backup contains incomplete or invalid workspace data.')
+  if (!validate(file.workspace) || (file.lexicalPacks !== undefined && !packReferences(file.lexicalPacks))) {
+    throw new Error('The backup contains incomplete or invalid workspace data.')
+  }
   const workspace = file.workspace
-  return { ...workspace, settings: sanitizeSettings(workspace.settings),
+  const historical = workspace.history.flatMap(entry => [...entry.lexicalPacks, ...(entry.semanticModel ? [entry.semanticModel] : [])])
+    .filter(packReference)
+  const packRestore = uniquePackReferences([...(workspace.packRestore ?? []), ...(file.lexicalPacks ?? historical)])
+  return { ...workspace, settings: sanitizeSettings(workspace.settings), packRestore: packRestore.length ? packRestore : undefined,
     collections: workspace.collections.map(entry => ({ ...entry, items: archivedOrigins(entry.items, 'collection', entry.id) })),
     history: workspace.history.map(entry => ({
       ...entry, settings: sanitizeSettings(entry.settings), results: archivedOrigins(entry.results, 'history', entry.id),

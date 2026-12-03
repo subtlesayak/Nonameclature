@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Download, Library } from 'lucide-react'
-import { packCatalog } from '../../../../packages/lexical/catalog.ts'
-import { semanticPack } from '../../../../packages/lexical/semantic-catalog.ts'
 import type { PackManifest, VocabularyScript } from '../../../../packages/lexical/types.ts'
 import { installPack, listInstalledPacks, removePack } from '../lexicalPacks.ts'
+import { downloadablePacks } from '../pack-restoration.ts'
 import { useStudio } from '../store.ts'
 
 const packUrl = (path: string) => new URL(path, document.baseURI)
 const size = (bytes: number) => bytes < 1_000_000 ? Math.max(1, Math.round(bytes / 1000)) + ' KB' : (bytes / 1_000_000).toFixed(1) + ' MB'
-const downloadablePacks = [...packCatalog, semanticPack]
 
 export function LexicalPacks({ notify }: { notify: (message: string) => void }) {
   const [installed, setInstalled] = useState<PackManifest[]>([])
@@ -38,7 +36,7 @@ export function LexicalPacks({ notify }: { notify: (message: string) => void }) 
     setError('')
     try {
       if (remove) await removePack(pack.id)
-      else await installPack(pack, packUrl(pack.path))
+      else await installPack(pack)
       if (remove && pack.kind === 'embeddings') setSemanticRanking(false)
       const updated = await listInstalledPacks()
       if (remove) {

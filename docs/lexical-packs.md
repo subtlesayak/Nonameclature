@@ -24,6 +24,8 @@ After downloading **English Semantic Model**, enable **Use local semantic rankin
 
 A download sends a request for the static pack file. It does not send your brief, results, or custom corpus. Removing a pack removes its local copy. An update replaces the installed version after the new download passes verification. Each catalog entry records its version, upstream revision, archive and pack digests, distribution paths, and accompanying licenses.
 
+**Workspace backup** records installed pack IDs, versions, and SHA-256 digests. The backup carries version metadata, and pack files download separately when you choose a matching version from the restore checklist. The checklist uses the app’s catalog and reports older versions without a matching download. Older backups use the most recent version of each pack recorded in their history. Saved generations retain their own pack references. Reproducing a batch also requires its original app build, settings, and corpora.
+
 ## Rebuild the packs
 
 The tracked artifacts let contributors run tests and build the app without contacting the upstream dictionaries. To reproduce or inspect the inputs, download these exact files into an input directory, preserving the filenames in the left column.

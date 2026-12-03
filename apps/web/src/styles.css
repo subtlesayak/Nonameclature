@@ -320,6 +320,13 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
 .dialog-header h2 { font-size: 1.08rem; margin: 0; font-weight: 660; letter-spacing: -.03em; }
 .dialog-content, .detail-body, .detail-preview { padding: 1rem; }
 .dialog-content p, .detail-preview p, .detail-body p { color: var(--muted); font-size: .86rem; margin: 0; }
+.backup-packs { display: grid; gap: .45rem; list-style: none; padding: 0; margin: 0; }
+.backup-packs li {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem;
+  border: 1px solid var(--line); border-radius: .5rem; padding: .55rem .68rem; overflow-wrap: anywhere;
+}
+.backup-packs strong { font-size: .85rem; }
+.backup-packs strong span { font-weight: 540; }
 .quick-preset-form { gap: .65rem; }
 .quick-preset-options {
   max-height: clamp(6rem, 100dvh - 26rem, 16rem); overflow-y: auto;

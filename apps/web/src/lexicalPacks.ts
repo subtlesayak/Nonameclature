@@ -50,9 +50,9 @@ async function decompress(bytes: ArrayBuffer, manifest: PackManifest) {
   return new Uint8Array(output)
 }
 
-export async function installPack(manifest: PackManifest, url: URL) {
-  const response = await fetch(url, { credentials: 'same-origin' })
-  if (!response.ok) throw Error('The pack could not be downloaded. Check your connection and try again.')
+export async function installPack(manifest: PackManifest) {
+  const response = await fetch(new URL(manifest.path, document.baseURI), { credentials: 'same-origin' }).catch(() => undefined)
+  if (!response?.ok) throw Error('The pack could not be downloaded. Check your connection and try again.')
   const bytes = await response.arrayBuffer()
   if (bytes.byteLength !== manifest.bytes) throw Error('The downloaded pack has the wrong size.')
   const checksum = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))

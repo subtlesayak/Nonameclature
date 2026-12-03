@@ -3,6 +3,7 @@ import type { StudioResult } from './name-genealogy.ts'
 
 export type ResultView = 'studio' | 'wordplay' | 'shared'
 export type PackVersion = { id: string; version: string }
+export type PackReference = PackVersion & { sha256?: string }
 
 export type Batch = {
   settings: Settings

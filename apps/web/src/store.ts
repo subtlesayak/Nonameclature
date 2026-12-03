@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { defaultNameDnaAdherence, defaultSettings, familyNamesLimit, nameDnaAdherence, nameDnaDraftLimit, sanitizeSettings,
   type Dataset, type NameDnaAdherence, type Result, type Scores, type Settings } from '../../../packages/core/index.ts'
 import { maxCorpusFileSize, modeWeights } from '../../../packages/datasets/index.ts'
-import type { Batch, HistoryEntry } from './batches.ts'
+import type { Batch, HistoryEntry, PackReference } from './batches.ts'
 import { builtInCorpusIds, corpusDraftFor, isCustomCorpusId, type CorpusCombination, type CorpusDraft } from './corpus-library.ts'
 import { archivedOrigins, savedAncestry, trackVariations, type NameGenealogy, type NameOrigin, type StudioResult } from './name-genealogy.ts'
 
@@ -27,7 +27,7 @@ export type Workspace = {
   customCorpora: Dataset[]; corpusDrafts: Record<string, CorpusDraft>; corpusEditorId: string
   corpusCombinations: CorpusCombination[]; collections: Collection[]; previousWeights: Record<string, number>
   seedLocked: boolean; history: HistoryEntry[]; familyNames: string; semanticRanking: boolean
-  nameDna: NameDnaDraft; genealogy?: NameGenealogy
+  nameDna: NameDnaDraft; genealogy?: NameGenealogy; packRestore?: PackReference[]
 }
 
 const initialWorkspace: Workspace = {
@@ -221,6 +221,7 @@ type Studio = Workspace & {
   removeNameProfile: () => void
   recordBatch: (batch: Batch, parent?: NameOrigin) => void
   clearHistory: () => void
+  clearPackRestore: () => void
   setCorpusWeight: (id: string, weight: number) => void
   setCorpusEnabled: (id: string, enabled: boolean) => void
   disableCorpora: () => void
@@ -322,6 +323,7 @@ export const useStudio = create<Studio>()((_set, get) => ({
   clearHistory: () => change(state => ({
     ...state, history: [], genealogy: state.genealogy && savedAncestry(state.genealogy, state.collections.flatMap(collection => collection.items)),
   })),
+  clearPackRestore: () => change(state => ({ ...state, packRestore: undefined })),
   setCorpusWeight: (id, weight) => change(state => corpusIds(state).includes(id) ? updateWeights(state, { [id]: weight }) : state),
   setCorpusEnabled: (id, enabled) => change(state => {
     if (!corpusIds(state).includes(id)) return state
