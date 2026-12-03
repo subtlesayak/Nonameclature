@@ -22,6 +22,13 @@ test('opens a preset in Markov and generates from it offline', async ({ page, co
   await cards.first().getByRole('button', { name: /^View details for / }).click()
   await expect(page.getByRole('dialog').getByText('Not assessed', { exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
+  await page.getByText('Advanced controls', { exact: true }).click()
+  const syllables = page.getByLabel('Syllables (0 = any)', { exact: true })
+  await syllables.fill('2')
+  await page.getByRole('button', { name: 'Generate names', exact: true }).click()
+  await expect(page.getByText('Syllable counts may be unavailable for this mix.', { exact: false })).toBeVisible()
+  await expect(cards).toHaveCount(0)
+  await syllables.fill('0')
 
   const savedBrief = 'An open-source app that connects cameras across manufacturers.'
   const savedInspiration = 'Camera, Camaraderie, Optics, Connection, Together'

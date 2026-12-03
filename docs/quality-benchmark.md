@@ -120,3 +120,11 @@ npm run benchmark -- --suite workflows --label beta --lexical-packs --without-ti
 All three suites returned zero duplicates within batches. The Japanese, Swahili, and historical English fixtures returned four, nine, and six candidates respectively per ten requested. The sound-alike fixture returned one candidate per ten requested under its phonetic and syllable requirements.
 
 Human ratings are pending. The automated runs measure spelling differences and constraint compliance. The blind review measures creative fit, ease of pronunciation, diversity of ideas, recognizable wordplay, and recall.
+
+### Markov pronunciation in mixed corpora
+
+Markov applies the English spelling estimate when English training data supports every transition used to build the name and at least one transition is specific to that data. It checks copied inspiration prefixes and each part of a joined name. Pronunciation remains unassessed when that evidence is missing. For compatibility, an explicit syllable filter still uses the English spelling estimator for wholly unlabelled input when it can parse the spelling.
+
+This intentionally changes some seeded rankings across builds. Against the saved beta reports and the same pack versions, the ordered names changed in 2 of 24 core batches and 6 of 15 workflow batches. The 12 vocabulary batches matched. Fill, constraint compliance, and duplicate rates stayed constant across all three suites. Workflow edit-distance diversity rose from 0.576 to 0.587. The Latin spelling reading proxy moved from 1.000 to 0.993.
+
+For the seed `field-notes-01` and the inspirations `Sayak, Sajith, Sheenu, Savanna`, the Indian given names corpus at weight 100 plus English at weight 1 still returned 12 guided names. The old scoring assigned all 12 an English pronunciation estimate. The new scoring leaves their pronunciation unassessed.

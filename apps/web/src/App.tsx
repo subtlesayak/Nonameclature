@@ -118,6 +118,8 @@ export function App() {
   const joinSuggestion = shown?.settings.method === 'markov' && shown.settings.mix === 'join'
     && (shown.results.length < shown.settings.count || shown.settings.words.trim() && shown.results.some(item => !item.sources.length))
     ? 'For more joined names, increase Maximum length, include fewer corpora, or try Weighted.' : undefined
+  const syllableSuggestion = shown?.settings.method === 'markov' && shown.settings.syllables > 0 && !shown.results.length
+    ? 'Syllable counts may be unavailable for this mix. Set Syllables to 0 to include names without a count.' : undefined
 
   function setStatus(text: string) {
     setStatusEvent(previous => ({ text, count: previous.count + 1 }))
@@ -363,7 +365,7 @@ export function App() {
       ? `Seed ${pastBatch.settings.seed || '(empty)'}${pastBatch.usedCustom ? ' · Custom corpus used' : ''}`
       : previousBatch ? 'Showing the previous batch. Generate again to use your current selections.'
         : shown?.settings.method === 'dna' && shown.results.length < shown.settings.count
-        ? 'Add examples in the same script or relax a filter for a larger batch.' : joinSuggestion}
+        ? 'Add examples in the same script or relax a filter for a larger batch.' : syllableSuggestion ?? joinSuggestion}
     items={(busyHere ? generator.preview : undefined) ?? shown?.results ?? []} favorite={studio.collections[0]}
     onToggle={item => save('favorites', item)} onOpen={setDetails}
     busy={busyHere} error={generator.requestView === resultView ? generator.error : ''}

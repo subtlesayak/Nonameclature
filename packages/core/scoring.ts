@@ -28,13 +28,13 @@ function sourceRetention(name: string, term: readonly string[]) {
 }
 
 export function makeScorer(topics: readonly string[], corpus: readonly string[], settings: Settings,
-  { lexical, matches = [], semantic, assumeEnglish = true }: {
-    lexical?: LexicalIndex; matches?: readonly LexicalMatch[]; semantic?: SemanticScorer; assumeEnglish?: boolean
+  { lexical, matches = [], semantic }: {
+    lexical?: LexicalIndex; matches?: readonly LexicalMatch[]; semantic?: SemanticScorer
   } = {}) {
   const corpusIndex = new CorpusSimilarity(corpus)
   const topicSamples = topics.map(term => ({ term, letters: graphemes(term) }))
   const relatedTopics = new Map(matches.map(match => [match.word, match.weight]))
-  return (candidate: Candidate): Result => {
+  return (candidate: Candidate, assumeEnglish = true): Result => {
     const name = normalize(candidate.name)
     const letters = graphemes(name)
     const sourceForm = candidate.evidence?.form

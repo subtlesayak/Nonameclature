@@ -35,6 +35,8 @@ The studio advances an unchanged seed after a completed run, using suffixes such
 
 If you select **Markov**, the engine uses recognizable fragments from **Inspiration words**. Clear that field to train from the selected corpora alone. Use **Corpora → Disable all** to generate from the supplied inspiration alone. **Join by position** reserves room for the inspiration and each corpus part, shortening source material when the length limit is tight. This changes seeded joined Markov batches that use inspiration. For more room, raise **Maximum length** or include fewer corpora.
 
+Markov gives a name an English pronunciation estimate when English training data supports its spelling. A mix can contain names with estimates and names with pronunciation unassessed. Set **Syllables** to **0** to include names without a count.
+
 Open **History** above the results to review up to 20 completed batches in the same browser. Reopening a batch keeps your current brief and controls in place.
 
 ### Explore the Wordplay Lab

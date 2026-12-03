@@ -30,6 +30,7 @@ export function Advanced({ settings, update, setRankingWeight, randomize, seedLo
       <div className="field-grid">
         {numberFields.map(([key, label, min, max, step]) => <label key={key}>{label}
           <input type="number" min={min} max={max} step={step} value={Number.isFinite(settings[key]) ? settings[key] : ''}
+            aria-describedby={key === 'syllables' ? 'syllable-filter-hint' : undefined}
             onChange={event => update({ [key]: event.target.valueAsNumber })} />
         </label>)}
         {textFields.map(([key, label]) => <label key={key}>{label}
@@ -45,6 +46,7 @@ export function Advanced({ settings, update, setRankingWeight, randomize, seedLo
           </select>
         </label>
       </div>
+      <p className="field-hint" id="syllable-filter-hint">Set Syllables to 0 to include names without a syllable count.</p>
       <label className="check"><input type="checkbox" checked={settings.backoff} onChange={event => update({ backoff: event.target.checked })} /> Back off to shorter patterns</label>
       <fieldset className="rank-controls">
         <legend>Ranking weights</legend>

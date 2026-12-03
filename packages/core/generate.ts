@@ -62,7 +62,7 @@ export function nameConstraints(settings: Settings, lexical?: LexicalIndex, engl
   const include = canonicalName(settings.includes, settings.mode)
   const exclude = canonicalName(settings.excludes, settings.mode)
   const target = graphemes(canonicalName(settings.target, settings.mode))
-  return (candidate: string, evidence?: Candidate) => {
+  return (candidate: string, evidence?: Candidate, allowMarkovEstimate = englishMarkov) => {
     const name = canonicalName(candidate, settings.mode)
     const tokens = graphemes(name)
     const matches = tokens.length >= settings.min && tokens.length <= settings.max
@@ -74,7 +74,7 @@ export function nameConstraints(settings: Settings, lexical?: LexicalIndex, engl
       const guide = readingGuide(evidence)
       if (guide) return guide.kind === 'syllable' && guide.units.length === settings.syllables
       const language = evidence.method === 'meaning' ? evidence.meanings?.[0]?.language : evidence.evidence?.form?.language
-      if ((language && language !== 'en') || (evidence.method === 'markov' && !englishMarkov)) return false
+      if ((language && language !== 'en') || (evidence.method === 'markov' && !allowMarkovEstimate)) return false
     }
     const known = lexical?.syllables(name)
     return known?.length ? known.includes(settings.syllables) : estimateSyllables(name) === settings.syllables
@@ -161,15 +161,12 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
     const fragment = prefix.join('')
     return fragment.startsWith(requiredPrefix) || requiredPrefix.startsWith(fragment)
   })
-  const englishMarkov = !active.length || active.some(({ dataset }) => dataset.language === 'en' || dataset.language === 'und')
-  const valid = nameConstraints(settings, lexical, englishMarkov)
+  const unlabelledMarkov = active.every(({ dataset }) => !dataset.words.length || dataset.language === 'und')
+  const valid = nameConstraints(settings, lexical)
   const scoreContext = { lexical, matches: vocabulary.matches, semantic }
   const score = makeScorer(topics, training.map(name => canonicalName(name, settings.mode)), settings, scoreContext)
   const markovScore = useMarkov ? makeScorer(topics, unique([...markovTrainingRows(markovInputs, settings.mix), ...training, ...guidance])
-    .map(name => canonicalName(name, settings.mode)), settings, {
-    ...scoreContext,
-    assumeEnglish: englishMarkov,
-  }) : score
+    .map(name => canonicalName(name, settings.mode)), settings, scoreContext) : score
   const pool = new Set<string>()
   const results: Result[] = []
   const target = graphemes(canonicalName(settings.target, settings.mode))
@@ -190,10 +187,13 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
     if (shouldCancel()) break
     const method = settings.method === 'hybrid' ? pick(hybridMethods[settings.mode], random)! : settings.method
     let candidate: Candidate | undefined
+    let englishSupported = true
     if (method === 'markov') {
       const anchor = preferred.length && attempt % 5 !== 0 ? pick(preferred, random) : undefined
-      const name = markov?.(random, settings.max, anchor?.prefix)
-      if (name) {
+      const sampled = markov?.sampleName(random, settings.max, anchor?.prefix)
+      if (sampled) {
+        const { name } = sampled
+        englishSupported = sampled.englishSupported
         const sources = anchors.filter(({ prefix }) => name.includes(prefix.join(''))).map(({ word }) => word)
         candidate = { name, method, sources, explanation: sources.length ? 'Shaped by your inspiration words'
           : guidance.length ? 'Sampled from the Markov model' : 'Learned from the active corpora' }
@@ -201,9 +201,9 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
     } else if (method !== 'ai' && method !== 'mutation') candidate = engine[method](random)
     if (!candidate) continue
     const name = canonicalName(candidate.name, settings.mode)
-    if (pool.has(name) || !valid(name, candidate)) continue
+    if (pool.has(name) || !valid(name, candidate, englishSupported || unlabelledMarkov)) continue
     const scorer = method === 'markov' ? markovScore : score
-    const ranked = scorer({ ...candidate, name: displayName(name, settings.mode) })
+    const ranked = scorer({ ...candidate, name: displayName(name, settings.mode) }, englishSupported)
     if (ranked.scores.novelty >= settings.novelty) {
       pool.add(name)
       results.push(ranked)

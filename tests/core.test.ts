@@ -33,6 +33,16 @@ describe('Markov model', () => {
     expect(trainMarkov(weights(75), markov)(() => .5, 10)).toBe('amber')
     expect(trainMarkov(weights(25), markov)(() => .5, 10)).toBe('velor')
   })
+  it('keeps English spelling evidence specific to the sampled transitions', () => {
+    const english = { dataset: { ...corpus(['amber']), language: 'en' }, weight: 1 }
+    const indian = { dataset: { ...corpus(['sayak']), language: 'mul' }, weight: 100 }
+    const sample = trainMarkov([english, indian], { ...markov, order: 5 })
+    expect(sample.sampleName(() => .5, 12, ['a', 'm'])).toEqual({ name: 'amber', englishSupported: true })
+    expect(sample.sampleName(() => .5, 12, ['s', 'a'])).toEqual({ name: 'sayak', englishSupported: false })
+
+    const shared = trainMarkov([english, { ...indian, dataset: { ...indian.dataset, words: ['amber'] } }], markov)
+    expect(shared.sampleName(() => 0, 12)).toEqual({ name: 'amber', englishSupported: false })
+  })
   it('joins corpora by position and stops at the shorter corpus', () => {
     const sample = trainMarkov([{ dataset: corpus(['foo', 'extra']), weight: 1 }, { dataset: corpus(['bar']), weight: 1 }],
       { ...markov, order: 5, mix: 'join' })
@@ -118,6 +128,14 @@ describe('generation and corpus handling', () => {
     expect(results).toHaveLength(settings.count)
     expect(results.every(item => item.sources.length && /^(day|dari|shae|dava)/i.test(item.name)
       && item.name.split(' ').length === 4 && graphemes(item.name).length <= settings.max)).toBe(true)
+  })
+  it('does not score Indian-guided names as English when a small English list is included', () => {
+    const settings = { ...defaultSettings, method: 'markov' as const, words: 'Sayak, Sajith, Sheenu, Savanna' }
+    const corpora = activeDatasets({ 'indian-given-names': 100, studio: 1 })
+    const results = generate(settings, corpora)
+    expect(results).toHaveLength(settings.count)
+    expect(results).toEqual(generate(settings, corpora))
+    expect(results.every(item => item.sources.length && item.scores.pronunciation === null)).toBe(true)
   })
   it('supports every procedural method and bounded variants', () => {
     for (const method of ['markov', 'blend', 'phonetic', 'syllable', 'roots', 'wordplay'] as const) {
