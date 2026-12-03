@@ -1,0 +1,551 @@
+[
+  {
+    "slug": "general",
+    "title": "General naming",
+    "packet": "65c9c68659bd8924",
+    "trials": [
+      {
+        "id": "repair-cafe",
+        "brief": "A neighborhood repair cafe where volunteers mend broken objects and teach practical skills.",
+        "words": "repair, mend, reuse, neighbor",
+        "language": "en",
+        "wordplay": false,
+        "lists": [
+          {
+            "id": "70a42dbaadeb",
+            "names": [
+              "Neighbour",
+              "Viarepair",
+              "Repaing",
+              "Reuseghbor",
+              "Repairxing"
+            ]
+          },
+          {
+            "id": "22196ef6feb5",
+            "names": [
+              "Neighbour",
+              "Viarepair",
+              "Repaing",
+              "Reuseghbor",
+              "Mendarn"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "urban-garden",
+        "brief": "A small seed company for balcony gardens and edible plants in crowded cities.",
+        "words": "seed, balcony, sprout, urban",
+        "language": "en",
+        "wordplay": false,
+        "lists": [
+          {
+            "id": "f2b943edc283",
+            "names": [
+              "Seedlcony",
+              "Seednister",
+              "Seedrnel",
+              "Sprospud",
+              "City-like"
+            ]
+          },
+          {
+            "id": "39e2d424ab37",
+            "names": [
+              "Seednister",
+              "Seedlcony",
+              "Seedrnel",
+              "Sprospud",
+              "City-like"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "camera-sync",
+        "brief": "A camera interoperability utility that synchronizes lenses and cameras without depending on a single manufacturer.",
+        "words": "lens, sync, camera, connection",
+        "language": "en",
+        "wordplay": false,
+        "lists": [
+          {
+            "id": "ae06848f1c18",
+            "names": [
+              "Lensective",
+              "Connecsync",
+              "Lensmera",
+              "Focalsync",
+              "Lensync"
+            ]
+          },
+          {
+            "id": "899f74a7d538",
+            "names": [
+              "Lensmera",
+              "Lensective",
+              "Connecsync",
+              "Focalsync",
+              "Lensync"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "offline-trail",
+        "brief": "An offline map app that makes route finding simple when hiking and records waypoints.",
+        "words": "trail, map, waypoint, compass",
+        "language": "en",
+        "wordplay": false,
+        "lists": [
+          {
+            "id": "4d324d0654e2",
+            "names": [
+              "Mapction",
+              "Compass",
+              "Trailead",
+              "Viamap",
+              "Mapail"
+            ]
+          },
+          {
+            "id": "509409f9062c",
+            "names": [
+              "Mapction",
+              "Viamap",
+              "Mapail",
+              "Maping",
+              "Compass"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bird-photographer",
+        "brief": "A playful handle for a birder who photographs herons by the water at dawn.",
+        "words": "heron, marsh, dawn, bird",
+        "language": "en",
+        "wordplay": false,
+        "lists": [
+          {
+            "id": "50719f87379b",
+            "names": [
+              "birdron",
+              "birdirt",
+              "birdoll",
+              "dawnird",
+              "dawnron"
+            ]
+          },
+          {
+            "id": "7fb85cec8929",
+            "names": [
+              "birdirt",
+              "birdoll",
+              "birdron",
+              "dawnird",
+              "dawnron"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "software-maker",
+        "brief": "A compact public handle for a developer who writes tiny terminal tools and works with text.",
+        "words": "shell, code, terminal, byte",
+        "language": "en",
+        "wordplay": false,
+        "lists": [
+          {
+            "id": "29d1d5d19e58",
+            "names": [
+              "shellode",
+              "byteode",
+              "codeyte",
+              "shellminal",
+              "terming"
+            ]
+          },
+          {
+            "id": "cc22cc52298e",
+            "names": [
+              "shellode",
+              "byteode",
+              "codeyte",
+              "shellminal",
+              "shellapace"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "tidal-archive",
+        "brief": "A keeper of a moonlit tidal archive whose people catalogue memories carried by the ocean.",
+        "words": "tide, moon, memory, archive",
+        "language": "en",
+        "wordplay": false,
+        "lists": [
+          {
+            "id": "a6cb4ca1206c",
+            "names": [
+              "Memotide",
+              "Aquaarchive",
+              "Aquamoon",
+              "Memoarchive",
+              "Memomemory"
+            ]
+          },
+          {
+            "id": "1c5f79b69285",
+            "names": [
+              "Memotide",
+              "Aquaarchive",
+              "Memoarchive",
+              "Aquamoon",
+              "Tidoon"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "forest-haven",
+        "brief": "A settlement in an old forest with warm lights and a quiet river running under the paths.",
+        "words": "willow, fern, river, refuge",
+        "language": "en",
+        "wordplay": false,
+        "lists": [
+          {
+            "id": "20539abf235a",
+            "names": [
+              "Willfern",
+              "Vanafern",
+              "Riverllow",
+              "Aquafern",
+              "Riverrcourse"
+            ]
+          },
+          {
+            "id": "a599f34cc93d",
+            "names": [
+              "Willfern",
+              "Vanafern",
+              "Riverllow",
+              "Aquafern",
+              "Noviandra"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "vocabulary",
+    "title": "Vocabulary and wordplay",
+    "packet": "da1111247bf2939a",
+    "trials": [
+      {
+        "id": "japanese-moonlit-library",
+        "brief": "An observatory library where stories are visible under moonlight.",
+        "words": "light, moon, story",
+        "language": "ja",
+        "wordplay": false,
+        "lists": [
+          {
+            "id": "cfaaec0bad5c",
+            "names": [
+              "光月",
+              "月光",
+              "月",
+              "光"
+            ]
+          },
+          {
+            "id": "e2a04fafdee5",
+            "names": [
+              "光月",
+              "月光",
+              "月",
+              "光"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "swahili-water-crossing",
+        "brief": "A guiding service for travelers who use bridges and ferries.",
+        "words": "bridge, water, wind",
+        "language": "sw",
+        "wordplay": false,
+        "lists": [
+          {
+            "id": "d67474bf6413",
+            "names": [
+              "Maji Upepo",
+              "Upepo Maji",
+              "Daraja",
+              "Daraja Maji",
+              "Maji Daraja"
+            ]
+          },
+          {
+            "id": "820bf63bc77a",
+            "names": [
+              "Maji Upepo",
+              "Upepo Maji",
+              "Daraja",
+              "Daraja Maji",
+              "Maji Daraja"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "historical-garden",
+        "brief": "An online garden diary with a name inspired by the history of words.",
+        "words": "garden, river, flower",
+        "language": "en",
+        "wordplay": false,
+        "lists": [
+          {
+            "id": "8b375d4ba550",
+            "names": [
+              "flower",
+              "garden",
+              "flower_garden",
+              "garden_flower",
+              "gardin"
+            ]
+          },
+          {
+            "id": "b39578f795df",
+            "names": [
+              "flower",
+              "garden",
+              "flower_garden",
+              "garden_flower",
+              "gardin"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "repair-as-inlay",
+        "brief": "A tool to document durable object repair and promote material reuse.",
+        "words": "repair, reuse, patch",
+        "language": "en",
+        "wordplay": true,
+        "lists": [
+          {
+            "id": "4ce0598c4c19",
+            "names": [
+              "Recycle",
+              "Fixing",
+              "Reusycle",
+              "Fixture",
+              "Speckle"
+            ]
+          },
+          {
+            "id": "1e999bc11e15",
+            "names": [
+              "Recycle",
+              "Speckle",
+              "Repaixing",
+              "Reuse",
+              "Fixing"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "style",
+    "title": "Matching a naming style",
+    "packet": "2c04667295dea701",
+    "trials": [
+      {
+        "id": "style-short-character-names",
+        "brief": "Name a character in a cozy adventure. Look for a warm, short name with two clear beats that feels at home alongside the examples.",
+        "words": "Milo, Nico, Luca",
+        "language": "en",
+        "wordplay": false,
+        "lists": [
+          {
+            "id": "eee93dc7d36e",
+            "names": [
+              "Mica",
+              "Nila",
+              "Mula",
+              "Muco",
+              "Lulo"
+            ]
+          },
+          {
+            "id": "b972e12cc492",
+            "names": [
+              "Nicnico",
+              "Milmilo",
+              "Nicluca",
+              "Lucmilo",
+              "Lucnico"
+            ]
+          }
+        ],
+        "style": true
+      },
+      {
+        "id": "style-lyrical-place-names",
+        "brief": "Name a settlement on a coastal fantasy map. Look for flowing vowel sounds, a soft ending, and a cadence that fits the examples.",
+        "words": "Aveloria, Selennia, Mirelune, Elowara",
+        "language": "en",
+        "wordplay": false,
+        "lists": [
+          {
+            "id": "1b43feb22d43",
+            "names": [
+              "Mirelowara",
+              "Elowaraia",
+              "Avelowara",
+              "Melowaraia",
+              "Elowarawara"
+            ]
+          },
+          {
+            "id": "40af0630d1ef",
+            "names": [
+              "Mirelunia",
+              "Avelore",
+              "Elewaria",
+              "Aloloria",
+              "Avowara"
+            ]
+          }
+        ],
+        "style": true
+      },
+      {
+        "id": "style-devanagari-given-names",
+        "brief": "Name a character in a Hindi short story. Look for a short given name with a rhythm and written shape similar to the examples.",
+        "words": "कमल, नयन, किरण, तरंग, चंदन",
+        "language": "hi",
+        "wordplay": false,
+        "lists": [
+          {
+            "id": "5134814fc092",
+            "names": [
+              "तयण",
+              "कियल",
+              "करंन",
+              "किमन",
+              "नदग"
+            ]
+          },
+          {
+            "id": "63fb85d891f2",
+            "names": [
+              "चंदनरण",
+              "नयनदल",
+              "तरंकमल",
+              "किरणरण",
+              "चंदनयन"
+            ]
+          }
+        ],
+        "style": true
+      },
+      {
+        "id": "style-two-devanagari-examples",
+        "brief": "Choose a short name for a Hindi story character. Use the two example names as a guide to written style.",
+        "words": "कमल, नयन",
+        "language": "hi",
+        "wordplay": false,
+        "lists": [
+          {
+            "id": "1e06335e39cd",
+            "names": [
+              "कमलयन",
+              "नयनमल",
+              "कमकमल",
+              "कमलमल",
+              "नयकमल"
+            ]
+          },
+          {
+            "id": "6ba65f4fc0bd",
+            "names": [
+              "नयमल",
+              "कमयन"
+            ]
+          }
+        ],
+        "style": true
+      }
+    ]
+  },
+  {
+    "slug": "pronunciation",
+    "title": "Spelling and pronunciation",
+    "packet": "f0bcc3c438e57ae9",
+    "trials": [
+      {
+        "id": "markov-joined-inspiration",
+        "brief": "A name built around four invented inspirations.",
+        "words": "dayan, darith, shaeli, davanna",
+        "language": "en",
+        "wordplay": false,
+        "lists": [
+          {
+            "id": "1792e82b9f4c",
+            "names": [
+              "Dari Pax Bit Isa",
+              "Shae Cor Bit Fir",
+              "Shae Aer Rcu Kar",
+              "Shae Duo Bit Oth",
+              "Dari Ler Bit Fen"
+            ]
+          },
+          {
+            "id": "917d161f004d",
+            "names": [
+              "Shae Cor Bit Fir",
+              "Shae Aer Rcu Kar",
+              "Shae Duo Bit Oth",
+              "Shae Pax Bit Dov",
+              "Dayp Pax Bit Sil"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "markov-inspiration-only",
+        "brief": "A handle drawn from a short list of invented names.",
+        "words": "dayan, darith, shaeli, davanna",
+        "language": "en",
+        "wordplay": false,
+        "lists": [
+          {
+            "id": "c876bb624735",
+            "names": [
+              "dayaneli",
+              "dayanth",
+              "shaeshaeli",
+              "dayanrith",
+              "dayashaeli"
+            ]
+          },
+          {
+            "id": "af3becfd38cb",
+            "names": [
+              "dayaneli",
+              "dayanth",
+              "shaelieli",
+              "dyashaeli",
+              "dayanrith"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

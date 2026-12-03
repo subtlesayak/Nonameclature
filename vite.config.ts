@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
 import { defineConfig, type Plugin } from 'vite'
 import { buildLandingPages, metadataHead } from './apps/web/build-landing-pages.ts'
+import { buildReviewPages } from './apps/web/build-review-pages.ts'
 import { home } from './apps/web/landing-content.ts'
 
 const outDir = resolve(import.meta.dirname, 'dist')
@@ -14,6 +15,7 @@ function offlineCache(): Plugin {
     apply: 'build',
     closeBundle() {
       buildLandingPages(outDir)
+      buildReviewPages(outDir)
       const notices = resolve(outDir, 'notices')
       mkdirSync(notices, { recursive: true })
       for (const file of ['MARKOV-LICENSE.txt', 'INSTRUMENT-SERIF-LICENSE.txt', 'GEIST-LICENSE.txt', 'FAKER-LICENSE.txt']) {

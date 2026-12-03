@@ -70,6 +70,8 @@ For a separate WordNet smoke check, use **Double meaning** with `heartbeat, rhyt
 
 ## Human review
 
+Reviewers can open the four current forms directly in a browser. They download their ratings as JSON and return the file to the person who shared the review. The Pages build includes the anonymous trials and keeps the version keys in the local review workspace. [Live blind reviews](https://subtlesayak.github.io/Nonameclature/review/)
+
 Prepare two benchmark reports from distinct revisions or configurations using the same suite and seeds. Use a distinct label for each. The review form picks one shared seed per brief and presents up to five names per version. It assigns the lists opaque IDs and shuffles the version order per brief.
 
 ```sh

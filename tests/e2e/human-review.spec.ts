@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, readdir, writeFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -95,4 +95,42 @@ test('can finish and download a review when document storage is unavailable', as
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download ratings', exact: true }).click()
   expect((await download).suggestedFilename()).toBe('nonameclature-review-synthetic-resume-test-synthetic-storage-blocked.json')
+})
+
+test('publishes anonymous review forms and resumes a hosted review offline', async ({ page, context, request }) => {
+  const routes = ['general', 'vocabulary', 'style', 'pronunciation']
+  const root = new URL('../../dist/review/', import.meta.url)
+  expect((await readdir(root)).sort()).toEqual([...routes, 'index.html'].sort())
+  const sitemap = await request.get('/sitemap.xml')
+  expect(await sitemap.text()).not.toContain('/review/')
+  for (const route of routes) {
+    expect(await readdir(new URL(route + '/', root))).toEqual(['index.html'])
+    const response = await request.get(`/review/${route}/`)
+    expect(response.ok()).toBe(true)
+    const html = await response.text()
+    expect(html).toContain('<meta name="robots" content="noindex">')
+    const data = JSON.parse(html.match(/<script id="packet" type="application\/json">([^<]+)<\/script>/)![1])
+    expect(Object.keys(data).sort()).toEqual(['packet', 'trials'])
+    expect(data.packet).toMatch(/^[a-f0-9]{16}$/)
+    for (const trial of data.trials) {
+      expect(Object.keys(trial).sort()).toEqual(['brief', 'id', 'language', 'lists', 'wordplay', 'words', ...(trial.style ? ['style'] : [])].sort())
+      for (const list of trial.lists) expect(Object.keys(list).sort()).toEqual(['id', 'names'])
+    }
+  }
+
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto('/')
+  await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
+  await context.setOffline(true)
+  await page.goto('/review/')
+  await expect(page.getByRole('heading', { name: 'Blind naming reviews' })).toBeVisible()
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
+  await page.getByRole('link', { name: 'Spelling and pronunciation' }).click()
+  await start(page, 'synthetic-public-review')
+  await rateList(page, '2')
+  await page.getByRole('button', { name: 'Save and continue' }).click()
+  await page.reload()
+  await start(page)
+  await expect(page.getByRole('heading', { name: 'Brief 1 of 2 · List 2' })).toBeFocused()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
