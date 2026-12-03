@@ -34,11 +34,18 @@
   let ratings = {}
   let reviewer = ''
   let order = []
+  let pairedFirst = false
   let nextList = 0
   let storageAvailable = true
 
+  function comparable(trial) {
+    const [first, second] = trial.lists.map(list => list.names)
+    return !!first.length && !!second.length && (first.length !== second.length || first.some((name, index) => name !== second[index]))
+  }
+
   function reviewOrder(code) {
-    return packet.trials.flatMap((trial, trialIndex) => {
+    const trials = pairedFirst ? [...packet.trials].sort((a, b) => Number(comparable(b)) - Number(comparable(a))) : packet.trials
+    return trials.flatMap((trial, trialIndex) => {
       const parity = [...code.toLowerCase() + ':' + trial.id].reduce((hash, character) => hash ^ character.codePointAt(0), 0)
       const lists = parity % 2 ? trial.lists.slice().reverse() : trial.lists
       return lists.map((list, listIndex) => ({ trial, list, trialIndex, listIndex }))
@@ -52,9 +59,13 @@
     catch { storageAvailable = false; return null }
   }
 
-  function checkpoint() {
+  function readCheckpoint() {
+    try { return JSON.parse(readStorage(checkpointKey()) ?? 'null') }
+    catch { return null }
+  }
+
+  function checkpoint(saved = readCheckpoint()) {
     try {
-      const saved = JSON.parse(readStorage(checkpointKey()) ?? 'null')
       if (saved?.format !== 1 || !Number.isInteger(saved.nextList) || saved.nextList < 0 || saved.nextList > order.length) return null
       const entries = order.slice(0, saved.nextList).filter(({ list }) => list.names.length).map(({ list, trial }) => {
         const rating = saved.ratings?.[list.id]
@@ -77,7 +88,7 @@
     if (!storageAvailable) return
     try {
       if ((checkpoint()?.nextList ?? 0) <= nextList) {
-        localStorage.setItem(checkpointKey(), JSON.stringify({ format: 1, nextList, ratings }))
+        localStorage.setItem(checkpointKey(), JSON.stringify({ format: 1, pairedFirst, nextList, ratings }))
       }
       localStorage.setItem(recentReviewerKey, reviewer)
     } catch { storageAvailable = false }
@@ -111,8 +122,10 @@
     if (storageAvailable) element('p', 'Completed lists are saved in this browser. Reopen the same form and use the same reviewer code to continue.')
     const { node, submit } = form('Start or resume review', data => {
       reviewer = data.get('reviewer')
+      const previous = readCheckpoint()
+      pairedFirst = previous?.format !== 1 || previous.pairedFirst === true
       order = reviewOrder(reviewer)
-      const saved = checkpoint()
+      const saved = checkpoint(previous)
       nextList = saved?.nextList ?? 0
       ratings = saved?.ratings ?? {}
       saveCheckpoint()

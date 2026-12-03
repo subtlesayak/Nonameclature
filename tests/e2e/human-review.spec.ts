@@ -99,7 +99,7 @@ test('can finish and download a review when document storage is unavailable', as
 
 test('downloads only finished pairs and keeps independent style ratings when resuming offline', async ({ page, context }, info) => {
   const stylePacket = { ...packet, packet: 'synthetic-partial-review', trials: [
-    { ...packet.trials[0], words: 'Mira, Linden', style: true }, packet.trials[1],
+    packet.trials[1], { ...packet.trials[0], words: 'Mira, Linden', style: true },
   ] }
   const url = await fixture(info.outputPath('review.html'), stylePacket)
   await page.setViewportSize({ width: 320, height: 720 })
@@ -111,8 +111,8 @@ test('downloads only finished pairs and keeps independent style ratings when res
   await start(page)
   const partial = page.getByRole('button', { name: 'Download ratings so far', exact: true })
   const firstNames = await page.getByRole('listitem').allTextContents()
-  const first = stylePacket.trials[0].lists.find(list => list.names[0] === firstNames[0])!
-  const second = stylePacket.trials[0].lists.find(list => list.id !== first.id)!
+  const first = stylePacket.trials[1].lists.find(list => list.names[0] === firstNames[0])!
+  const second = stylePacket.trials[1].lists.find(list => list.id !== first.id)!
   for (const [level, style] of [['2', '4'], ['3', 'na']]) {
     await expect(partial).toHaveCount(0)
     for (const choice of await page.locator('select').all()) await choice.selectOption(level)
@@ -146,6 +146,22 @@ test('downloads only finished pairs and keeps independent style ratings when res
   const finished = JSON.parse(await readFile(await (await finalPending).path(), 'utf8'))
   expect(finished.completedBriefs).toBeUndefined()
   expect(finished.ratings).toEqual(returned.ratings)
+})
+
+test('keeps the original brief sequence for a review saved before paired-first ordering', async ({ page }, info) => {
+  const legacyPacket = { ...packet, packet: 'synthetic-legacy-order', trials: [packet.trials[1], packet.trials[0]] }
+  const url = await fixture(info.outputPath('review.html'), legacyPacket)
+  const reviewer = 'synthetic-legacy-reviewer'
+  await page.goto(url)
+  await page.evaluate(({ packet, reviewer }) => {
+    localStorage.setItem('nonameclature-review:answers:' + packet + ':' + reviewer,
+      JSON.stringify({ format: 1, nextList: 1, ratings: {} }))
+  }, { packet: legacyPacket.packet, reviewer })
+  await start(page, reviewer)
+  await expect(page.getByRole('heading', { name: 'Brief 1 of 2 · List 2' })).toBeFocused()
+  await expect(page.getByText('A name for a river', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(page.getByText('A name for a park', { exact: true })).toBeVisible()
 })
 
 test('publishes anonymous review forms and resumes a hosted review offline', async ({ page, context, request }) => {
