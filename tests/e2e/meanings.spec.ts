@@ -12,6 +12,7 @@ test('discovers meaningful words offline and distinguishes Hindi and related spe
   const cards = page.locator('.name-card')
   await surprise.click()
   await expect(cards.getByText('Meaning Discovery', { exact: true })).toHaveCount(12)
+  await expect(page.getByText('Showing the previous batch.', { exact: false })).toHaveCount(0)
   await expect(page.getByLabel('Describe it')).toHaveValue('A saved brief')
   await expect(page.getByLabel('Inspiration words')).toHaveValue('camera')
   const before = await cards.locator('h3').allTextContents()

@@ -82,14 +82,14 @@ For Indian-style given names, search for `Indian names` and include **Indian giv
 
 Training words stay in the editor when you switch views or refresh. **Use these words** applies the draft to generation. Explicit include and weight choices carry across naming modes. **Reset weights** restores the selected mode’s presets.
 
-Changing methods or corpora keeps the previous batch visible. Select **Generate names** to use your current selections. **Join by position** pairs rows up to the length of the shortest list and accepts up to eight name parts per joined row. Other methods can still use enabled corpora when checking novelty.
+Editing the brief, generation settings, or training lists keeps the previous batch visible with a notice. Select **Generate names** to use your current selections. **Join by position** pairs rows up to the length of the shortest list and accepts up to eight name parts per joined row. Other methods can still use enabled corpora when checking novelty.
 
 ### Save and share a shortlist
 
 - Bookmark a result to save it to **Favorites**. Create a project collection from **Saved names → New collection**, then open a result’s details to add it to that collection.
 - Use the arrow on a result card to see its scores, preview its typography, or select **Generate variations**. Select **Back to results** to return to the original batch.
 - In **Saved names**, select two to four names in a collection and choose **Compare names** to see their methods and scores side by side.
-- Open **Export → Share results** for a link to the exact batch. Choose **Share configuration** to send the seed and settings. The brief and inspiration words are optional.
+- Open **Export → Share results** for a link to the exact batch. Choose **Share configuration** to send the seed and settings that produced the displayed batch. Including its brief and inspiration words is optional.
 - A configuration link opens a preview. Choose **Apply configuration** to replace the local generation settings, or **Keep my workspace** to return to your draft. Applying a configuration leaves imported corpora on this device and excludes them from the shared mix.
 - Choose **Download TXT**, **Download CSV**, or **Download JSON** to save the results. **Export results and settings** includes the settings and any lexical pack versions used for that batch. Current batches can also include their custom corpus in the file.
 

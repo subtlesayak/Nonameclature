@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { sanitizeSettings, type Result } from '../../../packages/core/index.ts'
-import type { Batch, ResultView } from './batches.ts'
+import { sanitizeSettings, type Result, type Settings } from '../../../packages/core/index.ts'
+import { generationDraftKey, type Batch, type ResultView } from './batches.ts'
 import type { WorkerRequest, WorkerResponse, WorkerTask } from './generation.worker.ts'
+
+// Keep private draft inputs outside the batch used by history, exports, and share links.
+type LiveBatch = { batch: Batch; draftKey: string; kind: WorkerTask['type'] }
 
 export function useGeneration() {
   const instance = useRef<Worker | null>(null)
@@ -10,7 +13,7 @@ export function useGeneration() {
   const [runningView, setRunningView] = useState<ResultView>()
   const [requestView, setRequestView] = useState<ResultView>('studio')
   const [error, setError] = useState('')
-  const [batches, setBatches] = useState<Partial<Record<ResultView, Batch>>>({})
+  const [batches, setBatches] = useState<Partial<Record<ResultView, LiveBatch>>>({})
   const [variation, setVariation] = useState<{ batch: Batch; view: ResultView }>()
   const [preview, setPreview] = useState<Result[]>()
 
@@ -27,8 +30,8 @@ export function useGeneration() {
 
   useEffect(() => stop, [])
 
-  function run(task: WorkerTask, { onComplete, view = task.type === 'wordplay' ? 'wordplay' : 'studio' }:
-    { onComplete?: (batch: Batch) => void; view?: ResultView } = {}) {
+  function run(task: WorkerTask, { onComplete, draftSettings = task.settings, view = task.type === 'wordplay' ? 'wordplay' : 'studio' }:
+    { onComplete?: (batch: Batch) => void; draftSettings?: Settings; view?: ResultView } = {}) {
     if (active.current) stop()
     setPreview(undefined)
     setError('')
@@ -64,7 +67,14 @@ export function useGeneration() {
         }
         if (completed.variationOf) setVariation({ batch: completed, view })
         else {
-          setBatches(previous => ({ ...previous, [view]: completed }))
+          const draftKey = generationDraftKey({
+            settings: draftSettings,
+            semanticRanking: task.semanticRanking,
+            wordplayMode: completed.wordplayMode,
+            familyNames: task.type === 'generate' ? task.familyNames : undefined,
+            nameDna: task.type === 'generate' ? task.nameDna : undefined,
+          })
+          setBatches(previous => ({ ...previous, [view]: { batch: completed, draftKey, kind: task.type } }))
           setVariation(previous => previous?.view === view ? undefined : previous)
         }
         onComplete?.(completed)

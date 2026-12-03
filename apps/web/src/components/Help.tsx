@@ -72,7 +72,7 @@ export function Help() {
         <li>Bookmark a name to save it to <strong>Favorites</strong>. Create a collection in <strong>Saved names</strong>, then open a name’s details to add it.</li>
         <li>Use the arrow on a result card to see its scores, preview the typography, or choose <strong>Generate variations</strong>. Select <strong>Back to results</strong> to return to the original batch.</li>
         <li>In <strong>Saved names</strong>, select two to four names in a collection and choose <strong>Compare names</strong>.</li>
-        <li>Use <strong>Export → Share results</strong> for a link to the exact batch. <strong>Share configuration</strong> shares the seed and settings, with the brief and inspiration words optional.</li>
+        <li>Use <strong>Export → Share results</strong> for a link to the exact batch. <strong>Share configuration</strong> shares the seed and settings from that batch, with the brief and inspiration words optional.</li>
         <li>Opening a configuration link shows a preview. Select <strong>Apply configuration</strong> to use its settings or <strong>Keep my workspace</strong> to go back to your draft.</li>
         <li>Download the results as TXT, CSV, or JSON. Choose <strong>Export results and settings</strong> to include the settings used for that batch. A current batch can also include its custom corpus.</li>
       </ul>

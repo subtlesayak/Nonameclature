@@ -15,7 +15,7 @@ export function ShareDialog({ close, settings, weights, copy, names }: {
   return <Dialog title={names ? 'Share results' : 'Share configuration'} close={close}>
     <div className="dialog-content stack">
       {names ? <p>The link contains the names in this batch. Your settings, brief, and corpora stay on this device.</p> : <>
-        <p>The link includes your seed, controls, and built-in corpus weights. Custom corpora stay on this device.</p>
+        <p>The link includes the seed, controls, and built-in corpus weights from this batch. Custom corpora stay on this device. Use Share results to send the exact names.</p>
         <label className="check"><input type="checkbox" checked={includeBrief} onChange={event => setIncludeBrief(event.target.checked)} /> Include the brief and inspiration words</label>
       </>}
       {url ? <>

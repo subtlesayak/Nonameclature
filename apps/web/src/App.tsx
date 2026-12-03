@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { BookOpen, ChevronDown, Circle, Command, FlaskConical, Sparkles, Square } from 'lucide-react'
 import { analyzeNameDna, familyMembersLimit, familyNamesLimit, methods, type Dataset, type Mode, type NameDnaInput, type Result, type Settings, type WordplayMode } from '../../../packages/core/index.ts'
 import { activeDatasets, datasets } from '../../../packages/datasets/index.ts'
-import { corpusSelectionChanged, nextSeed, type Batch, type HistoryEntry, type ResultView } from './batches.ts'
+import { corpusSelectionChanged, generationDraftKey, nextSeed, type Batch, type HistoryEntry, type ResultView } from './batches.ts'
 import { Advanced } from './components/Advanced.tsx'
 import { Corpus } from './components/Corpus.tsx'
 import { ExampleBriefs } from './components/ExampleBriefs.tsx'
@@ -49,11 +49,11 @@ const mastheads = {
   help: { title: 'How to use Nonameclature', description: 'Generate names, train on your own words, and share a shortlist.' },
 }
 type View = typeof tabs[number]['key']
-type Overlay = 'share' | 'shareNames' | 'collection' | 'ai' | 'history' | null
+type Overlay = 'collection' | 'ai' | 'history' | null
 const helpHref = '?view=help'
 const isHelpLocation = () => new URLSearchParams(window.location.search).get('view') === 'help'
 const isShareHash = (hash: string) => hash.startsWith('#config=') || hash.startsWith('#names=')
-const privateMethod = (method?: Settings['method']) => method === 'family' || method === 'dna'
+const privateMethod = (method: Settings['method']) => method === 'family' || method === 'dna'
 
 function dnaInput(draft: NameDnaDraft, favorites: readonly Result[]): NameDnaInput {
   return { examples: draft.examples, favorites: draft.learn ? favorites.slice(-24).reverse().map(item => item.name) : undefined }
@@ -74,6 +74,7 @@ export function App() {
   const [helpOpen, setHelpOpen] = useState(isHelpLocation)
   const [layout, setLayout] = useState<'grid' | 'list'>('grid')
   const [overlay, setOverlay] = useState<Overlay>(null)
+  const [sharing, setSharing] = useState<{ batch: Batch; kind: 'configuration' | 'names' }>()
   const [details, setDetails] = useState<Result | null>(null)
   const [sharedNames, setSharedNames] = useState<string[]>()
   const [sharedConfiguration, setSharedConfiguration] = useState<ReturnType<typeof readShare>>()
@@ -96,20 +97,23 @@ export function App() {
   const resultView: ResultView = tab === 'wordplay' ? 'wordplay' : sharedConfiguration ? 'shared' : 'studio'
   const variation = generator.variation?.view === resultView ? generator.variation.batch : undefined
   const pastBatch = resultView !== 'shared' && historical && !!historical.wordplayMode === (resultView === 'wordplay') ? historical : undefined
-  const shown = variation ?? pastBatch ?? generator.batches[resultView]
+  const liveBatch = generator.batches[resultView]
+  const shown = variation ?? pastBatch ?? liveBatch?.batch
   const busyHere = generator.runningView === resultView
   const generationDisabled = !ready || generator.busy
   const familyMethod = studio.settings.method === 'family'
   const dnaMethod = studio.settings.method === 'dna'
-  const dnaAnalysis = useMemo(() => dnaMethod ? analyzeNameDna(dnaInput(studio.nameDna, studio.collections[0].items)) : undefined,
+  const currentDna = useMemo(() => dnaMethod ? dnaInput(studio.nameDna, studio.collections[0].items) : undefined,
     [dnaMethod, studio.nameDna, studio.collections])
+  const dnaAnalysis = useMemo(() => currentDna && analyzeNameDna(currentDna), [currentDna])
   const needsDnaExamples = dnaMethod && !dnaAnalysis?.usable
   const statusText = helpOpen ? '' : status.text
-  const previousBatch = shown && !pastBatch && !variation && resultView !== 'shared' && (
-    shown.settings.mode !== studio.settings.mode
-    || (resultView === 'wordplay' ? shown.wordplayMode !== wordplayMode
-      : shown.settings.method !== studio.settings.method || shown.settings.mix !== studio.settings.mix)
-    || corpusSelectionChanged(shown, activeDatasets(studio.weights, studio.custom))
+  const previousBatch = liveBatch && !pastBatch && !variation && resultView !== 'shared' && (
+    liveBatch.draftKey !== generationDraftKey({
+      settings: studio.settings, semanticRanking: studio.semanticRanking, nameDna: currentDna,
+      familyNames: studio.familyNames, wordplayMode: resultView === 'wordplay' ? wordplayMode : undefined,
+    })
+    || corpusSelectionChanged(liveBatch.batch, activeDatasets(studio.weights, studio.custom))
   )
   const joinSuggestion = shown?.settings.method === 'markov' && shown.settings.mix === 'join'
     && (shown.results.length < shown.settings.count || shown.settings.words.trim() && shown.results.some(item => !item.sources.length))
@@ -125,7 +129,8 @@ export function App() {
     requestAnimationFrame(() => document.getElementById('results-title')?.focus())
   }
   function generate(settings: Settings, weights: Record<string, number>, custom?: Dataset,
-    { record = false, familyNames, view = 'studio' }: { record?: boolean; familyNames?: string; view?: 'studio' | 'shared' } = {}) {
+    { record = false, familyNames, view = 'studio', draftSettings }:
+      { record?: boolean; familyNames?: string; view?: 'studio' | 'shared'; draftSettings?: Settings } = {}) {
     if (view === 'studio') initialRun.current = true
     const workspace = useStudio.getState()
     setHistorical(undefined)
@@ -134,6 +139,7 @@ export function App() {
       nameDna: settings.method === 'dna' && view === 'studio' ? dnaInput(workspace.nameDna, workspace.collections[0].items) : undefined,
       familyNames: settings.method === 'family' ? familyNames : undefined }, {
       view,
+      draftSettings,
       onComplete: batch => {
         if (view === 'studio') lastCompletedSeed.current = batch.settings.seed
         if (record) useStudio.getState().recordBatch(batch)
@@ -247,7 +253,10 @@ export function App() {
     studio.setSettings({ seed })
     setSharedNames(undefined)
     clearShareHash()
-    generate({ ...studio.settings, ...overrides, seed }, studio.weights, studio.custom, { record: true, familyNames: studio.familyNames })
+    const draftSettings = { ...studio.settings, seed }
+    generate({ ...draftSettings, ...overrides }, studio.weights, studio.custom, {
+      record: true, familyNames: studio.familyNames, draftSettings,
+    })
     return true
   }
   function closeSharedConfiguration(apply: boolean) {
@@ -364,9 +373,9 @@ export function App() {
       else setHistorical(undefined)
       focusResults()
     } : undefined}
-    share={resultView === 'studio' && !pastBatch && !variation && !privateMethod(studio.settings.method) && !privateMethod(shown?.settings.method)
-      ? () => setOverlay('share') : undefined}
-    shareNames={() => setOverlay('shareNames')}
+    share={shown && resultView === 'studio' && !pastBatch && !variation && liveBatch?.kind === 'generate' && !privateMethod(shown.settings.method)
+      ? () => setSharing({ batch: shown, kind: 'configuration' }) : undefined}
+    shareNames={shown ? () => setSharing({ batch: shown, kind: 'names' }) : undefined}
     exportWorkspace={shown ? () => exportResults('json', shown.results, {
       settings: shown.wordplayMode ? { ...shown.settings, method: 'wordplay' } : shown.settings,
       weights: shown.weights, lexicalPacks: shown.lexicalPacks, wordplayMode: shown.wordplayMode,
@@ -522,8 +531,8 @@ export function App() {
     {statusText && <div key={status.count} className="status-message" aria-hidden="true">{statusText}</div>}
     {details && <NameDetails item={details} close={() => setDetails(null)} mutate={() => mutate(details)} copy={copy} notify={setStatus}
       collections={studio.collections} toggle={id => save(id, details)} />}
-    {(overlay === 'share' || overlay === 'shareNames') && <ShareDialog close={() => setOverlay(null)} settings={studio.settings}
-      weights={studio.weights} copy={copy} names={overlay === 'shareNames' ? shown?.results.map(result => result.name) : undefined} />}
+    {sharing && <ShareDialog close={() => setSharing(undefined)} settings={sharing.batch.settings}
+      weights={sharing.batch.weights} copy={copy} names={sharing.kind === 'names' ? sharing.batch.results.map(result => result.name) : undefined} />}
     {overlay === 'history' && <History entries={studio.history} close={() => setOverlay(null)} clear={() => {
       studio.clearHistory()
       setHistorical(undefined)

@@ -1,4 +1,4 @@
-import type { Dataset, Result, Settings, WeightedDataset, WordplayMode } from '../../../packages/core/index.ts'
+import { sanitizeSettings, type Dataset, type NameDnaInput, type Result, type Settings, type WeightedDataset, type WordplayMode } from '../../../packages/core/index.ts'
 
 export type ResultView = 'studio' | 'wordplay' | 'shared'
 export type PackVersion = { id: string; version: string }
@@ -18,6 +18,19 @@ export type HistoryEntry = Omit<Batch, 'custom' | 'variationOf'> & {
   id: string
   createdAt: number
   usedCustom: boolean
+}
+
+export function generationDraftKey({ settings, semanticRanking, wordplayMode, familyNames, nameDna }: {
+  settings: Settings; semanticRanking?: boolean; wordplayMode?: WordplayMode; familyNames?: string; nameDna?: NameDnaInput
+}) {
+  const clean = sanitizeSettings(wordplayMode ? { ...settings, method: 'wordplay' } : settings)
+  return JSON.stringify({
+    settings: clean,
+    semanticRanking: !!semanticRanking,
+    wordplayMode,
+    familyNames: clean.method === 'family' ? familyNames ?? '' : undefined,
+    nameDna: clean.method === 'dna' ? [nameDna?.examples ?? '', nameDna?.favorites ?? []] : undefined,
+  })
 }
 
 export function corpusSelectionChanged(batch: Batch, active: readonly WeightedDataset[]) {
