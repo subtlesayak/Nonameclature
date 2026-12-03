@@ -78,6 +78,11 @@ export function Help() {
         <li>Download the results as TXT, CSV, or JSON. Choose <strong>Export results and settings</strong> to include the settings used for that batch. A current batch can also include its custom corpus.</li>
       </ul>
     </section>
+    <section aria-labelledby="help-explore-name">
+      <h2 id="help-explore-name">Explore how a name connects to other words</h2>
+      <p>Open a result’s details and select <strong>Semantic Explorer</strong>. Follow a source word or see its recorded meanings, dictionary relationships, metaphors, and sound matches. Search for another word to keep exploring. The graph uses local data and any lexical packs you’ve installed.</p>
+      <p>Open <strong>Name Genealogy</strong> to see the name’s parent, variations, and source words. <strong>Generate variations</strong> adds branches. The links stay in your workspace and travel with a workspace backup.</p>
+    </section>
     <section aria-labelledby="help-offline">
       <h2 id="help-offline">Use it offline</h2>
       <p>Open the app while connected and wait for <strong>Offline ready</strong> in the header. You can then reload, generate names, and access saved collections in the same browser while offline.</p>

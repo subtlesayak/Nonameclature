@@ -57,11 +57,15 @@ export function useGeneration() {
           setError(message.error)
           return
         }
+        const trainingLists = task.datasets.map(({ dataset }) => dataset.name)
         const completed: Batch = {
           settings,
           weights: Object.fromEntries(task.datasets.map(({ dataset, weight }) => [dataset.id, weight])),
           customCorpora: localCorpora(task.datasets.map(({ dataset }) => dataset)),
-          results: message.results,
+          results: message.results.map(item => ({
+            ...item, originId: crypto.randomUUID(),
+            trainingLists: item.method === 'markov' ? trainingLists : undefined,
+          })),
           lexicalPacks: message.lexicalPacks,
           semanticModel: message.semanticModel,
           variationOf: task.type === 'mutate' ? task.name : undefined,

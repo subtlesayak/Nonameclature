@@ -12,14 +12,16 @@ export function History({ entries, close, open, clear }: {
       <ol className="history-list" role="list">
         {entries.map(entry => <li key={entry.id}>
           <button type="button" className="button secondary" onClick={() => open(entry)}>
-            <span>{entry.wordplayMode ? 'Wordplay Lab · ' : entry.settings.method === 'family' ? 'Family tree · ' : ''}{entry.settings.mode} · {entry.results.length} {entry.results.length === 1 ? 'name' : 'names'}</span>
+            <span>{entry.variationOf ? <>Variations of <bdi>{entry.variationOf}</bdi> · </>
+              : entry.wordplayMode ? 'Wordplay Lab · ' : entry.settings.method === 'family' ? 'Family tree · ' : ''}
+              {entry.settings.mode} · {entry.results.length} {entry.results.length === 1 ? 'name' : 'names'}</span>
             <span>Seed <bdi>{entry.settings.seed || '(empty)'}</bdi></span>
             <time dateTime={new Date(entry.createdAt).toISOString()}>{new Date(entry.createdAt).toLocaleString()}</time>
           </button>
         </li>)}
       </ol>
       {confirmClear ? <>
-        <p>Delete all batches from history? Your saved names will still be available.</p>
+        <p>Delete all batches and their unsaved genealogy branches? Saved names and their ancestors will stay in your workspace.</p>
         <div className="button-row">
           <button type="button" className="button secondary" onClick={() => setConfirmClear(false)}>Keep history</button>
           <button type="button" className="button secondary" onClick={() => { clear(); close() }}>Delete history</button>

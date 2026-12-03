@@ -1,5 +1,6 @@
 import { graphemes, resultMethodName, sanitizeSettings, type Dataset, type Result, type Settings, type WordplayMode } from '../../../packages/core/index.ts'
 import { datasets } from '../../../packages/datasets/index.ts'
+import type { StudioResult } from './name-genealogy.ts'
 
 const maxShareLength = 32_000
 
@@ -59,13 +60,15 @@ export function csvResults(results: readonly Result[]) {
 }
 
 export function exportResults(
-  kind: 'txt' | 'csv' | 'json', results: readonly Result[],
+  kind: 'txt' | 'csv' | 'json', results: readonly StudioResult[],
   workspace?: {
     settings: Settings; weights: Record<string, number>; custom?: Dataset; customCorpora?: Dataset[]; lexicalPacks?: { id: string; version: string }[]
     semanticModel?: { id: string; version: string }; wordplayMode?: WordplayMode
   },
 ) {
-  const text = kind === 'json' ? JSON.stringify({ version: 1, ...workspace, results }, null, 2)
+  const text = kind === 'json' ? JSON.stringify({
+    version: 1, ...workspace, results: results.map(({ originId: _originId, trainingLists: _trainingLists, ...result }) => result),
+  }, null, 2)
     : kind === 'csv' ? csvResults(results) : results.map(item => item.name).join('\n')
   const mime = { csv: 'text/csv', txt: 'text/plain', json: 'application/json' }[kind]
   downloadNames(kind, text, mime)

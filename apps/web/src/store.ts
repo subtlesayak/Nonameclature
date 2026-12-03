@@ -4,8 +4,9 @@ import { defaultNameDnaAdherence, defaultSettings, familyNamesLimit, nameDnaAdhe
 import { maxCorpusFileSize, modeWeights } from '../../../packages/datasets/index.ts'
 import type { Batch, HistoryEntry } from './batches.ts'
 import { builtInCorpusIds, corpusDraftFor, isCustomCorpusId, type CorpusCombination, type CorpusDraft } from './corpus-library.ts'
+import { archivedOrigins, savedAncestry, trackVariations, type NameGenealogy, type NameOrigin, type StudioResult } from './name-genealogy.ts'
 
-export type Collection = { id: string; name: string; items: Result[] }
+export type Collection = { id: string; name: string; items: StudioResult[] }
 type NameDnaStyle = { examples: string; avoid: string; adherence: NameDnaAdherence }
 type NameProfile = NameDnaStyle & { id: string; name: string }
 export type NameDnaDraft = NameDnaStyle & { profileId: string; profileName: string; learn: boolean; profiles: NameProfile[] }
@@ -26,7 +27,7 @@ export type Workspace = {
   customCorpora: Dataset[]; corpusDrafts: Record<string, CorpusDraft>; corpusEditorId: string
   corpusCombinations: CorpusCombination[]; collections: Collection[]; previousWeights: Record<string, number>
   seedLocked: boolean; history: HistoryEntry[]; familyNames: string; semanticRanking: boolean
-  nameDna: NameDnaDraft
+  nameDna: NameDnaDraft; genealogy?: NameGenealogy
 }
 
 const initialWorkspace: Workspace = {
@@ -67,6 +68,10 @@ function hydrateWorkspace({ custom, corpusDraft, ...stored }: StoredWorkspace): 
   const corpusDrafts = stored.corpusDrafts ?? (typeof corpusDraft === 'string'
     ? { [corpusEditorId]: { name: custom?.name ?? '', words: corpusDraft } } : {})
   return { ...initialWorkspace, ...stored, customCorpora, corpusEditorId, corpusDrafts,
+    collections: (stored.collections ?? initialWorkspace.collections).map(collection => ({
+      ...collection, items: archivedOrigins(collection.items, 'collection', collection.id),
+    })),
+    history: (stored.history ?? []).map(entry => ({ ...entry, results: archivedOrigins(entry.results, 'history', entry.id) })),
     settings: { ...defaultSettings, ...stored.settings },
     nameDna: { ...initialDna, ...draft, ...dnaStyle(draft),
       profiles: draft?.profiles?.map(profile => ({ ...profile, ...dnaStyle(profile) })) ?? [] } }
@@ -214,7 +219,7 @@ type Studio = Workspace & {
   loadNameProfile: (id: string) => void
   saveNameProfile: () => void
   removeNameProfile: () => void
-  recordBatch: (batch: Batch) => void
+  recordBatch: (batch: Batch, parent?: NameOrigin) => void
   clearHistory: () => void
   setCorpusWeight: (id: string, weight: number) => void
   setCorpusEnabled: (id: string, enabled: boolean) => void
@@ -306,12 +311,17 @@ export const useStudio = create<Studio>()((_set, get) => ({
       },
     }), false)
   },
-  recordBatch: ({ settings, weights, results, lexicalPacks, semanticModel, wordplayMode }) => {
+  recordBatch: ({ settings, weights, results, lexicalPacks, semanticModel, wordplayMode, variationOf }, parent) => {
     const entry: HistoryEntry = { id: crypto.randomUUID(), createdAt: Date.now(), usedCustom: Object.keys(weights).some(isCustomCorpusId),
-      settings, weights, results, lexicalPacks, semanticModel, wordplayMode }
-    change(state => ({ ...state, history: [entry, ...state.history].slice(0, 20) }))
+      settings, weights, results, lexicalPacks, semanticModel, wordplayMode, variationOf }
+    change(state => ({
+      ...state, history: [entry, ...state.history].slice(0, 20),
+      genealogy: parent && results.length ? trackVariations(state.genealogy ?? {}, parent, results) : state.genealogy,
+    }))
   },
-  clearHistory: () => change(state => ({ ...state, history: [] })),
+  clearHistory: () => change(state => ({
+    ...state, history: [], genealogy: state.genealogy && savedAncestry(state.genealogy, state.collections.flatMap(collection => collection.items)),
+  })),
   setCorpusWeight: (id, weight) => change(state => corpusIds(state).includes(id) ? updateWeights(state, { [id]: weight }) : state),
   setCorpusEnabled: (id, enabled) => change(state => {
     if (!corpusIds(state).includes(id)) return state

@@ -103,6 +103,12 @@ Editing the brief, generation settings, or training lists keeps the previous bat
 - A configuration link opens a preview. Choose **Apply configuration** to replace the local generation settings, or **Keep my workspace** to return to your draft. Applying a configuration leaves imported corpora on this device and excludes them from the shared mix.
 - Choose **Download TXT**, **Download CSV**, or **Download JSON** to save the results. **Export results and settings** includes the settings and any lexical pack versions used for that batch. Current batches can also include the custom corpora that produced the results.
 
+### Explore a name’s relationships
+
+Open a result’s details and choose **Semantic Explorer**. Follow a source word, dictionary relationship, metaphor, or sound match, or enter a word of your own. The graph shows each relationship and its source. Built-in meanings work offline, and installed lexical packs add more definitions and links.
+
+Choose **Name Genealogy** in the same dialog to follow a result’s parent and variations. Generate variations from a result to add branches. The browser keeps the links in your workspace and includes them in workspace backups. Clearing history keeps the ancestry of saved names. Names-only links include the displayed names.
+
 ### Use it offline
 
 Open the app once while connected and wait for **Offline ready** in the header. You can then reload, generate names, and access saved collections offline in the same browser. Export a shortlist as a file to take it to another device.

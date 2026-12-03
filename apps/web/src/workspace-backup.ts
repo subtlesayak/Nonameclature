@@ -1,6 +1,7 @@
 import { engineNames, familyNamesLimit, nameDnaAdherenceLevels, nameDnaDraftLimit, sanitizeSettings, wordplayTechniques } from '../../../packages/core/index.ts'
 import { importCorpus, maxCorpusFileSize } from '../../../packages/datasets/index.ts'
 import { builtInCorpusIds, corpusMixLabels, isCustomCorpusId } from './corpus-library.ts'
+import { archivedOrigins, hasNameOriginId } from './name-genealogy.ts'
 import type { Workspace } from './store.ts'
 
 const format = 'nonameclature-workspace'
@@ -66,6 +67,28 @@ function result(value: unknown) {
     && optional(value.meanings, meanings => array(meanings, meaning)) && optional(value.wordplay, wordplay)
     && optional(value.pronunciations, strings) && optional(value.semanticSimilarity, number)
     && optional(value.styleFit, number) && optional(value.readingGuide, readingGuide)
+    && optional(value.originId, hasNameOriginId) && optional(value.trainingLists, strings)
+}
+
+function nameGenealogy(value: unknown) {
+  if (!object(value)) return false
+  const parents = new Map<string, string | undefined>()
+  for (const [id, node] of Object.entries(value)) {
+    if (!hasNameOriginId(id) || !object(node) || node.id !== id || !string(node.name) || !choice(node.method, engineNames)
+      || !strings(node.sources) || !optional(node.trainingLists, strings)
+      || (node.parentId !== undefined && !hasNameOriginId(node.parentId))) return false
+    parents.set(id, node.parentId)
+  }
+  const checked = new Set<string>()
+  for (const id of parents.keys()) {
+    const path = new Set<string>()
+    for (let next: string | undefined = id; next && !checked.has(next); next = parents.get(next)) {
+      if (path.has(next) || !parents.has(next)) return false
+      path.add(next)
+    }
+    for (const ancestor of path) checked.add(ancestor)
+  }
+  return true
 }
 
 const pack = (value: unknown) => object(value) && fields(value, ['id', 'version'])
@@ -91,9 +114,10 @@ function validate(value: unknown): value is Workspace {
     || !string(value.corpusEditorId) || !object(value.corpusDrafts) || !dna(value.nameDna)
     || !withUniqueIds(value.corpusCombinations, mix => limit(mix.name, 64) && choice(mix.mix, corpusMixLabels) && weightMap(mix.weights))
     || !withUniqueIds(value.collections, collection => string(collection.name) && array(collection.items, result))
+    || !optional(value.genealogy, nameGenealogy)
     || !withUniqueIds(value.history, entry => typeof entry.createdAt === 'number' && Number.isFinite(new Date(entry.createdAt).getTime())
       && boolean(entry.usedCustom) && object(entry.settings) && weightMap(entry.weights) && array(entry.results, result)
-      && array(entry.lexicalPacks, pack) && optional(entry.semanticModel, pack)
+      && array(entry.lexicalPacks, pack) && optional(entry.semanticModel, pack) && optional(entry.variationOf, string)
       && optional(entry.wordplayMode, mode => mode === 'all' || choice(mode, wordplayTechniques)))) return false
   const ids = new Set((value.customCorpora as { id: string }[]).map(item => item.id))
   const validEditor = (id: string) => id === '' || ids.has(id)
@@ -114,5 +138,8 @@ export function parseWorkspaceBackup(text: string): Workspace {
   if (!validate(file.workspace)) throw new Error('The backup contains incomplete or invalid workspace data.')
   const workspace = file.workspace
   return { ...workspace, settings: sanitizeSettings(workspace.settings),
-    history: workspace.history.map(entry => ({ ...entry, settings: sanitizeSettings(entry.settings) })) }
+    collections: workspace.collections.map(entry => ({ ...entry, items: archivedOrigins(entry.items, 'collection', entry.id) })),
+    history: workspace.history.map(entry => ({
+      ...entry, settings: sanitizeSettings(entry.settings), results: archivedOrigins(entry.results, 'history', entry.id),
+    })) }
 }

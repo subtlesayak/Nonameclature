@@ -331,6 +331,23 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
 .quick-preset-options input { flex: none; }
 .quick-preset-options p { padding: .7rem; }
 .quick-preset-footer { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; justify-content: space-between; }
+.explorer-status:empty { position: absolute; }
+.explorer-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .5rem; }
+.explorer-search .error { grid-column: 1 / -1; }
+.relationship-graph { min-width: 0; overflow-wrap: anywhere; }
+.graph-anchor { border: 1px solid var(--input-line); border-radius: .57rem; padding: .62rem .74rem; background: var(--soft); }
+.graph-anchor h3 { margin: 0; font-size: 1.25rem; font-weight: 660; }
+.graph-anchor h3:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: .1rem; }
+.graph-branches, .graph-nodes { list-style: none; margin: 0; padding: 0; }
+.graph-branches { margin-inline-start: .78rem; border-inline-start: 1px solid var(--input-line); }
+.graph-branch { position: relative; padding: .72rem 0 0 .78rem; }
+.graph-branch::before { content: ''; position: absolute; inset-inline-start: 0; inset-block-start: 1.42rem; width: .56rem; border-top: 1px solid var(--input-line); }
+.graph-branch h4 { margin: 0 0 .35rem; font-size: .84rem; font-weight: 670; }
+.graph-nodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .4rem; }
+.graph-node { display: grid; align-content: start; justify-items: start; gap: .27rem; min-width: 0; border: 1px solid var(--line); border-radius: .48rem; padding: .5rem; }
+.graph-node .button { min-height: 34px; padding: .28rem .45rem; max-width: 100%; text-align: start; overflow-wrap: anywhere; }
+.graph-node strong { font-size: .88rem; overflow-wrap: anywhere; }
+.graph-node small, .graph-relation { font-size: .75rem; color: var(--muted); }
 .history-content { display: grid; gap: .65rem; }
 .history-list { display: grid; gap: .4rem; padding: 0; margin: 0; list-style: none; }
 .history-list .button {

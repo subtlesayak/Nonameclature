@@ -1,4 +1,5 @@
-import { nameDnaAdherence, sanitizeSettings, type Dataset, type NameDnaInput, type Result, type Settings, type WeightedDataset, type WordplayMode } from '../../../packages/core/index.ts'
+import { nameDnaAdherence, sanitizeSettings, type Dataset, type NameDnaInput, type Settings, type WeightedDataset, type WordplayMode } from '../../../packages/core/index.ts'
+import type { StudioResult } from './name-genealogy.ts'
 
 export type ResultView = 'studio' | 'wordplay' | 'shared'
 export type PackVersion = { id: string; version: string }
@@ -7,14 +8,14 @@ export type Batch = {
   settings: Settings
   weights: Record<string, number>
   customCorpora: Dataset[]
-  results: Result[]
+  results: StudioResult[]
   lexicalPacks: PackVersion[]
   semanticModel?: PackVersion
   variationOf?: string
   wordplayMode?: WordplayMode
 }
 
-export type HistoryEntry = Omit<Batch, 'customCorpora' | 'variationOf'> & {
+export type HistoryEntry = Omit<Batch, 'customCorpora'> & {
   id: string
   createdAt: number
   usedCustom: boolean

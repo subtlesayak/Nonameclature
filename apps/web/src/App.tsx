@@ -21,6 +21,7 @@ import { exportResults, readNamesShare, readShare } from './sharing.ts'
 import { hasStorageFailure, inCollection, initializeWorkspace, restoreWorkspace, storageWarning, useStudio, type NameDnaDraft, type Workspace } from './store.ts'
 import { readStudioStarter } from './studio-starters.ts'
 import { useGeneration } from './useGeneration.ts'
+import { nameOrigin, type StudioResult } from './name-genealogy.ts'
 
 const isAdditionalMode = (mode: Mode) => mode === 'Person' || mode === 'Place'
 const primaryModes = namingModes.filter(mode => !isAdditionalMode(mode))
@@ -108,7 +109,7 @@ export function App() {
   const [layout, setLayout] = useState<'grid' | 'list'>('grid')
   const [overlay, setOverlay] = useState<Overlay>(null)
   const [sharing, setSharing] = useState<{ batch: Pick<Batch, 'settings' | 'weights' | 'results'>; kind: 'configuration' | 'names' }>()
-  const [details, setDetails] = useState<Result | null>(null)
+  const [details, setDetails] = useState<StudioResult | null>(null)
   const [sharedNames, setSharedNames] = useState<string[]>()
   const [sharedConfiguration, setSharedConfiguration] = useState<ReturnType<typeof readShare>>()
   const [starter, setStarter] = useState(() => readStudioStarter(window.location.search))
@@ -124,6 +125,7 @@ export function App() {
   const [updateReady, setUpdateReady] = useState(false)
   const title = useRef<HTMLHeadingElement>(null)
   const moved = useRef(false)
+  const selectionFocus = useRef<HTMLElement | null>(null)
   const initialRun = useRef(false)
   const lastCompletedSeed = useRef<string | undefined>(undefined)
   const activeController = useRef(navigator.serviceWorker?.controller)
@@ -274,6 +276,13 @@ export function App() {
     if (moved.current) title.current?.focus()
   }, [helpOpen, tab])
 
+  useEffect(() => {
+    if (selectionSaving) return
+    const focused = selectionFocus.current
+    selectionFocus.current = null
+    if (focused?.isConnected && document.activeElement === document.body) focused.focus({ preventScroll: true })
+  }, [selectionSaving])
+
   function navigate(next: View) {
     if (helpOpen) {
       const url = new URL(window.location.href)
@@ -319,15 +328,10 @@ export function App() {
     focusResults()
   }
   async function saveSelection(save: () => Promise<boolean>) {
-    const focused = document.activeElement
+    selectionFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     setSelectionSaving(true)
     try { await save() } finally {
       setSelectionSaving(false)
-      requestAnimationFrame(() => {
-        if (focused instanceof HTMLElement && focused.isConnected && document.activeElement === document.body) {
-          focused.focus({ preventScroll: true })
-        }
-      })
     }
   }
   async function closeSharedConfiguration(apply: boolean) {
@@ -449,7 +453,7 @@ export function App() {
     try { await navigator.clipboard.writeText(text); setStatus('Copied to clipboard.'); return true }
     catch { return false }
   }
-  function mutate(item: Result) {
+  function mutate(item: StudioResult) {
     setDetails(null)
     setSharedNames(undefined)
     navigate(resultView === 'shared' ? 'studio' : resultView)
@@ -458,9 +462,12 @@ export function App() {
     const settings = sharedOrigin?.settings ?? presetOrigin?.settings ?? studio.settings
     const weights = sharedOrigin?.weights ?? presetOrigin?.weights ?? studio.weights
     const custom = resultView === 'shared' ? undefined : studio.customCorpora
+    const parent = nameOrigin(item)
+    const labMode = resultView === 'wordplay' ? pastBatch?.wordplayMode ?? liveBatch?.batch.wordplayMode ?? wordplayMode : undefined
     generator.run({ type: 'mutate', name: item.name, settings, datasets: activeDatasets(weights, custom) }, {
       view: resultView,
       onComplete: batch => {
+        useStudio.getState().recordBatch({ ...batch, wordplayMode: labMode }, parent)
         announceBatch(batch)
         focusResults()
       },
@@ -472,7 +479,7 @@ export function App() {
       : resultView === 'wordplay' ? 'Wordplay results' : presetBatch ? 'Preset names'
         : shown?.settings.method === 'family' ? 'Family name ideas' : undefined}
     description={pastBatch && !variation
-      ? `Seed ${pastBatch.settings.seed || '(empty)'}${pastBatch.usedCustom ? ' · Custom corpus used' : ''}`
+      ? `${pastBatch.variationOf ? `Variations of ${pastBatch.variationOf} · ` : ''}Seed ${pastBatch.settings.seed || '(empty)'}${pastBatch.usedCustom ? ' · Custom corpus used' : ''}`
       : previousBatch ? 'Showing the previous batch. Generate again to use your current selections.'
         : presetBatch && !variation ? datasets.filter(dataset => presetIds.includes(dataset.id)).map(dataset => dataset.name).join(' · ')
         : shown?.settings.method === 'dna' && shown.results.length < shown.settings.count

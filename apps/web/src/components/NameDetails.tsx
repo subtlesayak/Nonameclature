@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Copy, Shuffle, Volume2 } from 'lucide-react'
-import { resultMethodName, type Result } from '../../../../packages/core/index.ts'
+import { resultMethodName } from '../../../../packages/core/index.ts'
 import { checkComDomain, checkGitHubProfile, researchLinks, searchGitHub } from '../../../../packages/integrations/research.ts'
 import { packCatalog } from '../../../../packages/lexical/catalog.ts'
 import { normalize } from '../../../../packages/core/text.ts'
 import { inCollection, type Collection } from '../store.ts'
+import type { StudioResult } from '../name-genealogy.ts'
 import { Dialog } from './Dialog.tsx'
+import type { ExplorationView } from './NameExplorer.tsx'
 import { scoreLabels } from './scoreLabels.ts'
 import { SocialResearch } from './SocialResearch.tsx'
 
@@ -13,13 +15,17 @@ const researchTitles = { domain: 'Domains', github: 'GitHub', username: 'Usernam
 const fonts = { editorial: 'Editorial', modern: 'Modern', mono: 'Monospace' }
 const sourceTitle = (id: string) => packCatalog.find(pack => pack.id === id)?.title ?? id
 const languageNames = new Intl.DisplayNames('en', { type: 'language' })
+const NameExplorer = lazy(async () => ({ default: (await import('./NameExplorer.tsx')).NameExplorer }))
 
 export function NameDetails({ item, close, mutate, copy, notify, collections, toggle }: {
-  item: Result; close: () => void; mutate: () => void; copy: (text: string) => Promise<boolean>; notify: (message: string) => void
+  item: StudioResult; close: () => void; mutate: () => void; copy: (text: string) => Promise<boolean>; notify: (message: string) => void
   collections: Collection[]; toggle: (id: string) => void
 }) {
   const [copyStatus, setCopyStatus] = useState('')
   const [font, setFont] = useState<keyof typeof fonts>('editorial')
+  const [exploration, setExploration] = useState<ExplorationView>()
+  const semanticButton = useRef<HTMLButtonElement>(null)
+  const genealogyButton = useRef<HTMLButtonElement>(null)
   const [research, setResearch] = useState<Partial<Record<keyof typeof researchTitles, { status: string; detail: string; links?: { label: string; url: string }[] }>>>({})
   const [searching, setSearching] = useState<keyof typeof researchTitles>()
   const references = researchLinks(item.name)
@@ -46,7 +52,13 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
     window.speechSynthesis.cancel()
     window.speechSynthesis.speak(announcement)
   }
-  return <Dialog title="Name details" close={close}>
+  return <Dialog title={exploration ? 'Explore this name' : 'Name details'} close={close}>
+    {exploration ? <Suspense fallback={<div className="dialog-content" role="status">Opening explorer…</div>}>
+      <NameExplorer item={item} initialView={exploration} back={() => {
+        setExploration(undefined)
+        requestAnimationFrame(() => (exploration === 'semantic' ? semanticButton : genealogyButton).current?.focus())
+      }} />
+    </Suspense> : <>
     <div className="detail-preview">
       <span className={'method method-' + item.method}>{resultMethodName(item)}</span>
       <div className={'type-preview font-' + font} dir="auto">{item.name}</div>
@@ -66,6 +78,10 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
       </div>
       <div className="copy-status" role="status">{copyStatus}</div>
       {copyStatus.startsWith('Select') && <label>Name to copy<input readOnly value={item.name} onFocus={event => event.target.select()} /></label>}
+      <div className="button-row">
+        <button ref={semanticButton} type="button" className="button secondary" onClick={() => setExploration('semantic')}>Semantic Explorer</button>
+        <button ref={genealogyButton} type="button" className="button secondary" onClick={() => setExploration('genealogy')}>Name Genealogy</button>
+      </div>
     </div>
     <div className="detail-body stack">
       {(item.method === 'family' || (item.method === 'markov' && !!item.sources.length)) && <section>
@@ -170,5 +186,6 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
       </section>
       <button type="button" className="button primary align-start" onClick={mutate}><Shuffle size={17} aria-hidden="true" /> Generate variations</button>
     </div>
+    </>}
   </Dialog>
 }
