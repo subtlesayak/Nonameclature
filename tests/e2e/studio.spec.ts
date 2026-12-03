@@ -76,16 +76,30 @@ test('loads the Help link offline and reflows at 320px', async ({ page, context 
 
 test('puts Generate names in the first mobile screen and explains methods before selection', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage
+    let first = true
+    Worker.prototype.postMessage = function (message) {
+      if (!first) return post.call(this, message)
+      first = false
+      document.addEventListener('resume-first-generation', () => post.call(this, message), { once: true })
+    }
+  })
   await page.goto('/')
   const generate = page.getByRole('button', { name: 'Generate names', exact: true })
+  const results = page.getByRole('region', { name: 'Suggested names' })
   await expect(page.getByLabel('Describe it (optional)', { exact: true })).toHaveValue('')
   await expect(page.getByLabel('Inspiration words (optional)', { exact: true })).toHaveValue('')
+  await expect(results).toHaveAttribute('aria-busy', 'true')
   await expect(generate).toHaveCount(1)
   await expect(generate).toBeInViewport({ ratio: 1 })
+  await expect(generate).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Stop generation', exact: true })).toHaveCount(0)
+  await page.evaluate(() => document.dispatchEvent(new Event('resume-first-generation')))
   await expect(generate).toBeEnabled()
   await generate.click()
   await expect(page.getByRole('heading', { name: 'Suggested names' })).toBeFocused()
-  await expect(page.getByRole('region', { name: 'Suggested names' })).toHaveAttribute('aria-busy', 'false')
+  await expect(results).toHaveAttribute('aria-busy', 'false')
   await expect(page.locator('.name-card')).toHaveCount(12)
 
   const guide = page.getByText('Which method should I use?', { exact: true })

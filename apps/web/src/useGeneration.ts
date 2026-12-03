@@ -10,7 +10,7 @@ export function useGeneration() {
   const instance = useRef<Worker | null>(null)
   const sequence = useRef(0)
   const active = useRef<{ id: number; timer: number } | null>(null)
-  const [runningView, setRunningView] = useState<ResultView>()
+  const [running, setRunning] = useState<{ view: ResultView; automatic: boolean }>()
   const [requestView, setRequestView] = useState<ResultView>('studio')
   const [error, setError] = useState('')
   const [batches, setBatches] = useState<Partial<Record<ResultView, LiveBatch>>>({})
@@ -30,12 +30,12 @@ export function useGeneration() {
 
   useEffect(() => stop, [])
 
-  function run(task: WorkerTask, { onComplete, draftSettings = task.settings, view = task.type === 'wordplay' ? 'wordplay' : 'studio' }:
-    { onComplete?: (batch: Batch) => void; draftSettings?: Settings; view?: ResultView } = {}) {
+  function run(task: WorkerTask, { automatic = false, onComplete, draftSettings = task.settings, view = task.type === 'wordplay' ? 'wordplay' : 'studio' }:
+    { automatic?: boolean; onComplete?: (batch: Batch) => void; draftSettings?: Settings; view?: ResultView } = {}) {
     if (active.current) stop()
     setPreview(undefined)
     setError('')
-    setRunningView(view)
+    setRunning({ view, automatic })
     setRequestView(view)
     try {
       const worker = instance.current ??= new Worker(new URL('./generation.worker.ts', import.meta.url), { type: 'module' })
@@ -49,7 +49,7 @@ export function useGeneration() {
         }
         if (stopWorker) stop()
         else clearRequest()
-        setRunningView(undefined)
+        setRunning(undefined)
         setPreview(undefined)
         if (message.type === 'error') {
           setError(message.error)
@@ -91,16 +91,16 @@ export function useGeneration() {
       worker.postMessage({ ...task, settings, id } satisfies WorkerRequest)
     } catch {
       stop()
-      setRunningView(undefined)
+      setRunning(undefined)
       setError('Unable to start the generator. Try a browser that supports Web Workers.')
     }
   }
 
   function cancel() {
     if (active.current) stop()
-    setRunningView(undefined)
+    setRunning(undefined)
     setPreview(undefined)
   }
   function dismissVariation() { setVariation(undefined); setError('') }
-  return { busy: !!runningView, runningView, requestView, error, batches, variation, preview, run, cancel, dismissVariation }
+  return { busy: !!running, runningView: running?.view, automatic: running?.automatic, requestView, error, batches, variation, preview, run, cancel, dismissVariation }
 }

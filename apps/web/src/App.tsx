@@ -129,8 +129,8 @@ export function App() {
     requestAnimationFrame(() => document.getElementById('results-title')?.focus())
   }
   function generate(settings: Settings, weights: Record<string, number>, custom?: Dataset,
-    { record = false, familyNames, view = 'studio', draftSettings }:
-      { record?: boolean; familyNames?: string; view?: 'studio' | 'shared'; draftSettings?: Settings } = {}) {
+    { automatic = false, record = false, familyNames, view = 'studio', draftSettings }:
+      { automatic?: boolean; record?: boolean; familyNames?: string; view?: 'studio' | 'shared'; draftSettings?: Settings } = {}) {
     if (view === 'studio') initialRun.current = true
     const workspace = useStudio.getState()
     setHistorical(undefined)
@@ -139,6 +139,7 @@ export function App() {
       nameDna: settings.method === 'dna' && view === 'studio' ? dnaInput(workspace.nameDna, workspace.collections[0].items) : undefined,
       familyNames: settings.method === 'family' ? familyNames : undefined }, {
       view,
+      automatic,
       draftSettings,
       onComplete: batch => {
         if (view === 'studio') lastCompletedSeed.current = batch.settings.seed
@@ -218,7 +219,7 @@ export function App() {
   useEffect(() => {
     if (!ready || helpOpen || tab !== 'studio' || sharedNames || sharedConfiguration || initialRun.current || generator.busy) return
     const { settings, weights, custom, familyNames } = useStudio.getState()
-    generate(settings, weights, custom, { familyNames })
+    generate(settings, weights, custom, { familyNames, automatic: true })
   }, [ready, helpOpen, tab, sharedNames, sharedConfiguration, generator.busy])
 
   useEffect(() => {
@@ -317,7 +318,7 @@ export function App() {
   }
   function generateButton(placement: 'mobile' | 'desktop') {
     const className = `button primary generate generate-${placement}`
-    return busyHere
+    return busyHere && !generator.automatic
       ? <button className={className} type="button" onClick={event => {
         event.preventDefault()
         cancelGeneration()
