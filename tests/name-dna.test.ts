@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { analyzeNameDna, defaultSettings, generate, graphemes } from '../packages/core/index.ts'
-import { editDistance } from '../packages/core/text.ts'
+import { editDistance, similarity } from '../packages/core/text.ts'
 
 describe('Name DNA', () => {
   it('preserves the learned length and rhythm while skipping examples and near copies', () => {
@@ -28,6 +28,39 @@ describe('Name DNA', () => {
     expect(results.length).toBeGreaterThan(2)
     expect(results.every(item => /^[\p{Script_Extensions=Devanagari}]+$/u.test(item.name))).toBe(true)
     expect(analyzeNameDna({ examples: nameDna.examples }).learned).toBe(0)
+  })
+
+  it('filters close copies of avoided names and ranks away from other similar spellings', () => {
+    const settings = { ...defaultSettings, method: 'dna' as const, count: 10 }
+    const examples = 'Aeloria, Orintha, Selvarin, Lilwen'
+    const generateNames = (avoid?: string) => generate(settings, [], undefined, { nameDna: { examples, avoid } })
+    const baseline = generateNames()
+    const avoid = baseline[0].name
+    const letters = (name: string) => graphemes(name.toLowerCase())
+    const resemblance = (names: typeof baseline) => names.reduce((sum, result) => sum + similarity(letters(result.name), letters(avoid)), 0) / names.length
+    const results = generateNames(avoid)
+    expect(results).toHaveLength(10)
+    expect(results).toEqual(generateNames(avoid))
+    expect(results.every(result => editDistance(letters(result.name), letters(avoid)) >= 2)).toBe(true)
+    expect(resemblance(results)).toBeLessThan(resemblance(baseline.slice(1)))
+    expect(generateNames('कमल, नयन')).toEqual(baseline)
+    expect(analyzeNameDna({ examples: '', avoid: 'Aeloria, Orintha' }).usable).toBe(0)
+  })
+
+  it('favors a tighter positive style when requested and preserves the previous default', () => {
+    const settings = { ...defaultSettings, method: 'dna' as const, count: 10 }
+    const examples = 'Aeloria, Orintha, Selvarin, Lilwen'
+    const run = (adherence?: 'flexible' | 'balanced' | 'close', positives = examples) =>
+      generate(settings, [], undefined, { nameDna: { examples: positives, adherence } })
+    const flexible = run('flexible')
+    const close = run('close')
+    const meanFit = (results: typeof close) => results.reduce((sum, result) => sum + (result.styleFit ?? 0), 0) / results.length
+    expect(run('balanced')).toEqual(run())
+    expect(flexible).toHaveLength(10)
+    expect(close).toHaveLength(10)
+    expect(meanFit(close)).toBeGreaterThan(meanFit(flexible))
+    expect(close).toEqual(run('close'))
+    expect(run('close', 'कमल, नयन').length).toBeGreaterThan(0)
   })
 
   it.each([['milo', 'nico'], ['mira', 'mina']])('fills a short-name batch from %s and %s without near copies', (first, second) => {

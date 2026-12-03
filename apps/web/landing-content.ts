@@ -63,8 +63,8 @@ const guides: Record<StarterId, Pick<Guide, 'description' | 'steps' | 'related'>
   'name-dna': {
     description: 'Invent names in the style of two or more examples. Use shared spelling and sound patterns to build a consistent shortlist.',
     steps: ['Add at least two names that share the style you like, such as Milo, Nico, and Luca.',
-      'Generate a batch and open a result to inspect its style fit.',
-      'Save your examples as a naming profile if you want to return to them in the same browser.'],
+      'Pick a style match and add any names you want to avoid. Generate a batch and open a result to see its style fit.',
+      'Save both lists and the style setting as a naming profile to reuse in the same browser.'],
     related: ['markov-name-generator', 'family-name-generator'],
   },
   'meaningful-name-generator': {

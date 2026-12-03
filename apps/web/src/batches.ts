@@ -1,4 +1,4 @@
-import { sanitizeSettings, type Dataset, type NameDnaInput, type Result, type Settings, type WeightedDataset, type WordplayMode } from '../../../packages/core/index.ts'
+import { nameDnaAdherence, sanitizeSettings, type Dataset, type NameDnaInput, type Result, type Settings, type WeightedDataset, type WordplayMode } from '../../../packages/core/index.ts'
 
 export type ResultView = 'studio' | 'wordplay' | 'shared'
 export type PackVersion = { id: string; version: string }
@@ -29,7 +29,8 @@ export function generationDraftKey({ settings, semanticRanking, wordplayMode, fa
     semanticRanking: !!semanticRanking,
     wordplayMode,
     familyNames: clean.method === 'family' ? familyNames ?? '' : undefined,
-    nameDna: clean.method === 'dna' ? [nameDna?.examples ?? '', nameDna?.favorites ?? []] : undefined,
+    nameDna: clean.method === 'dna'
+      ? [nameDna?.examples ?? '', nameDna?.favorites ?? [], nameDna?.avoid ?? '', nameDnaAdherence(nameDna?.adherence)] : undefined,
   })
 }
 

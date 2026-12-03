@@ -93,6 +93,8 @@ npm run benchmark:review -- prepare style-control.json style-candidate.json --ou
 
 Both methods filled all nine seeded batches for the original three briefs. They met all filters and returned no exact copies of the examples across all four briefs. For the two-example Devanagari brief, Name DNA returned two, four, and two candidates across the three seeds. Inspiration-guided Markov returned ten, five, and six. The smaller Name DNA batches reflect its limits on near copies, unfamiliar spelling transitions, and differences in length. At revision `95e791e`, Name DNA returned eight of ten requested per seed for the short Latin-script names. The spelling variation brought that fixture to ten. Each method gave byte-identical reports across two runs. The style suite leaves literal topic overlap unmeasured. Human ratings are pending.
 
+Adding Name DNA’s **Style match** and **Names to avoid** left all 12 default style batches byte-identical to revision `9dc2ff1`. **Flexible** tries more spelling variations and gives positive style match less ranking weight. **Close** requires a higher match and gives it more weight. Names to avoid exclude close copies and downrank distinctive spelling patterns in the same script. The displayed style fit measures the match to the positive examples.
+
 ## Indexed corpus novelty
 
 Novelty now uses the closest spelling across the entire selected corpus. A grapheme index rules out entries that cannot beat the best match found so far, then the same Damerau–Levenshtein distance verifies the remaining matches. The older scorer checked exact matches plus a sample of up to 320 entries. Run the same seed and corpus on the same build to reproduce the new ranking.

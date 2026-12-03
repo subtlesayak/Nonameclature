@@ -5,7 +5,23 @@ import type { Random } from './types.ts'
 
 export const nameDnaExampleLimit = 12
 export const nameDnaDraftLimit = 2_000
-export type NameDnaInput = { examples: string; favorites?: readonly string[] }
+const adherenceLevels = {
+  flexible: { minimumFit: .52, styleWeight: .40 },
+  balanced: { minimumFit: .62, styleWeight: .62 },
+  close: { minimumFit: .76, styleWeight: .84 },
+} as const
+export type NameDnaAdherence = keyof typeof adherenceLevels
+export const defaultNameDnaAdherence: NameDnaAdherence = 'balanced'
+export const nameDnaAdherenceLevels = Object.keys(adherenceLevels) as NameDnaAdherence[]
+export type NameDnaInput = { examples: string; avoid?: string; adherence?: NameDnaAdherence; favorites?: readonly string[] }
+
+export function nameDnaAdherence(value: unknown): NameDnaAdherence {
+  return typeof value === 'string' && Object.hasOwn(adherenceLevels, value) ? value as NameDnaAdherence : defaultNameDnaAdherence
+}
+
+export function nameDnaStyleWeight(value: unknown) {
+  return adherenceLevels[nameDnaAdherence(value)].styleWeight
+}
 
 const latin = /^\p{Script=Latin}$/u
 const scriptNames = [
@@ -147,8 +163,12 @@ function varyLatinSpelling(name: string, random: Random) {
   return units.join('')
 }
 
+function nearCopy(distance: number, length: number) {
+  return distance < Math.max(2, Math.ceil(.22 * length))
+}
+
 function copyOf(units: string[], examples: Example[]) {
-  return examples.some(other => editDistance(units, other.units) < Math.max(2, Math.ceil(.22 * Math.max(units.length, other.units.length))))
+  return examples.some(other => nearCopy(editDistance(units, other.units), Math.max(units.length, other.units.length)))
 }
 
 function spokenPatterns(name: string, lexical: LexicalIndex | undefined) {
@@ -161,6 +181,19 @@ function spokenPatterns(name: string, lexical: LexicalIndex | undefined) {
 function letterPairs(part: string[]) {
   const units = ['^', ...part, '$']
   return units.slice(1).map((unit, i) => units[i] + unit)
+}
+
+function avoidanceScore(units: string[], pairs: string[], avoided: Example[], avoidPairs: ReadonlySet<string>) {
+  if (!avoided.length) return 0
+  let resemblance = 0
+  for (const other of avoided) {
+    const length = Math.max(units.length, other.units.length)
+    const distance = editDistance(units, other.units)
+    if (nearCopy(distance, length)) return undefined
+    resemblance = Math.max(resemblance, 1 - distance / length)
+  }
+  const distinctivePairs = pairs.filter(pair => avoidPairs.has(pair)).length / pairs.length
+  return Math.max(distinctivePairs, Math.max(0, resemblance - .5) * 2)
 }
 
 function structuralFit(candidate: ReturnType<typeof shape>, example: Example) {
@@ -181,13 +214,18 @@ export function nameDnaProposals(input: NameDnaInput, seed: string, count: numbe
     lexical?: LexicalIndex; shouldCancel: () => boolean; fitsFilters: (name: string) => boolean
   }) {
   const examples = collectExamples(input)
+  const avoided = collectExamples({ examples: input.avoid ?? '' })
+  const adherence = nameDnaAdherence(input.adherence)
+  const { minimumFit } = adherenceLevels[adherence]
   const templates = compatibleGroups(examples).flatMap(group => {
     const adjacency = new Set(group.flatMap(example => example.parts.flatMap(letterPairs)))
+    const avoidExamples = avoided.filter(example => example.script === group[0].script)
+    const avoidPairs = new Set(avoidExamples.flatMap(example => example.parts.flatMap(letterPairs)).filter(pair => !adjacency.has(pair)))
     const references = group.map(example => ({
       example, sound: example.script === 'Latin' ? spokenPatterns(example.name, lexical) : [],
     }))
     return group.map(template => ({
-      template, adjacency, references,
+      template, adjacency, references, avoidExamples, avoidPairs,
       units: template.parts.map((_, i) => group.flatMap(other => other.parts.length === template.parts.length
         ? [other.parts[i]] : other.parts)),
       runs: template.runs.map((_, i) => group.flatMap(other => other.runs.length === template.runs.length
@@ -197,7 +235,7 @@ export function nameDnaProposals(input: NameDnaInput, seed: string, count: numbe
   if (!templates.length) return []
   const random = seededRandom(seed + '|name-dna')
   const seen = new Set<string>()
-  const proposals: { name: string; fit: number; documentedSound: boolean }[] = []
+  const proposals: { name: string; fit: number; documentedSound: boolean; avoidance: number }[] = []
   const attempts = Math.min(1250, Math.max(480, count * 28))
   type Template = (typeof templates)[number]
   const recombine = ({ template, units, runs }: Template) => template.parts.map((part, j) => template.runs.length
@@ -211,7 +249,7 @@ export function nameDnaProposals(input: NameDnaInput, seed: string, count: numbe
     for (let i = 0; i < budget && proposals.length < limit; i++) {
       if (shouldCancel()) return
       const pattern = pick(manual.length && i % 5 ? manual : pool, random)!
-      const { template, adjacency, references } = pattern
+      const { template, adjacency, references, avoidExamples, avoidPairs } = pattern
       const name = sample(pattern)
       if (!name || !/^\p{L}[\p{L}\p{M}\p{N}'’ -]*$/u.test(name) || seen.has(name)) continue
       seen.add(name)
@@ -219,6 +257,8 @@ export function nameDnaProposals(input: NameDnaInput, seed: string, count: numbe
       const features = shape(name, template.script)
       if (copyOf(features.units, examples)) continue
       const pairs = features.parts.flatMap(letterPairs)
+      const avoidance = avoidanceScore(features.units, pairs, avoidExamples, avoidPairs)
+      if (avoidance === undefined) continue
       const familiarPairs = pairs.filter(pair => adjacency.has(pair)).length / pairs.length
       if (variation === 'transitions') {
         const newRepeats = features.parts.some(part =>
@@ -240,15 +280,15 @@ export function nameDnaProposals(input: NameDnaInput, seed: string, count: numbe
         }
       }
       const styleFit = .78 * fit + .22 * familiarPairs - (variation ? .03 : 0)
-      if (styleFit >= .62) proposals.push({ name, fit: styleFit, documentedSound })
+      if (styleFit >= minimumFit) proposals.push({ name, fit: styleFit, documentedSound, avoidance })
     }
   }
   collect(templates, recombine, count * 12)
-  if (proposals.length < count && !shouldCancel()) {
+  if ((proposals.length < count || adherence === 'flexible') && !shouldCancel()) {
     collect(templates.filter(({ template }) => template.script === 'Latin'),
-      pattern => varyLatinSpelling(recombine(pattern), random), count * 3, 'letters')
+      pattern => varyLatinSpelling(recombine(pattern), random), (adherence === 'flexible' ? proposals.length : 0) + count * 3, 'letters')
   }
-  if (proposals.length < count && !shouldCancel()) {
+  if ((proposals.length < count || adherence === 'flexible') && !shouldCancel()) {
     const other = templates.filter(({ template }) => template.script !== 'Latin')
     // Learn a separate transition table for each word position from the examples in this script.
     const models = new Map(other.map(pattern => [pattern, pattern.units.map(group =>
@@ -256,7 +296,7 @@ export function nameDnaProposals(input: NameDnaInput, seed: string, count: numbe
     collect(other, pattern => {
       const sampled = models.get(pattern)!.map((model, j) => model(random, pattern.template.parts[j].length + 1))
       return sampled.every(part => part !== undefined) ? sampled.join(' ') : undefined
-    }, count * 3, 'transitions')
+    }, (adherence === 'flexible' ? proposals.length : 0) + count * 3, 'transitions')
   }
   return proposals
 }

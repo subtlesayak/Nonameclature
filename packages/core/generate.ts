@@ -3,7 +3,7 @@ import { createEngines, inspiration, mutateName } from './engines.ts'
 import { familyProposals } from './family.ts'
 import { markovTrainingRows, trainMarkov, type MarkovModelCache } from './markov.ts'
 import { discoveryCandidates } from './meanings.ts'
-import { nameDnaProposals, type NameDnaInput } from './name-dna.ts'
+import { nameDnaProposals, nameDnaStyleWeight, type NameDnaInput } from './name-dna.ts'
 import { readingGuide } from './reading-guide.ts'
 import { makeScorer } from './scoring.ts'
 import type { SemanticScorer } from './semantic.ts'
@@ -112,18 +112,21 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
       lexical, matches: vocabulary.matches, semantic,
     })
     const target = graphemes(canonicalName(settings.target, settings.mode))
-    const ranked: Result[] = []
-    for (const { name: raw, fit, documentedSound } of nameDnaProposals(nameDna, settings.seed, settings.count, {
+    const styleWeight = nameDnaStyleWeight(nameDna.adherence)
+    const ranked = new Map<Result, number>()
+    for (const { name: raw, fit, documentedSound, avoidance } of nameDnaProposals(nameDna, settings.seed, settings.count, {
       lexical, shouldCancel, fitsFilters: name => valid(canonicalName(name, settings.mode)),
     })) {
       if (shouldCancel()) break
       const name = canonicalName(raw, settings.mode)
       const candidate = score({ name: displayName(name, settings.mode), method: 'dna', sources: [],
         explanation: documentedSound ? 'Shaped by example structure and recorded stress' : 'Shaped by the spelling patterns in your examples' })
-      if (candidate.scores.novelty >= settings.novelty) ranked.push({ ...candidate, styleFit: Math.round(100 * fit) })
+      if (candidate.scores.novelty < settings.novelty) continue
+      const styleFit = Math.round(100 * fit)
+      ranked.set({ ...candidate, styleFit }, styleWeight * styleFit + (1 - styleWeight) * candidate.score - 32 * avoidance
+        + (target.length ? 18 * similarity(graphemes(normalize(candidate.name)), target) : 0))
     }
-    return variedShortlist(ranked, settings.count, result => .62 * (result.styleFit ?? 0) + .38 * result.score
-      + (target.length ? 18 * similarity(graphemes(normalize(result.name)), target) : 0))
+    return variedShortlist([...ranked.keys()], settings.count, result => ranked.get(result)!)
   }
   if (settings.method === 'meaning') {
     const valid = nameConstraints(settings, lexical)

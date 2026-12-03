@@ -59,7 +59,9 @@ The Family Tree draft stays in this browser when you switch methods. Return to *
 
 Choose **Name DNA** under **Method** and enter at least two distinct examples in the same script. Try `Milo, Nico, Luca` for short, two-vowel-group names. Name DNA looks for typical lengths, word parts, recurring endings, and the positions of vowels and consonants in Latin spellings. When recombination yields too few candidates, it tries related Latin spellings or learns spelling transitions from your examples in other scripts. It still rejects near copies. With CMU Pronouncing Dictionary installed, it also checks recorded English stress where available.
 
-Use **Naming profiles** to save and reuse typed examples. **Learn from recent favorites** is off by default. Turn it on to include up to six compatible Favorites. Examples, profiles, and the preference stay in this browser and are excluded from links and exports. Use **Share results** to send the generated names.
+Use **Style match** to try more varied spellings with **Flexible**, or emphasize the patterns in your examples with **Close**. **Balanced** is the default. Add **Names to avoid** in the same script to exclude close spellings and downrank distinctive patterns from that list.
+
+Use **Naming profiles** to save both lists and the style setting. **Learn from recent favorites** is off by default. Turn it on to include up to six compatible Favorites. Name DNA drafts, profiles, and preferences stay in this browser. Use **Share results** to send the generated names.
 
 ### Explore another language or a metaphor
 

@@ -1,13 +1,19 @@
-import { nameDnaDraftLimit, nameDnaExampleLimit, type analyzeNameDna } from '../../../../packages/core/index.ts'
-import type { NameDnaDraft } from '../store.ts'
+import { nameDnaAdherence, nameDnaAdherenceLevels, nameDnaDraftLimit, nameDnaExampleLimit,
+  type analyzeNameDna, type NameDnaAdherence } from '../../../../packages/core/index.ts'
+import type { NameDnaDraft, NameDnaEdit } from '../store.ts'
 
 const showRange = ([min, max]: [number, number]) => min === max ? String(min) : `${min}–${max}`
+const styles: Record<NameDnaAdherence, { label: string; hint: string }> = {
+  flexible: { label: 'Flexible', hint: 'Explore more spellings while keeping some patterns from your examples.' },
+  balanced: { label: 'Balanced', hint: 'Keep a mix of familiar patterns and new spellings.' },
+  close: { label: 'Close', hint: 'Favor names that closely match the examples’ patterns. This can return fewer names.' },
+}
 
 export function NameDna({ draft, analysis, minimumLength, update, load, save, remove }: {
   draft: NameDnaDraft
   analysis: ReturnType<typeof analyzeNameDna>
   minimumLength: number
-  update: (update: Partial<Pick<NameDnaDraft, 'examples' | 'profileName' | 'learn'>>) => void
+  update: (update: NameDnaEdit) => void
   load: (id: string) => void
   save: () => void
   remove: () => void
@@ -16,6 +22,7 @@ export function NameDna({ draft, analysis, minimumLength, update, load, save, re
   const name = draft.profileName.trim()
   const duplicate = draft.profiles.some(profile => profile.id !== active?.id && profile.name.toLowerCase() === name.toLowerCase())
   const unchanged = active?.name === name && active?.examples === draft.examples
+    && active.avoid === draft.avoid && active.adherence === draft.adherence
 
   return <fieldset className="name-dna">
     <legend>Name DNA</legend>
@@ -38,6 +45,20 @@ export function NameDna({ draft, analysis, minimumLength, update, load, save, re
     </dl>}
     {analysis.length && minimumLength > analysis.length[1]
       && <p>For names as short as these examples, lower Minimum length in Advanced controls.</p>}
+    <div className="input-group">
+      <label htmlFor="dna-style">Style match</label>
+      <select id="dna-style" aria-describedby="dna-style-hint" value={draft.adherence}
+        onChange={event => update({ adherence: nameDnaAdherence(event.target.value) })}>
+        {nameDnaAdherenceLevels.map(level => <option key={level} value={level}>{styles[level].label}</option>)}
+      </select>
+      <p id="dna-style-hint">{styles[draft.adherence].hint}</p>
+    </div>
+    <div className="input-group">
+      <label htmlFor="dna-avoid">Names to avoid (optional)</label>
+      <textarea id="dna-avoid" rows={2} autoComplete="off" spellCheck={false} dir="auto" maxLength={nameDnaDraftLimit}
+        aria-describedby="dna-avoid-hint" value={draft.avoid} onChange={event => update({ avoid: event.target.value })} />
+      <p id="dna-avoid-hint">Use the same script as your examples. Separate up to {nameDnaExampleLimit} names with commas or new lines.</p>
+    </div>
     <details className="dna-profiles">
       <summary>Naming profiles{active && <> · <bdi>{active.name}</bdi></>}</summary>
       <div className="stack">
@@ -57,7 +78,7 @@ export function NameDna({ draft, analysis, minimumLength, update, load, save, re
             onClick={save}>{active ? 'Update profile' : 'Save profile'}</button>
           {active && <button type="button" className="button quiet" onClick={remove}>Remove profile</button>}
         </div>
-        <p>Profiles save your typed examples in this browser.</p>
+        <p>Profiles save both lists and your style match in this browser.</p>
       </div>
     </details>
   </fieldset>

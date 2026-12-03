@@ -23,7 +23,8 @@ export function Help() {
     <section aria-labelledby="help-name-dna">
       <h2 id="help-name-dna">Generate names in a style you like</h2>
       <p>Choose <strong>Name DNA</strong> under <strong>Method</strong>. Enter at least two names in the same script, such as <em>Milo, Nico, Luca</em>. The preview shows length and word-part patterns, plus vowel groups for Latin spellings. Select <strong>Generate names</strong> for distinct names built around those patterns.</p>
-      <p>Use <strong>Naming profiles</strong> to save and reload your examples. Turn on <strong>Learn from recent favorites</strong> to include up to six suitable names from Favorites. Examples and profiles stay in this browser.</p>
+      <p>Use <strong>Style match</strong> to explore more varied spellings with <strong>Flexible</strong> or stick closer to your examples with <strong>Close</strong>. Add <strong>Names to avoid</strong> to skip close spellings and give less weight to patterns specific to that list.</p>
+      <p>Use <strong>Naming profiles</strong> to save both lists and the style setting in this browser. Turn on <strong>Learn from recent favorites</strong> to include up to six suitable names from Favorites.</p>
     </section>
     <section aria-labelledby="help-wordplay">
       <h2 id="help-wordplay">Try the Wordplay Lab</h2>

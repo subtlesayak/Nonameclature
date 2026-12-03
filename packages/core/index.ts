@@ -4,4 +4,5 @@ export { trainMarkov } from './markov.ts'
 export { graphemes, seededRandom } from './text.ts'
 export { familyMembersLimit, familyNamesLimit } from './family.ts'
 export { findMeanings } from './meanings.ts'
-export { analyzeNameDna, nameDnaDraftLimit, nameDnaExampleLimit, type NameDnaInput } from './name-dna.ts'
+export { analyzeNameDna, defaultNameDnaAdherence, nameDnaAdherence, nameDnaAdherenceLevels, nameDnaDraftLimit, nameDnaExampleLimit,
+  type NameDnaAdherence, type NameDnaInput } from './name-dna.ts'

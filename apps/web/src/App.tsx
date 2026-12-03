@@ -57,7 +57,8 @@ const isShareHash = (hash: string) => hash.startsWith('#config=') || hash.starts
 const privateMethod = (method: Settings['method']) => method === 'family' || method === 'dna'
 
 function dnaInput(draft: NameDnaDraft, favorites: readonly Result[]): NameDnaInput {
-  return { examples: draft.examples, favorites: draft.learn ? favorites.slice(-24).reverse().map(item => item.name) : undefined }
+  return { examples: draft.examples, avoid: draft.avoid, adherence: draft.adherence,
+    favorites: draft.learn ? favorites.slice(-24).reverse().map(item => item.name) : undefined }
 }
 
 function clearShareHash() {
@@ -386,7 +387,7 @@ export function App() {
       ? `Seed ${pastBatch.settings.seed || '(empty)'}${pastBatch.usedCustom ? ' · Custom corpus used' : ''}`
       : previousBatch ? 'Showing the previous batch. Generate again to use your current selections.'
         : shown?.settings.method === 'dna' && shown.results.length < shown.settings.count
-        ? 'Add examples in the same script or relax a filter for a larger batch.' : syllableSuggestion ?? joinSuggestion}
+        ? 'For more names, add examples in the same script, try a more flexible style, or relax a filter.' : syllableSuggestion ?? joinSuggestion}
     items={(busyHere ? generator.preview : undefined) ?? shown?.results ?? []} favorite={studio.collections[0]}
     onToggle={item => save('favorites', item)} onOpen={setDetails}
     busy={busyHere} error={generator.requestView === resultView ? generator.error : ''}

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 
 test('keeps Name DNA examples and profiles local when generating offline and sharing results', async ({ page, context }) => {
@@ -5,12 +6,17 @@ test('keeps Name DNA examples and profiles local when generating offline and sha
   await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
   const method = page.getByLabel('Method', { exact: true })
   const examples = page.getByLabel('Example names', { exact: true })
+  const avoid = page.getByLabel('Names to avoid (optional)', { exact: true })
+  const style = page.getByLabel('Style match', { exact: true })
   const generate = page.getByRole('button', { name: 'Generate names', exact: true })
   const learn = page.getByLabel('Learn from recent favorites')
   await method.selectOption('dna')
+  await expect(style).toHaveValue('balanced')
   await expect(learn).not.toBeChecked()
   await expect(generate).toBeDisabled()
   await examples.fill('Milo, Nico, Luca')
+  await avoid.fill('Mica, Privateavoid')
+  await style.selectOption('flexible')
   await expect(page.getByText('Vowel groups', { exact: true })).toBeVisible()
   await page.getByText('Naming profiles', { exact: true }).click()
   await page.getByLabel('Profile name').fill('Compact names')
@@ -24,26 +30,83 @@ test('keeps Name DNA examples and profiles local when generating offline and sha
   await context.setOffline(true)
   await page.reload()
   await expect(examples).toHaveValue('Milo, Nico, Luca')
+  await expect(avoid).toHaveValue('Mica, Privateavoid')
+  await expect(style).toHaveValue('flexible')
   const cards = page.locator('.name-card')
   await expect(cards.first().getByText('Name DNA', { exact: true })).toBeVisible()
+  expect(await cards.locator('h3').allTextContents()).not.toContain('Mica')
   await page.getByText(/^Naming profiles/).click()
   const profiles = page.getByLabel('Saved profile', { exact: true })
+  const previousBatch = page.getByText('Showing the previous batch. Generate again to use your current selections.')
+  await style.selectOption('close')
+  await expect(previousBatch).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Update profile' })).toBeEnabled()
+  await style.selectOption('flexible')
+  await expect(previousBatch).toHaveCount(0)
   await profiles.selectOption('')
+  await avoid.fill('A different avoid list')
+  await expect(previousBatch).toBeVisible()
   await examples.fill('A different draft')
   await profiles.selectOption({ label: 'Compact names' })
   await expect(examples).toHaveValue('Milo, Nico, Luca')
+  await expect(avoid).toHaveValue('Mica, Privateavoid')
+  await expect(style).toHaveValue('flexible')
   await cards.first().getByRole('button', { name: /^Favorite / }).click()
   await learn.check()
   await expect(page.getByText(/recent favorites match/)).toBeVisible()
 
   await page.getByText('Export', { exact: true }).click()
   await expect(page.getByRole('button', { name: 'Share configuration', exact: true })).toHaveCount(0)
+  const pending = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export results and settings' }).click()
+  const download = await pending
+  const exported = await readFile(await download.path(), 'utf8')
+  expect(exported).not.toContain('Privateavoid')
+  expect(exported).not.toContain('Milo, Nico, Luca')
+  expect(JSON.parse(exported).settings.adherence).toBeUndefined()
+  await page.getByText('Export', { exact: true }).click()
   await page.getByRole('button', { name: 'Share results', exact: true }).click()
   const configured = new URL(await page.getByLabel('Share link').inputValue())
   const names = JSON.parse(new URLSearchParams(configured.hash.slice(1)).get('names')!)
   expect(names).toEqual(await cards.locator('h3').allTextContents())
   expect(names).not.toContain('Milo')
   expect(decodeURIComponent(configured.hash)).not.toContain('Compact names')
+  expect(decodeURIComponent(configured.hash)).not.toContain('Privateavoid')
+})
+
+test('opens an existing Name DNA profile with Balanced style and an empty avoid list', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.name-card').first()).toBeVisible()
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open('nonameclature', 1)
+    request.onsuccess = () => {
+      const db = request.result
+      const tx = db.transaction('workspace', 'readwrite')
+      tx.objectStore('workspace').put({ revision: 1, state: {
+        settings: { method: 'dna' },
+        nameDna: { examples: 'Milo, Nico', profileId: 'old', profileName: 'Short names', learn: false,
+          profiles: [{ id: 'old', name: 'Short names', examples: 'Milo, Nico' }] },
+      } }, 'studio-v2')
+      tx.oncomplete = () => { db.close(); resolve() }
+      tx.onerror = () => reject(tx.error)
+    }
+    request.onerror = () => reject(request.error)
+  }))
+  await page.reload()
+  await expect(page.getByLabel('Example names')).toHaveValue('Milo, Nico')
+  const style = page.getByLabel('Style match')
+  const avoid = page.getByLabel('Names to avoid (optional)')
+  await expect(style).toHaveValue('balanced')
+  await expect(avoid).toHaveValue('')
+  await expect(page.locator('.name-card').first().getByText('Name DNA', { exact: true })).toBeVisible()
+  await page.getByText(/^Naming profiles/).click()
+  const profile = page.getByLabel('Saved profile')
+  await profile.selectOption('')
+  await style.selectOption('close')
+  await avoid.fill('Mica')
+  await profile.selectOption('old')
+  await expect(style).toHaveValue('balanced')
+  await expect(avoid).toHaveValue('')
 })
 
 test('generates from two short Devanagari examples offline and explains the length setting', async ({ page, context }) => {

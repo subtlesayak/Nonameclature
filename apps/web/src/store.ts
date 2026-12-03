@@ -1,13 +1,23 @@
 import { create } from 'zustand'
-import { defaultSettings, familyNamesLimit, nameDnaDraftLimit, sanitizeSettings, type Dataset, type Mode, type Result, type Scores, type Settings } from '../../../packages/core/index.ts'
+import { defaultNameDnaAdherence, defaultSettings, familyNamesLimit, nameDnaAdherence, nameDnaDraftLimit, sanitizeSettings,
+  type Dataset, type Mode, type NameDnaAdherence, type Result, type Scores, type Settings } from '../../../packages/core/index.ts'
 import { datasets, modeWeights } from '../../../packages/datasets/index.ts'
 import type { Batch, HistoryEntry } from './batches.ts'
 
 export type Collection = { id: string; name: string; items: Result[] }
-type NameProfile = { id: string; name: string; examples: string }
-export type NameDnaDraft = { examples: string; profileId: string; profileName: string; learn: boolean; profiles: NameProfile[] }
-const initialDna: NameDnaDraft = { examples: '', profileId: '', profileName: '', learn: false, profiles: [] }
+type NameDnaStyle = { examples: string; avoid: string; adherence: NameDnaAdherence }
+type NameProfile = NameDnaStyle & { id: string; name: string }
+export type NameDnaDraft = NameDnaStyle & { profileId: string; profileName: string; learn: boolean; profiles: NameProfile[] }
+export type NameDnaEdit = Partial<NameDnaStyle & Pick<NameDnaDraft, 'profileName' | 'learn'>>
+const initialDna: NameDnaDraft = { examples: '', avoid: '', adherence: defaultNameDnaAdherence,
+  profileId: '', profileName: '', learn: false, profiles: [] }
 const favorites: Collection = { id: 'favorites', name: 'Favorites', items: [] }
+
+function dnaStyle(value?: Partial<NameDnaStyle>): NameDnaStyle {
+  return { examples: typeof value?.examples === 'string' ? value.examples.slice(0, nameDnaDraftLimit) : '',
+    avoid: typeof value?.avoid === 'string' ? value.avoid.slice(0, nameDnaDraftLimit) : '',
+    adherence: nameDnaAdherence(value?.adherence) }
+}
 
 type Workspace = {
   settings: Settings; weights: Record<string, number>; weightOverrides: Record<string, number>
@@ -63,8 +73,11 @@ async function accessWorkspace(edit?: Edit): Promise<Snapshot> {
     const store = tx.objectStore('workspace')
     let snapshot = emptySnapshot
     function useSnapshot(previous: Snapshot, migrating = false) {
+      const draft = previous.state.nameDna
       const state = { ...initialWorkspace, ...previous.state,
-        settings: { ...defaultSettings, ...previous.state.settings } }
+        settings: { ...defaultSettings, ...previous.state.settings },
+        nameDna: { ...initialDna, ...draft, ...dnaStyle(draft),
+          profiles: draft?.profiles?.map(profile => ({ ...profile, ...dnaStyle(profile) })) ?? [] } }
       snapshot = edit ? { revision: previous.revision + 1, state: edit(state) } : { ...previous, state }
       if (edit) {
         store.put(snapshot, key)
@@ -175,7 +188,7 @@ type Studio = Workspace & {
   setSeedLocked: (seedLocked: boolean) => void
   setSemanticRanking: (semanticRanking: boolean) => void
   setFamilyNames: (familyNames: string) => void
-  editNameDna: (draft: Partial<Pick<NameDnaDraft, 'examples' | 'profileName' | 'learn'>>) => void
+  editNameDna: (draft: NameDnaEdit) => void
   loadNameProfile: (id: string) => void
   saveNameProfile: () => void
   removeNameProfile: () => void
@@ -221,26 +234,25 @@ export const useStudio = create<Studio>()((_set, get) => ({
   setSeedLocked: seedLocked => change(state => ({ ...state, seedLocked })),
   setSemanticRanking: semanticRanking => change(state => ({ ...state, semanticRanking })),
   setFamilyNames: familyNames => change(state => ({ ...state, familyNames: familyNames.slice(0, familyNamesLimit) })),
-  editNameDna: draft => change(state => ({
-    ...state, nameDna: { ...state.nameDna, ...draft,
-      examples: (draft.examples ?? state.nameDna.examples).slice(0, nameDnaDraftLimit),
-      profileName: (draft.profileName ?? state.nameDna.profileName).slice(0, 64) },
-  })),
+  editNameDna: draft => change(state => {
+    const next = { ...state.nameDna, ...draft }
+    return { ...state, nameDna: { ...next, ...dnaStyle(next), profileName: next.profileName.slice(0, 64) } }
+  }),
   loadNameProfile: id => change(state => {
     const profile = state.nameDna.profiles.find(item => item.id === id)
-    return { ...state, nameDna: { ...state.nameDna, profileId: profile?.id ?? '', profileName: profile?.name ?? '',
-      examples: profile?.examples ?? state.nameDna.examples } }
+    return { ...state, nameDna: { ...state.nameDna, ...dnaStyle(profile ?? state.nameDna),
+      profileId: profile?.id ?? '', profileName: profile?.name ?? '' } }
   }),
   saveNameProfile: () => {
     const draft = get().nameDna
     const id = draft.profileId || crypto.randomUUID()
     const name = draft.profileName.trim()
-    const examples = draft.examples
-    if (!name || !examples.trim()) return
+    const style = dnaStyle(draft)
+    if (!name || !style.examples.trim()) return
     change(state => {
       const { profiles } = state.nameDna
       if (profiles.some(item => item.id !== id && item.name.toLowerCase() === name.toLowerCase())) return state
-      const updated = { id, name, examples }
+      const updated = { id, name, ...style }
       const exists = profiles.some(item => item.id === id)
       return { ...state, nameDna: { ...state.nameDna, profileId: id,
         profiles: exists ? profiles.map(item => item.id === id ? updated : item) : [...profiles, updated] } }
