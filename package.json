@@ -9,9 +9,12 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:engine": "node tools/build-engine.mjs",
+    "pack:engine": "npm run build:engine && npm pack ./packages/engine/dist",
     "preview": "vite preview",
     "build:social-previews": "node --experimental-strip-types tools/build-social-previews.ts",
     "test": "vitest run",
+    "test:engine-package": "npm run build:engine && node tools/check-engine-package.mjs",
     "test:e2e": "playwright test",
     "cli": "node --experimental-strip-types packages/cli/index.ts",
     "benchmark": "node --experimental-strip-types benchmarks/run.ts",

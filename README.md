@@ -165,6 +165,12 @@ Use `--method meaning` for a seeded discovery batch. Add `--meaning-language hi`
 
 `npm run cli -- --method family --family-names "Marta, Elena" --count 8` generates family-name blends locally.
 
+## TypeScript engine
+
+Run `npm run pack:engine` to build the standalone engine tarball. It includes ESM, TypeScript declarations, example programs, and attributed presets. The same engine powers Studio and the CLI. [Engine API and compatibility](packages/engine/README.md)
+
+For an engine release, set the version in [the engine package manifest](packages/engine/package.json), run `npm run test:engine-package`, and pack the archive. Use `npm publish ./subtlesayak-nonameclature-engine-0.2.0.tgz --access public --dry-run` to inspect the archive for this version before publishing it under the maintainer's npm scope.
+
 ## Project notes and license
 
 - [Architecture and tests](docs/architecture.md)

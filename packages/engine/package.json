@@ -1,0 +1,40 @@
+{
+  "name": "@subtlesayak/nonameclature-engine",
+  "version": "0.2.0",
+  "description": "Seeded name generation, wordplay, and local lexical tools for JavaScript and TypeScript.",
+  "type": "module",
+  "license": "MIT",
+  "author": "subtlesayak",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/subtlesayak/Nonameclature.git",
+    "directory": "packages/engine"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "types": "./esm/engine/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./esm/engine/index.d.ts",
+      "import": "./esm/engine/index.js"
+    },
+    "./datasets": {
+      "types": "./esm/engine/datasets.d.ts",
+      "import": "./esm/engine/datasets.js"
+    },
+    "./lexical": {
+      "types": "./esm/engine/lexical.d.ts",
+      "import": "./esm/engine/lexical.js"
+    }
+  },
+  "files": [
+    "esm",
+    "examples",
+    "licenses",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}
