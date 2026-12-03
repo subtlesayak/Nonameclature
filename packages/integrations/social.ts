@@ -33,12 +33,19 @@ const providers = [
     records: 'accounts', profile: mastodonProfile, extra: { type: 'accounts' }, scope: 'the mastodon.social account index' },
 ] as const
 
+export function socialProviderLinks(name: string): Record<SocialProvider, ProfileLink> {
+  const query = encodeURIComponent(name)
+  return {
+    Bluesky: { label: 'Search Bluesky', url: 'https://bsky.app/search?q=' + query },
+    Mastodon: { label: 'Search Mastodon.social', url: mastodonOrigin + '/search?q=' + query },
+  }
+}
+
 export function socialSearchLinks(name: string): ProfileLink[] {
   const query = encodeURIComponent(name)
   const instagramHandle = name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9._]/gu, '')
   return [
-    { label: 'Search Bluesky', url: 'https://bsky.app/search?q=' + query },
-    { label: 'Search Mastodon.social', url: mastodonOrigin + '/search?q=' + query },
+    ...Object.values(socialProviderLinks(name)),
     { label: 'Search X accounts', url: 'https://x.com/search?q=' + query + '&f=user' },
     { label: 'Search TikTok', url: 'https://www.tiktok.com/search?q=' + query },
     ...(/^[a-z0-9_](?:[a-z0-9._]{0,28}[a-z0-9_])?$/u.test(instagramHandle) && !instagramHandle.includes('..')
@@ -59,7 +66,7 @@ async function searchProvider(provider: typeof providers[number], q: string, sig
     url.searchParams.set('q', q)
     url.searchParams.set('limit', String(limit))
     for (const [key, value] of Object.entries(provider.extra)) url.searchParams.set(key, value)
-    const response = await fetcher(url, { signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' })
+    const response = await fetcher(url, { signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store' })
     if (!response.ok) return unavailable
     const json: unknown = await response.json()
     if (!json || typeof json !== 'object' || !(provider.records in json)) return unavailable
@@ -84,8 +91,12 @@ async function searchProvider(provider: typeof providers[number], q: string, sig
   }
 }
 
+export function socialSearchQuery(name: string) {
+  return name.normalize('NFC').trim().slice(0, 120)
+}
+
 export function searchSocialProfiles(name: string, signal: AbortSignal, fetcher = fetch) {
-  const q = name.normalize('NFC').trim().slice(0, 120)
+  const q = socialSearchQuery(name)
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(8000)])
   return Promise.all(providers.map(provider => searchProvider(provider, q, deadline, fetcher)))
 }

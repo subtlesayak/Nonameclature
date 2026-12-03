@@ -121,7 +121,9 @@ The browser stores settings, custom corpora, collections, and generation history
 
 Family names are kept in a separate local field. Source attributions can appear in saved details, history, and detailed export files. The names-only link contains the selected batch’s generated names.
 
-Optional research checks report records from the .com registry, public GitHub repositories, and GitHub profiles. The app also links to official trademark search tools. A missing record does not establish availability or clearance. Ranking scores are heuristics. English pronunciation estimates use dictionary evidence when available and English spelling patterns otherwise. Sourced forms outside that model can have a reading guide and an unassessed pronunciation score.
+In **Saved names**, select up to four candidates and open **Research shortlist**. Choose the .com registry, npm, GitHub repositories, GitHub profiles, or Bluesky and Mastodon. Review the queries, then choose **Check public records**. Missing records leave availability and trademark clearance unverified. [Shortlist research and source documentation](docs/shortlist-research.md)
+
+Ranking scores are heuristics. English pronunciation estimates use dictionary evidence when available and English spelling patterns otherwise. Sourced forms outside that model can have a reading guide and an unassessed pronunciation score.
 
 From a name’s details, open **Research this name → Social search** for public Bluesky and Mastodon.social results and direct links to X, TikTok, and Instagram. The in-app search sends the candidate’s displayed name when you select **Search public profiles**. Each provider reports its own result or error. Account availability remains unverified. [Bluesky actor search](https://docs.bsky.app/docs/api/app-bsky-actor-search-actors) · [Mastodon account search](https://docs.joinmastodon.org/methods/search/#v2)
 

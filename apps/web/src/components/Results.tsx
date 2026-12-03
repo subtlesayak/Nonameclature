@@ -1,9 +1,12 @@
 import { ArrowUpRight, Bookmark, Check, ChevronDown, Download, Grid2X2, History, List, Shuffle } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { resultMethodName, type Result } from '../../../../packages/core/index.ts'
 import { inCollection, type Collection } from '../store.ts'
 import { exportNames, exportResults } from '../sharing.ts'
 import { Comparison } from './Comparison.tsx'
+import { Dialog } from './Dialog.tsx'
+
+const ShortlistResearch = lazy(async () => ({ default: (await import('./ShortlistResearch.tsx')).ShortlistResearch }))
 
 function closeMenu(target: HTMLElement) {
   const menu = target.closest('details')
@@ -112,15 +115,18 @@ export function SharedNames({ names }: { names: readonly string[] }) {
   </section>
 }
 
-export function Saved({ collections, current, setCurrent, create, open, toggleFavorite }: {
+export function Saved({ collections, current, setCurrent, create, open, toggleFavorite, online }: {
   collections: Collection[]; current: Collection; setCurrent: (id: string) => void; create: () => void
   open: (item: Result) => void; toggleFavorite: (item: Result) => void
+  online: boolean
 }) {
   const favorite = collections[0]
   const [selection, setSelection] = useState<string[]>([])
   const [comparing, setComparing] = useState(false)
+  const [shortlist, setShortlist] = useState<string[]>()
   const selected = current.items.filter(item => selection.includes(item.name))
   const canSelect = current.items.length >= 2
+  const researchItems = canSelect ? selected : current.items
   return <div className="saved-layout">
     <aside className="panel collections" aria-labelledby="collections-title">
       <h2 id="collections-title">Collections</h2>
@@ -139,10 +145,12 @@ export function Saved({ collections, current, setCurrent, create, open, toggleFa
       <div className="section-top results-header"><div><h2 id="saved-title" dir="auto">{current.name}</h2><p>{current.items.length} saved</p></div>
         <div className="result-actions">
           {canSelect && <button type="button" className="button secondary" disabled={selected.length < 2} onClick={() => setComparing(true)}>Compare names</button>}
+          {!!current.items.length && <button type="button" className="button secondary" disabled={!researchItems.length}
+            onClick={() => setShortlist(researchItems.map(item => item.name))}>Research shortlist</button>}
           <ExportMenu results={current.items} />
         </div>
       </div>
-      {canSelect && <p className="compare-instructions">Select two to four names to compare.</p>}
+      {canSelect && <p className="compare-instructions">Select up to four names to compare or research.</p>}
       {current.items.length ? <div className="name-grid">
         {current.items.map(item => {
           const checked = selection.includes(item.name)
@@ -152,7 +160,7 @@ export function Saved({ collections, current, setCurrent, create, open, toggleFa
                 const names = selected.map(result => result.name)
                 setSelection(event.target.checked ? [...names, item.name] : names.filter(name => name !== item.name))
               }} />
-              Compare <span className="sr-only">{item.name}</span>
+              Select <span className="sr-only">{item.name}</span>
             </label>} />
         })}
       </div> : <div className="empty"><span className="empty-icon"><Check size={23} aria-hidden="true" /></span>
@@ -160,5 +168,10 @@ export function Saved({ collections, current, setCurrent, create, open, toggleFa
       </div>}
     </section>
     {comparing && <Comparison items={selected} close={() => setComparing(false)} />}
+    {shortlist && <Dialog title="Research shortlist" className="shortlist-dialog" close={() => setShortlist(undefined)}>
+      <Suspense fallback={<div className="dialog-content" role="status">Opening shortlist research…</div>}>
+        <ShortlistResearch names={shortlist} online={online} />
+      </Suspense>
+    </Dialog>}
   </div>
 }

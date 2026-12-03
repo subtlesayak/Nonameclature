@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { defaultSettings } from '../packages/core/index.ts'
 import { suggestNames, providers } from '../packages/integrations/ai.ts'
+import { checkNpmPackage } from '../packages/integrations/npm.ts'
 import { checkComDomain, checkGitHubProfile, researchLinks, searchGitHub } from '../packages/integrations/research.ts'
 import { searchSocialProfiles } from '../packages/integrations/social.ts'
 
@@ -32,6 +33,39 @@ it('checks response type and exact match for domain and profile lookup', async (
   fetcher.mockResolvedValueOnce(Response.json({ login: 'unrelated' }))
   expect((await checkComDomain('Lensor', fetcher)).status).toBe('Registered')
   expect((await checkGitHubProfile('Lensor', fetcher)).status).toBe('Unknown')
+})
+
+it('resolves exact GitHub repository results against the disclosed query spelling', async () => {
+  const mock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+    items: [{ name: 'LensSync', full_name: 'example/LensSync', html_url: 'https://github.com/example/LensSync' }],
+    incomplete_results: false, total_count: 1,
+  }))
+  const controller = new AbortController()
+  expect((await searchGitHub('Lens Sync', mock, controller.signal)).status).toBe('Exact matches')
+  const [url, options] = mock.mock.calls[0]
+  expect(new URL(String(url)).searchParams.get('q')).toBe('"LensSync" in:name')
+  expect(options).toMatchObject({ credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' })
+  controller.abort()
+  expect(options?.signal?.aborted).toBe(true)
+})
+
+it('distinguishes npm package metadata, confirmed missing records, and unverified responses', async () => {
+  const mock = vi.fn<typeof fetch>()
+  mock.mockResolvedValueOnce(Response.json({ name: 'lens-sync', versions: { '1.0.0': { name: 'lens-sync' } } }))
+  expect((await checkNpmPackage('Léns Sync', mock)).status).toBe('Public npm package found')
+  expect(mock).toHaveBeenLastCalledWith('https://registry.npmjs.org/lens-sync', expect.objectContaining({
+    headers: { Accept: 'application/vnd.npm.install-v1+json' }, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+  }))
+  mock.mockResolvedValueOnce(Response.json({ error: 'Not found' }, { status: 404 }))
+  expect((await checkNpmPackage('Léns Sync', mock)).status).toBe('No public npm record')
+  mock.mockResolvedValueOnce(new Response('<html>Missing gateway page</html>', { status: 404 }))
+  expect((await checkNpmPackage('Léns Sync', mock)).status).toBe('Unknown')
+  mock.mockResolvedValueOnce(Response.json({ name: 'unrelated', versions: { '1.0.0': {} } }))
+  expect((await checkNpmPackage('Léns Sync', mock)).status).toBe('Unknown')
+  mock.mockResolvedValueOnce(new Response(null, { status: 429 }))
+  expect((await checkNpmPackage('Léns Sync', mock)).status).toBe('Unknown')
+  expect((await checkNpmPackage('മഴ', mock)).status).toBe('Unknown')
+  expect(mock).toHaveBeenCalledTimes(5)
 })
 
 it('distinguishes public social results, empty search indexes, and malformed responses', async () => {

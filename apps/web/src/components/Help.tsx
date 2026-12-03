@@ -89,7 +89,8 @@ export function Help() {
       <p>Choose <strong>Workspace backup</strong> at the bottom of the app to save your drafts, lists, combinations, saved names, history, and lexical pack versions. On another device, choose the file in the same dialog, review it, and select <strong>Replace workspace</strong>. Use the pack checklist to download matching versions. You can reopen <strong>Workspace backup</strong> to finish later.</p>
     </section>
     <section aria-labelledby="help-socials">
-      <h2 id="help-socials">Search social profiles</h2>
+      <h2 id="help-socials">Research a shortlist</h2>
+      <p>In <strong>Saved names</strong>, choose up to four names and select <strong>Research shortlist</strong>. Choose the sources and review the queries before selecting <strong>Check public records</strong>. Missing records leave availability and trademark clearance unverified.</p>
       <p>In a result’s details, open <strong>Research this name → Social search</strong>. Select <strong>Search public profiles</strong> to look up the candidate on Bluesky and Mastodon.social. Use the platform links to continue your research. An empty search leaves account availability unverified.</p>
     </section>
   </article>

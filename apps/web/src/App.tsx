@@ -688,7 +688,7 @@ export function App() {
             run={runWordplay} cancel={cancelGeneration} busy={busyHere} disabled={generationDisabled} openCorpora={() => navigate('corpora')} />
           {resultPanel}
         </div>}
-        {tab === 'saved' && <Saved collections={studio.collections} current={current} setCurrent={setCurrentCollection}
+        {tab === 'saved' && <Saved collections={studio.collections} current={current} setCurrent={setCurrentCollection} online={online}
           create={() => setOverlay('collection')} open={setDetails} toggleFavorite={item => save('favorites', item)} />}
         {tab === 'corpora' && ready && <Corpus notify={setStatus} usePreset={usePreset} generationDisabled={generationDisabled} />}
       </div>
