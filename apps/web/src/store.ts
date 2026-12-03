@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { defaultNameDnaAdherence, defaultSettings, familyNamesLimit, nameDnaAdherence, nameDnaDraftLimit, sanitizeSettings,
-  type Dataset, type Mode, type NameDnaAdherence, type Result, type Scores, type Settings } from '../../../packages/core/index.ts'
+  type Dataset, type NameDnaAdherence, type Result, type Scores, type Settings } from '../../../packages/core/index.ts'
 import { maxCorpusFileSize, modeWeights } from '../../../packages/datasets/index.ts'
 import type { Batch, HistoryEntry } from './batches.ts'
 import { builtInCorpusIds, corpusDraftFor, isCustomCorpusId, type CorpusCombination, type CorpusDraft } from './corpus-library.ts'
@@ -10,6 +10,7 @@ type NameDnaStyle = { examples: string; avoid: string; adherence: NameDnaAdheren
 type NameProfile = NameDnaStyle & { id: string; name: string }
 export type NameDnaDraft = NameDnaStyle & { profileId: string; profileName: string; learn: boolean; profiles: NameProfile[] }
 export type NameDnaEdit = Partial<NameDnaStyle & Pick<NameDnaDraft, 'profileName' | 'learn'>>
+export type NamingSelection = Partial<Settings> & (Pick<Settings, 'mode'> | Pick<Settings, 'method'>)
 const initialDna: NameDnaDraft = { examples: '', avoid: '', adherence: defaultNameDnaAdherence,
   profileId: '', profileName: '', learn: false, profiles: [] }
 const favorites: Collection = { id: 'favorites', name: 'Favorites', items: [] }
@@ -198,10 +199,14 @@ export function restoreWorkspace(workspace: Workspace) {
   return new Promise<boolean>(resolve => change(() => workspace, false, resolve, true))
 }
 
+function saveSelection(edit: Edit) {
+  return new Promise<boolean>(resolve => change(edit, false, resolve))
+}
+
 type Studio = Workspace & {
   setSettings: (settings: Partial<Settings>) => void
   setRankingWeight: (key: keyof Scores, value: number) => void
-  setMode: (mode: Mode, method?: Settings['method']) => void
+  chooseNaming: (selection: NamingSelection) => Promise<boolean>
   setSeedLocked: (seedLocked: boolean) => void
   setSemanticRanking: (semanticRanking: boolean) => void
   setFamilyNames: (familyNames: string) => void
@@ -215,8 +220,8 @@ type Studio = Workspace & {
   setCorpusEnabled: (id: string, enabled: boolean) => void
   disableCorpora: () => void
   resetWeights: () => void
-  useMarkovPreset: (id: string) => void
-  setConfiguration: (settings: Settings, weights: Record<string, number>) => void
+  useMarkovPreset: (id: string) => Promise<boolean>
+  setConfiguration: (settings: Settings, weights: Record<string, number>) => Promise<boolean>
   selectCorpusEditor: (id: string) => void
   editCorpusDraft: (id: string, update: Partial<CorpusDraft>) => void
   saveCustomCorpus: (id: string, name: string, corpus: Dataset) => Promise<'saved' | 'temporary' | 'duplicate' | 'missing'>
@@ -258,11 +263,11 @@ export const useStudio = create<Studio>()((_set, get) => ({
   setRankingWeight: (key, value) => change(state => ({
     ...state, settings: { ...state.settings, ranking: { ...state.settings.ranking, [key]: value } },
   })),
-  setMode: (mode, suggestedMethod) => change(state => {
-    const method = suggestedMethod ?? (state.settings.method === 'family' ? 'hybrid' : state.settings.method)
-    if (state.settings.mode === mode && state.settings.method === method) return state
-    return { ...state, settings: { ...state.settings, mode, method },
-      weights: { ...modeWeights[mode], ...customWeights(state), ...state.weightOverrides } }
+  chooseNaming: selection => saveSelection(state => {
+    const mode = selection.mode ?? state.settings.mode
+    const method = selection.method ?? (selection.mode && state.settings.method === 'family' ? 'hybrid' : state.settings.method)
+    const weights = state.settings.mode === mode ? state.weights : { ...modeWeights[mode], ...customWeights(state), ...state.weightOverrides }
+    return { ...state, settings: { ...state.settings, ...selection, mode, method }, weights }
   }),
   setSeedLocked: seedLocked => change(state => ({ ...state, seedLocked })),
   setSemanticRanking: semanticRanking => change(state => ({ ...state, semanticRanking })),
@@ -317,13 +322,13 @@ export const useStudio = create<Studio>()((_set, get) => ({
   disableCorpora: () => change(state => updateWeights(state, Object.fromEntries(corpusIds(state).map(id => [id, 0]))), false),
   resetWeights: () => change(state => ({ ...state, weights: { ...modeWeights[state.settings.mode], ...customWeights(state, true) },
     weightOverrides: {}, previousWeights: {} }), false),
-  useMarkovPreset: id => change(state => {
+  useMarkovPreset: id => saveSelection(state => {
     if (!corpusIds(state).includes(id)) return state
     const weight = state.weights[id] || state.previousWeights[id] || modeWeights[state.settings.mode][id] || 35
     const weights = Object.fromEntries(corpusIds(state).map(key => [key, key === id ? weight : 0]))
     return { ...updateWeights(state, weights), settings: { ...state.settings, method: 'markov' } }
   }),
-  setConfiguration: (settings, weights) => change(state => {
+  setConfiguration: (settings, weights) => saveSelection(state => {
     const selected = Object.fromEntries(corpusIds(state).map(id => [id, weights[id] ?? 0]))
     return { ...state, settings, weights: selected, weightOverrides: selected }
   }),

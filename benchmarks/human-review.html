@@ -26,10 +26,57 @@
 <script>
   const packet = JSON.parse(document.querySelector('#packet').textContent)
   const screen = document.querySelector('#screen')
-  const ratings = {}
+  const metrics = ['relevance', 'pronunciation', 'diversity', 'wordplay']
+  const recentReviewerKey = 'nonameclature-review:recent:' + packet.packet
+  let ratings = {}
   let reviewer = ''
-  let trialIndex = 0
-  let listIndex = 0
+  let order = []
+  let nextList = 0
+  let storageAvailable = true
+
+  function reviewOrder(code) {
+    return packet.trials.flatMap((trial, trialIndex) => {
+      const parity = [...code.toLowerCase() + ':' + trial.id].reduce((hash, character) => hash ^ character.codePointAt(0), 0)
+      const lists = parity % 2 ? trial.lists.slice().reverse() : trial.lists
+      return lists.map((list, listIndex) => ({ trial, list, trialIndex, listIndex }))
+    })
+  }
+
+  const checkpointKey = () => 'nonameclature-review:answers:' + packet.packet + ':' + reviewer.toLowerCase()
+
+  function readStorage(key) {
+    try { return localStorage.getItem(key) }
+    catch { storageAvailable = false; return null }
+  }
+
+  function checkpoint() {
+    try {
+      const saved = JSON.parse(readStorage(checkpointKey()) ?? 'null')
+      if (saved?.format !== 1 || !Number.isInteger(saved.nextList) || saved.nextList < 0 || saved.nextList > order.length) return null
+      const entries = order.slice(0, saved.nextList).filter(({ list }) => list.names.length).map(({ list, trial }) => {
+        const rating = saved.ratings?.[list.id]
+        if (!Array.isArray(rating?.recall) || !rating.recall.every(name => typeof name === 'string')) return null
+        const valid = metrics.every(metric => {
+          const value = rating[metric]
+          if (metric === 'wordplay' && !trial.wordplay || metric === 'diversity' && list.names.length < 2) return value === null
+          return metric === 'pronunciation' && value === null || Number.isInteger(value) && value >= 0 && value <= 4
+        })
+        return valid ? [list.id, rating] : null
+      })
+      if (entries.includes(null)) return null
+      return { nextList: saved.nextList, ratings: Object.fromEntries(entries) }
+    } catch { return null }
+  }
+
+  function saveCheckpoint() {
+    if (!storageAvailable) return
+    try {
+      if ((checkpoint()?.nextList ?? 0) <= nextList) {
+        localStorage.setItem(checkpointKey(), JSON.stringify({ format: 1, nextList, ratings }))
+      }
+      localStorage.setItem(recentReviewerKey, reviewer)
+    } catch { storageAvailable = false }
+  }
 
   function element(tag, message, parent = screen) {
     const node = document.createElement(tag)
@@ -55,14 +102,22 @@
 
   function start() {
     element('p', 'Read each brief and rate two lists. After each list, enter the names you remember. Keep each list on screen long enough to read it once aloud or silently.')
-    const { node, submit } = form('Start review', data => {
+    const recentReviewer = readStorage(recentReviewerKey)
+    if (storageAvailable) element('p', 'Completed lists are saved in this browser. Reopen the same form and use the same reviewer code to continue.')
+    const { node, submit } = form('Start or resume review', data => {
       reviewer = data.get('reviewer')
+      order = reviewOrder(reviewer)
+      const saved = checkpoint()
+      nextList = saved?.nextList ?? 0
+      ratings = saved?.ratings ?? {}
+      saveCheckpoint()
       showList()
     })
     const label = element('label', 'Reviewer code', node)
     element('small', 'Use a code of your choice with 2 to 32 letters, digits, hyphens, or underscores.', label)
     const input = element('input', '', label)
     input.name = 'reviewer'
+    input.value = recentReviewer ?? ''
     input.pattern = '[A-Za-z0-9_\\-]{2,32}'
     input.required = true
     submit()
@@ -81,11 +136,10 @@
 
   function showList() {
     screen.replaceChildren()
-    if (trialIndex === packet.trials.length) return finish()
-    const trial = packet.trials[trialIndex]
-    const order = [...reviewer.toLowerCase() + ':' + trial.id].reduce((hash, character) => hash ^ character.codePointAt(0), 0)
-    const list = trial.lists[order % 2 ? trial.lists.length - 1 - listIndex : listIndex]
+    if (nextList === order.length) return finish()
+    const { trial, list, trialIndex, listIndex } = order[nextList]
     heading('Brief ' + (trialIndex + 1) + ' of ' + packet.trials.length + ' · List ' + (listIndex + 1))
+    if (!storageAvailable) element('p', 'This browser could not save progress. Keep this form open until you download your ratings.').setAttribute('role', 'status')
     element('p', trial.brief || 'Create a name that reflects the sources for this brief.')
     if (trial.words) element('p', (trial.style ? 'Style examples · ' : 'Inspiration words · ') + trial.words)
     if (!list.names.length) {
@@ -98,7 +152,7 @@
     for (const name of list.names) element('li', name, names).dir = 'auto'
     const { node, submit } = form('Continue to recall', data => {
       const rating = {}
-      for (const metric of ['relevance', 'pronunciation', 'diversity', 'wordplay']) {
+      for (const metric of metrics) {
         const value = data.get(metric)
         rating[metric] = value === null || value === 'na' ? null : Number(value)
       }
@@ -134,16 +188,13 @@
   }
 
   function advance() {
-    listIndex++
-    if (listIndex === packet.trials[trialIndex].lists.length) {
-      listIndex = 0
-      trialIndex++
-    }
+    nextList++
+    saveCheckpoint()
     showList()
   }
 
   function finish() {
-    heading('Review saved for download')
+    heading('Review ready to download')
     element('p', 'Download your ratings and return the JSON file to the study organizer.')
     const button = element('button', 'Download ratings')
     button.addEventListener('click', () => {

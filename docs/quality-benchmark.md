@@ -79,6 +79,8 @@ npm run benchmark:review -- summarize /tmp/naming-review/review-key.json reviewe
 
 Give reviewers the generated `review.html` and retain `review-key.json` for scoring. The HTML runs offline. Use `--case CASE_ID` more than once to create a shorter review. Reviewers rate creative fit, ease of saying names in the indicated language, diversity of ideas, and recognizable wordplay where applicable. After the list is hidden, they enter the names they remember. Recall matching ignores casing and preserves spelling. Reviewers can skip pronunciation for a language they cannot assess.
 
+Each list is saved after the recall step when browser storage is available. Reviewers can reopen the same form in the same browser and use the same reviewer code. An unfinished list starts again from its names so the recall step follows a fresh reading.
+
 The summary reports per-version ratings, pronunciation by language, and recalled names out of names shown. It also compares ratings from the same reviewer on the same brief. A positive change favors the candidate. The paired results give wins, ties, and mean changes overall and for each brief. Recall change uses percentage points so short and long lists can be compared.
 
 The comparison records how many names each reviewer was shown. Briefs with an empty list or two identical ordered lists contribute no paired differences. Pronunciation, diversity, and wordplay contribute a difference only when both lists have a rating for that measure. Check paired counts alongside each change and use the benchmark reports for full-batch fill rates. Exact sample counts and per-brief results help distinguish a broad improvement from one that applies to a single workflow.

@@ -12,8 +12,33 @@ test('keeps the family draft and the naming brief when switching methods', async
   await inspiration.fill('garden, planting')
   await family.click()
   await familyNames.fill('Marta\nElena')
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put
+    let paused = false
+    let released = false
+    window.addEventListener('test-release-method-save', () => { released = true }, { once: true })
+    IDBObjectStore.prototype.put = function (value, key) {
+      const request = put.call(this, value, key)
+      if (!paused && this.name === 'workspace' && key === 'studio-v2' && value.state.settings.method === 'markov') {
+        paused = true
+        document.documentElement.dataset.pendingMethodSave = 'markov'
+        const keepActive = () => {
+          if (!released) this.get(key).onsuccess = keepActive
+        }
+        keepActive()
+      }
+      return request
+    }
+  })
+  await method.focus()
   await method.selectOption('markov')
-
+  await expect(page.locator('html')).toHaveAttribute('data-pending-method-save', 'markov')
+  await expect(method).toBeDisabled()
+  await expect(method).toHaveValue('family')
+  await expect(familyNames).toBeVisible()
+  await page.evaluate(() => window.dispatchEvent(new Event('test-release-method-save')))
+  await expect(method).toHaveValue('markov')
+  await expect(method).toBeFocused()
   await expect(familyNames).toBeHidden()
   await expect(page.getByText('Your family names are still here.', { exact: false })).toBeVisible()
   await expect(description).toHaveValue('A garden planning app')

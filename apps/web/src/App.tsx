@@ -118,6 +118,7 @@ export function App() {
   const [status, setStatusEvent] = useState({ text: '', count: 0 })
   const [storageError, setStorageError] = useState(false)
   const [ready, setReady] = useState(false)
+  const [selectionSaving, setSelectionSaving] = useState(false)
   const [offlineReady, setOfflineReady] = useState(!!navigator.serviceWorker?.controller)
   const [updateReady, setUpdateReady] = useState(false)
   const title = useRef<HTMLHeadingElement>(null)
@@ -133,7 +134,8 @@ export function App() {
   const liveBatch = generator.batches[resultView]
   const shown = variation ?? pastBatch ?? liveBatch?.batch
   const busyHere = generator.runningView === resultView
-  const generationDisabled = !ready || generator.busy
+  const selectionDisabled = !ready || selectionSaving
+  const generationDisabled = selectionDisabled || generator.busy
   const familyMethod = studio.settings.method === 'family'
   const [firstSuggestion, nextSuggestion] = methodSuggestions[studio.settings.mode] ?? methodSuggestions.Project
   const suggestedMethod = studio.settings.method === firstSuggestion.method ? nextSuggestion : firstSuggestion
@@ -257,10 +259,10 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    if (!ready || helpOpen || tab !== 'studio' || sharedNames || sharedConfiguration || starter || initialRun.current || generator.busy) return
+    if (selectionDisabled || helpOpen || tab !== 'studio' || sharedNames || sharedConfiguration || starter || initialRun.current || generator.busy) return
     const { settings, weights, customCorpora, familyNames } = useStudio.getState()
     generate(settings, weights, customCorpora, { familyNames, automatic: true })
-  }, [ready, helpOpen, tab, sharedNames, sharedConfiguration, starter, generator.busy])
+  }, [selectionDisabled, helpOpen, tab, sharedNames, sharedConfiguration, starter, generator.busy])
 
   useEffect(() => {
     document.title = helpOpen ? 'Help | Nonameclature' : 'Nonameclature | Naming studio'
@@ -300,20 +302,36 @@ export function App() {
     })
     return true
   }
-  function closeSharedConfiguration(apply: boolean) {
-    if (!sharedConfiguration) return
+  async function saveSelection(save: () => Promise<boolean>) {
+    const focused = document.activeElement
+    setSelectionSaving(true)
+    try { await save() } finally {
+      setSelectionSaving(false)
+      requestAnimationFrame(() => {
+        if (focused instanceof HTMLElement && focused.isConnected && document.activeElement === document.body) {
+          focused.focus({ preventScroll: true })
+        }
+      })
+    }
+  }
+  async function closeSharedConfiguration(apply: boolean) {
+    if (!sharedConfiguration || selectionDisabled) return
     const { settings, weights } = sharedConfiguration
+    if (apply) await saveSelection(() => studio.setConfiguration(settings, weights))
     setSharedConfiguration(undefined)
     clearShareHash()
     generator.dismissVariation()
     if (apply) {
-      studio.setConfiguration(settings, weights)
       generate(settings, weights, undefined, { familyNames: studio.familyNames })
     } else if (generator.runningView === 'shared') generator.cancel()
     requestAnimationFrame(() => document.getElementById('brief-title')?.focus())
   }
-  function closeStarter(apply: boolean) {
-    if (!starter || !ready) return
+  async function closeStarter(apply: boolean) {
+    if (!starter || selectionDisabled) return
+    if (apply && starter.view === 'studio') {
+      const { mode, method } = starter
+      await saveSelection(() => studio.chooseNaming(mode ? { mode, method } : { method }))
+    }
     const url = new URL(window.location.href)
     url.searchParams.delete('start')
     window.history.replaceState(null, '', url)
@@ -321,10 +339,6 @@ export function App() {
     if (apply && starter.view === 'wordplay') {
       navigate('wordplay')
       return
-    }
-    if (apply && starter.view === 'studio') {
-      if (starter.mode) studio.setMode(starter.mode, starter.method)
-      else studio.setSettings({ method: starter.method })
     }
     requestAnimationFrame(() => document.getElementById('brief-title')?.focus())
   }
@@ -347,22 +361,22 @@ export function App() {
     generator.cancel()
     setStatus('Generation canceled.')
   }
-  function randomize(count: number) {
+  async function randomize(count: number) {
     if (generationDisabled) return
     const options = [...datasets]
     const choice = Array.from({ length: count }, () => options.splice(crypto.getRandomValues(new Uint32Array(1))[0] % options.length, 1)[0])
     const weights = Object.fromEntries(choice.map(item => [item.id, 100]))
     const seed = studio.seedLocked ? studio.settings.seed : crypto.randomUUID().slice(0, 8)
     const settings = { ...studio.settings, method: 'markov' as const, seed }
-    studio.setConfiguration(settings, weights)
+    await saveSelection(() => studio.setConfiguration(settings, weights))
     setSharedNames(undefined)
     clearShareHash()
     generate(settings, weights, studio.customCorpora, { record: true })
     setStatus('Selected ' + choice.map(item => item.name).join(' and ') + '.')
   }
-  function usePreset(dataset: Dataset) {
+  async function usePreset(dataset: Dataset) {
     if (generationDisabled) return
-    studio.useMarkovPreset(dataset.id)
+    await saveSelection(() => studio.useMarkovPreset(dataset.id))
     initialRun.current = true
     setSharedNames(undefined)
     setSharedConfiguration(undefined)
@@ -484,7 +498,7 @@ export function App() {
         </nav>
         <div className="header-actions">
           <a className="header-help" href={helpHref} aria-current={helpOpen ? 'page' : undefined} onClick={openHelp}>Help</a>
-          {updateReady ? <button type="button" className="header-update" onClick={() => window.location.reload()}>Reload to update</button>
+          {updateReady ? <button type="button" className="header-update" disabled={selectionSaving} onClick={() => window.location.reload()}>Reload to update</button>
             : <span className="local-status"><Circle size={8} fill="currentColor" aria-hidden="true" />{!online ? 'Offline' : offlineReady ? 'Offline ready' : 'Local workspace'}</span>}
         </div>
       </div>
@@ -511,8 +525,8 @@ export function App() {
               {!!sharedConfiguration.settings.words && <><dt>Inspiration words</dt><dd dir="auto">{sharedConfiguration.settings.words}</dd></>}
             </dl>
             <div className="button-row">
-              <button type="button" className="button primary" onClick={() => closeSharedConfiguration(true)}>Apply configuration</button>
-              <button type="button" className="button secondary" onClick={() => closeSharedConfiguration(false)}>Keep my workspace</button>
+              <button type="button" className="button primary" disabled={selectionDisabled} onClick={() => closeSharedConfiguration(true)}>Apply configuration</button>
+              <button type="button" className="button secondary" disabled={selectionDisabled} onClick={() => closeSharedConfiguration(false)}>Keep my workspace</button>
             </div>
           </section>
           {resultPanel}
@@ -525,10 +539,10 @@ export function App() {
             <dt>Method</dt><dd>{methodNames[starter.method]}</dd>
           </dl>}
           <div className="button-row">
-            <button type="button" className="button primary" disabled={!ready} onClick={() => closeStarter(true)}>
+            <button type="button" className="button primary" disabled={selectionDisabled} onClick={() => closeStarter(true)}>
               {starter.view === 'studio' ? 'Use these settings' : 'Open Wordplay Lab'}
             </button>
-            <button type="button" className="button secondary" disabled={!ready} onClick={() => closeStarter(false)}>Keep my workspace</button>
+            <button type="button" className="button secondary" disabled={selectionDisabled} onClick={() => closeStarter(false)}>Keep my workspace</button>
           </div>
         </section>}
         {tab === 'studio' && !sharedConfiguration && !starter && <div className="studio-layout">
@@ -546,26 +560,29 @@ export function App() {
               if (run() && submitter?.classList.contains('generate-mobile') && submitter.getClientRects().length) focusResults()
             }}>
               {generateButton('mobile')}
-              <fieldset className="mode-picker">
+              <fieldset className="mode-picker" disabled={selectionDisabled}>
                 <legend>What are you naming?</legend>
                 <div className="mode-buttons">
                   {primaryModes.map(mode => <button type="button" key={mode} aria-pressed={!familyMethod && studio.settings.mode === mode}
-                    onClick={() => studio.setMode(mode)}>{mode}</button>)}
+                    onClick={() => saveSelection(() => studio.chooseNaming({ mode }))}>{mode}</button>)}
                   <button type="button" aria-pressed={familyMethod}
-                    onClick={() => studio.setSettings({ method: 'family' })}>Family Tree</button>
+                    onClick={() => saveSelection(() => studio.chooseNaming({ method: 'family' }))}>Family Tree</button>
                 </div>
                 <details className="mode-more" open={!familyMethod && isAdditionalMode(studio.settings.mode) || undefined}>
                   <summary>Person or place</summary>
                   <div className="mode-buttons">
                     {additionalModes.map(mode => <button type="button" key={mode} aria-pressed={!familyMethod && studio.settings.mode === mode}
-                      onClick={() => studio.setMode(mode)}>{mode}</button>)}
+                      onClick={() => saveSelection(() => studio.chooseNaming({ mode }))}>{mode}</button>)}
                   </div>
                 </details>
               </fieldset>
               <div className="field-grid basic-options">
                 <div className="input-group"><label htmlFor="generation-method">Method</label><span className="select-wrap">
-                  <select id="generation-method" value={studio.settings.method} aria-describedby="generation-method-hint"
-                    onChange={event => studio.setSettings({ method: event.target.value as Settings['method'] })}>
+                  <select id="generation-method" value={studio.settings.method} aria-describedby="generation-method-hint" disabled={selectionDisabled}
+                    onChange={event => {
+                      const method = event.target.value as Settings['method']
+                      void saveSelection(() => studio.chooseNaming({ method }))
+                    }}>
                     {methods.map(method => <option key={method} value={method}>{methodNames[method]}</option>)}
                   </select><ChevronDown size={15} aria-hidden="true" />
                 </span></div>
@@ -577,9 +594,9 @@ export function App() {
               </div>
               <p id="generation-method-hint" className="field-hint">{methodHelp[studio.settings.method]}</p>
               {!familyMethod && <p className="method-suggestion field-hint">
-                <button type="button" className="button quiet brief-input-link" onClick={() => {
-                  studio.setSettings({ method: suggestedMethod.method })
-                  document.getElementById('generation-method')?.focus()
+                <button type="button" className="button quiet brief-input-link" disabled={selectionDisabled} onClick={async () => {
+                  await saveSelection(() => studio.chooseNaming({ method: suggestedMethod.method }))
+                  requestAnimationFrame(() => document.getElementById('generation-method')?.focus())
                 }}>Try {methodNames[suggestedMethod.method]}</button> {suggestedMethod.detail}
               </p>}
               <details className="method-guide">
@@ -594,9 +611,8 @@ export function App() {
               {dnaAnalysis && <NameDna draft={studio.nameDna} analysis={dnaAnalysis} minimumLength={studio.settings.min} update={studio.editNameDna}
                 load={studio.loadNameProfile} save={studio.saveNameProfile} remove={studio.removeNameProfile} />}
               {!familyMethod && <>
-                <ExampleBriefs disabled={generationDisabled} apply={({ mode, ...example }) => {
-                  studio.setMode(mode)
-                  studio.setSettings(example)
+                <ExampleBriefs disabled={generationDisabled} apply={async example => {
+                  await saveSelection(() => studio.chooseNaming(example))
                   setStatus('Example brief loaded.')
                 }} />
                 <div className="input-group">
@@ -646,7 +662,7 @@ export function App() {
         {tab === 'corpora' && ready && <Corpus notify={setStatus} usePreset={usePreset} generationDisabled={generationDisabled} />}
       </div>
       <footer className="site-footer"><a href="./generators/">Name generators</a>
-        <button type="button" className="footer-backup" disabled={!ready} onClick={() => setOverlay('workspace')}>Workspace backup</button>
+        <button type="button" className="footer-backup" disabled={selectionDisabled} onClick={() => setOverlay('workspace')}>Workspace backup</button>
         <span>Generation runs on this device.</span></footer>
     </main>
     <div className="sr-only" role="status">{status.count % 2 === 1 ? statusText : ''}</div>
