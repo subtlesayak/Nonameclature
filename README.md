@@ -28,7 +28,7 @@ Choose **Help** in the app to [open the guide in Nonameclature](https://subtlesa
 
 ### First use
 
-To start from a training list, select **Browse presets** in Studio, pick one or more lists, and select **Generate from presets**. Try **Indian given names**, **Birds**, or **Japanese cities**. This uses standard filters and keeps your Studio draft.
+To start from a training list, tick **Indian given names**, **Birds**, or **Japanese cities** at the top of Studio, then select **Generate from presets**. Select **All presets** to find another list. This works offline and keeps your Studio draft.
 
 1. On **Studio**, choose what you’re naming. Open **Person or place** to use the given-name or place-name presets, or select **Family Tree** to build from relatives’ names.
 2. Add a description or comma-separated inspiration words to give the batch a theme. You can leave both fields blank or fill them from **Example briefs**. The studio suggests relevant optional vocabulary packs as you work.
@@ -79,11 +79,11 @@ For optional meaning-based ranking, download **English Semantic Model** in **Cor
 
 ### Generate from your own corpus
 
-For a quick batch from built-in lists, use **Studio → Browse presets**. Search by theme, preset name, or an exact training word. Pick one or more lists and select **Generate from presets**. The results show which lists you picked. Select **Generate again** to repeat the run with those lists. For weights, custom lists, or inspiration words, use **Corpora → Name data presets** and choose **Use in Markov**.
+In Studio, pick one or more training lists and select **Generate from presets**. **All presets** lets you search by theme, preset name, or an exact training word. Select **Generate again** for another batch from the same lists or **Edit presets** to change the mix. For weights, custom lists, or inspiration words, use **Corpora → Name data presets** and choose **Use in Markov**.
 
 To mix lists, select **Include** on several presets. Set weights to change their influence, or switch to **Append words** or **Join by position** from Studio’s **Advanced controls**. Use **Included only** to review the mix.
 
-For Indian-style given names, select **Indian given names** on its own in **Browse presets**. The preset contains 939 Latin-script given names with language associations recorded in Wikidata. [Preset sources and selection](docs/name-data-presets.md#indian-given-names)
+For Indian-style given names, select just **Indian given names** in Studio. The preset contains 939 Latin-script given names with language associations recorded in Wikidata. [Preset sources and selection](docs/name-data-presets.md#indian-given-names)
 
 1. Open **Corpora** and enter a corpus name. Paste into **Training words** and select **Use these words**, or choose **Import file** for a TXT or CSV file. For a CSV table, choose the name column, check whether the first row contains headers, and review the preview before selecting **Import column**. Spaces within a name cell become underscores.
 2. Use underscores to separate parts that should be learned independently. For example, enter `Mira_Voss, Noli_Ross, Tavi_Mora` to train first and last names separately.

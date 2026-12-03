@@ -13,7 +13,7 @@ import { NameDna } from './components/NameDna.tsx'
 import { NameDetails } from './components/NameDetails.tsx'
 import { AIDialog, CollectionDialog, ShareDialog } from './components/OptionsDialogs.tsx'
 import { methodPack, PackSuggestion } from './components/PackSuggestion.tsx'
-import { PresetPicker } from './components/PresetPicker.tsx'
+import { PresetPicker, QuickPresets } from './components/PresetPicker.tsx'
 import { Results, Saved, SharedNames } from './components/Results.tsx'
 import { WordplayLab } from './components/WordplayLab.tsx'
 import { WorkspaceBackup } from './components/WorkspaceBackup.tsx'
@@ -108,6 +108,7 @@ export function App() {
   const [helpOpen, setHelpOpen] = useState(isHelpLocation)
   const [layout, setLayout] = useState<'grid' | 'list'>('grid')
   const [overlay, setOverlay] = useState<Overlay>(null)
+  const [selectedPresets, setSelectedPresets] = useState<string[]>([])
   const [sharing, setSharing] = useState<{ batch: Pick<Batch, 'settings' | 'weights' | 'results'>; kind: 'configuration' | 'names' }>()
   const [details, setDetails] = useState<StudioResult | null>(null)
   const [sharedNames, setSharedNames] = useState<string[]>()
@@ -117,7 +118,7 @@ export function App() {
   const [wordplayMode, setWordplayMode] = useState<WordplayMode>('all')
   const [currentCollection, setCurrentCollection] = useState('favorites')
   const [online, setOnline] = useState(navigator.onLine)
-  const [status, setStatusEvent] = useState({ text: '', count: 0 })
+  const [status, setStatusEvent] = useState({ text: '', count: 0, toast: false })
   const [storageError, setStorageError] = useState(false)
   const [ready, setReady] = useState(false)
   const [selectionSaving, setSelectionSaving] = useState(false)
@@ -164,11 +165,11 @@ export function App() {
   const syllableSuggestion = shown?.settings.method === 'markov' && shown.settings.syllables > 0 && !shown.results.length
     ? 'Syllable counts may be unavailable for this mix. Set Syllables to 0 to include names without a count.' : undefined
 
-  function setStatus(text: string) {
-    setStatusEvent(previous => ({ text, count: previous.count + 1 }))
+  function setStatus(text: string, toast = true) {
+    setStatusEvent(previous => ({ text, count: previous.count + 1, toast }))
   }
-  function announceBatch(batch: Batch) {
-    setStatus(`${batch.results.length} names found.`)
+  function announceBatch(batch: Batch, toast = true) {
+    setStatus(`${batch.results.length} names found.`, toast)
   }
   function focusResults() {
     requestAnimationFrame(() => document.getElementById('results-title')?.focus())
@@ -190,7 +191,7 @@ export function App() {
       onComplete: batch => {
         if (view === 'studio' && !presetRun) lastCompletedSeed.current = batch.settings.seed
         if (record) useStudio.getState().recordBatch(batch)
-        announceBatch(batch)
+        announceBatch(batch, !automatic)
       },
     })
   }
@@ -316,8 +317,10 @@ export function App() {
     })
     return true
   }
-  function runPresets(ids: string[], repeatSeed?: string) {
+  function runPresets(ids: string[]) {
     if (presetDisabled || !ids.length) return
+    const repeatSeed = ids.length === presetIds.length && ids.every(id => presetIds.includes(id))
+      ? presetBatch?.settings.seed : undefined
     const seed = repeatSeed === undefined ? studio.settings.seed : studio.seedLocked ? repeatSeed : nextSeed(repeatSeed)
     const weights = Object.fromEntries(ids.map(id => [id, 100]))
     setOverlay(null)
@@ -488,7 +491,8 @@ export function App() {
     busy={busyHere} error={generator.requestView === resultView ? generator.error : ''}
     hasBatch={!!shown} view={layout} setView={setLayout}
     openHistory={() => setOverlay('history')}
-    repeat={presetBatch && !variation && !pastBatch ? () => runPresets(presetIds, presetBatch.settings.seed) : undefined}
+    repeat={presetBatch && !variation && !pastBatch ? () => runPresets(presetIds) : undefined}
+    editPresets={presetBatch && !variation && !pastBatch ? () => document.getElementById('quick-start-title')?.focus() : undefined}
     back={variation || pastBatch ? () => {
       if (variation) generator.dismissVariation()
       else setHistorical(undefined)
@@ -531,7 +535,7 @@ export function App() {
       </div>
     </header>
     <main id="main" className="main" tabIndex={-1}>
-      <div className="masthead">
+      <div className={`masthead${!helpOpen && tab === 'studio' && !sharedConfiguration && !starter ? ' studio-masthead' : ''}`}>
         <div className="hero-copy">
           <h1 ref={title} tabIndex={-1}>{masthead.title}</h1>
           <p>{masthead.description}</p>
@@ -573,24 +577,21 @@ export function App() {
           </div>
         </section>}
         {tab === 'studio' && !sharedConfiguration && !starter && <div className="studio-layout">
-          <section className="panel brief-panel" aria-labelledby="brief-title">
+          <div className="panel brief-panel">
+            {!sharedNames && <QuickPresets selected={selectedPresets} select={setSelectedPresets}
+              browse={() => setOverlay('presets')} generate={() => runPresets(selectedPresets)} disabled={presetDisabled} />}
             <div className="brief-heading"><span className="section-icon"><FlaskConical size={19} aria-hidden="true" /></span>
               <div><h2 id="brief-title" tabIndex={-1}>Name brief</h2>
-                {needsDnaExamples ? <button type="button" className="button quiet brief-input-link"
-                  onClick={() => document.getElementById('dna-examples')?.focus()}>Add two example names</button>
-                  : !familyMethod && !dnaMethod && <p>Generate a batch or add a theme.</p>}
+                {needsDnaExamples && <button type="button" className="button quiet brief-input-link"
+                  onClick={() => document.getElementById('dna-examples')?.focus()}>Add two example names</button>}
               </div>
             </div>
-            <form className="brief-form" onSubmit={event => {
+            <form className="brief-form" aria-labelledby="brief-title" onSubmit={event => {
               event.preventDefault()
               const submitter = (event.nativeEvent as SubmitEvent).submitter
               if (run() && submitter?.classList.contains('generate-mobile') && submitter.getClientRects().length) focusResults()
             }}>
-              <div className="studio-quick-actions">
-                {generateButton('mobile')}
-                <button type="button" className="button secondary" disabled={presetDisabled}
-                  onClick={() => setOverlay('presets')}>Browse presets</button>
-              </div>
+              {generateButton('mobile')}
               <fieldset className="mode-picker" disabled={selectionDisabled}>
                 <legend>What are you naming?</legend>
                 <div className="mode-buttons">
@@ -680,7 +681,7 @@ export function App() {
                 {!familyMethod && <button type="button" className="button quiet" onClick={() => setOverlay('ai')}>AI assist</button>}
               </div>
             </form>
-          </section>
+          </div>
           {sharedNames ? <SharedNames names={sharedNames} /> : resultPanel}
         </div>}
         {tab === 'wordplay' && <div className="studio-layout">
@@ -698,13 +699,17 @@ export function App() {
     </main>
     <div className="sr-only" role="status">{status.count % 2 === 1 ? statusText : ''}</div>
     <div className="sr-only" role="status">{status.count % 2 === 0 ? statusText : ''}</div>
-    {statusText && <div key={status.count} className="status-message" aria-hidden="true">{statusText}</div>}
+    {statusText && status.toast && <div key={status.count} className="status-message" aria-hidden="true">{statusText}</div>}
     {details && <NameDetails item={details} close={() => setDetails(null)} mutate={() => mutate(details)} copy={copy} notify={setStatus}
       collections={studio.collections} toggle={id => save(id, details)} />}
     {sharing && <ShareDialog close={() => setSharing(undefined)} settings={sharing.batch.settings}
       weights={sharing.batch.weights} copy={copy} names={sharing.kind === 'names' ? sharing.batch.results.map(result => result.name) : undefined} />}
     {overlay === 'workspace' && <WorkspaceBackup close={() => setOverlay(null)} restore={replaceWorkspace} />}
-    {overlay === 'presets' && <PresetPicker initial={presetIds} close={() => setOverlay(null)} generate={runPresets} disabled={presetDisabled} />}
+    {overlay === 'presets' && <PresetPicker initial={selectedPresets} close={() => setOverlay(null)} disabled={presetDisabled}
+      generate={ids => {
+        setSelectedPresets(ids)
+        runPresets(ids)
+      }} />}
     {overlay === 'history' && <History entries={studio.history} close={() => setOverlay(null)} clear={() => {
       studio.clearHistory()
       setHistorical(undefined)

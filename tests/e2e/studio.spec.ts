@@ -97,6 +97,7 @@ test('puts Generate names in the first mobile screen and explains methods before
   await expect(page.getByRole('button', { name: 'Stop generation', exact: true })).toHaveCount(0)
   await page.evaluate(() => document.dispatchEvent(new Event('resume-first-generation')))
   await expect(generate).toBeEnabled()
+  await expect(page.locator('.status-message')).toHaveCount(0)
   await generate.click()
   await expect(page.getByRole('heading', { name: 'Suggested names' })).toBeFocused()
   await expect(results).toHaveAttribute('aria-busy', 'false')

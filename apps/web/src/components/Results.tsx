@@ -67,11 +67,12 @@ export function ExportMenu({ results, exportWorkspace, share, shareNames }: {
 }
 
 export function Results({ title = 'Suggested names', description, items, favorite, onToggle, onOpen, busy, error, hasBatch,
-  view, setView, exportWorkspace, share, shareNames, openHistory, back, repeat }: {
+  view, setView, exportWorkspace, share, shareNames, openHistory, back, repeat, editPresets }: {
   title?: ReactNode; description?: string
   items: Result[]; favorite: Collection | undefined; onToggle: (item: Result) => void; onOpen: (item: Result) => void
   busy: boolean; error: string; hasBatch: boolean; view: 'grid' | 'list'; setView: (view: 'grid' | 'list') => void
-  exportWorkspace?: () => void; share?: () => void; shareNames?: () => void; openHistory: () => void; back?: () => void; repeat?: () => void
+  exportWorkspace?: () => void; share?: () => void; shareNames?: () => void; openHistory: () => void; back?: () => void
+  repeat?: () => void; editPresets?: () => void
 }) {
   return <section className="results" aria-labelledby="results-title" aria-busy={busy}>
     <header className="section-top results-header">
@@ -82,6 +83,7 @@ export function Results({ title = 'Suggested names', description, items, favorit
       </div>
       <div className="result-actions">
         {repeat && <button type="button" className="button secondary" onClick={repeat} disabled={busy}>Generate again</button>}
+        {editPresets && <button type="button" className="button quiet" onClick={editPresets}>Edit presets</button>}
         <div className="segmented" aria-label="Result layout" role="group">
           <button className="icon-button" type="button" aria-label="Grid view" aria-pressed={view === 'grid'} onClick={() => setView('grid')}><Grid2X2 size={17} /></button>
           <button className="icon-button" type="button" aria-label="List view" aria-pressed={view === 'list'} onClick={() => setView('list')}><List size={19} /></button>

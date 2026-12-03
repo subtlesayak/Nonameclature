@@ -9,6 +9,36 @@ const choices = [
     .sort((first, second) => first.dataset.name.localeCompare(second.dataset.name, 'en')),
 ]
 
+function updateSelection(ids: string[], id: string, include: boolean) {
+  return include ? [...ids, id] : ids.filter(value => value !== id)
+}
+
+export function QuickPresets({ selected, select, browse, generate, disabled }: {
+  selected: string[]
+  select: (ids: string[]) => void
+  browse: () => void
+  generate: () => void
+  disabled: boolean
+}) {
+  return <section className="quick-start" aria-labelledby="quick-start-title">
+    <div className="quick-start-heading">
+      <h2 id="quick-start-title" tabIndex={-1}>Start with a preset</h2>
+      <button type="button" className="button quiet quick-start-browse" aria-label="Browse all presets"
+        disabled={disabled} onClick={browse}>All presets</button>
+    </div>
+    <fieldset className="quick-start-options" aria-labelledby="quick-start-title" disabled={disabled}>
+      {choices.filter(({ dataset }) => featured.includes(dataset.id) || selected.includes(dataset.id)).map(({ dataset }) =>
+        <label className="check" key={dataset.id}>
+          <input type="checkbox" checked={selected.includes(dataset.id)}
+            onChange={event => select(updateSelection(selected, dataset.id, event.target.checked))} />
+          <bdi>{dataset.name}</bdi>
+        </label>)}
+    </fieldset>
+    <button type="button" className="button primary quick-start-generate" disabled={!selected.length || disabled}
+      onClick={generate}>Generate from presets</button>
+  </section>
+}
+
 export function PresetPicker({ initial, close, generate, disabled }: {
   initial: string[]
   close: () => void
@@ -20,7 +50,7 @@ export function PresetPicker({ initial, close, generate, disabled }: {
   const normalized = presetSearchText(query)
   const matches = useMemo(() => choices.filter(item => matchesPreset(item, normalized)), [normalized])
 
-  return <Dialog title="Browse presets" close={close}>
+  return <Dialog title="All presets" close={close}>
     <form className="dialog-content stack quick-preset-form" onSubmit={event => {
       event.preventDefault()
       if (selected.length && !disabled) generate(selected)
@@ -35,9 +65,8 @@ export function PresetPicker({ initial, close, generate, disabled }: {
         <div className="quick-preset-options">
           {matches.length === 0 && <p role="status">No presets found. Try a theme, preset name, or training word.</p>}
           {matches.map(({ dataset }) => <label className="check" key={dataset.id}>
-            <input type="checkbox" checked={selected.includes(dataset.id)} onChange={event => {
-              setSelected(event.target.checked ? [...selected, dataset.id] : selected.filter(id => id !== dataset.id))
-            }} />
+            <input type="checkbox" checked={selected.includes(dataset.id)}
+              onChange={event => setSelected(updateSelection(selected, dataset.id, event.target.checked))} />
             <bdi>{dataset.name}</bdi>
           </label>)}
         </div>
