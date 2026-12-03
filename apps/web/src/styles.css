@@ -374,6 +374,9 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
 .quick-preset-options p { padding: .7rem; }
 .quick-preset-footer { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; justify-content: space-between; }
 .explorer-status:empty { position: absolute; }
+.language-rows { display: grid; gap: .55rem; margin: .45rem 0 0; padding: 0; list-style: none; }
+.language-rows > li { min-width: 0; padding-top: .4rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.language-rows h3 { margin: 0 0 .2rem; font-weight: 670; font-size: .85rem; }
 .explorer-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .5rem; }
 .explorer-search .error { grid-column: 1 / -1; }
 .relationship-graph { min-width: 0; overflow-wrap: anywhere; }

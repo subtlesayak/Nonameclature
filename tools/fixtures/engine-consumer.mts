@@ -7,7 +7,7 @@ Object.defineProperty(globalThis, 'fetch', {
 
 const { generate, findMeanings, MarkovModelCache, sanitizeSettings, variants } = await import('@subtlesayak/nonameclature-engine')
 const { activeDatasets, modeWeights } = await import('@subtlesayak/nonameclature-engine/datasets')
-const { LexicalIndex, packFormat } = await import('@subtlesayak/nonameclature-engine/lexical')
+const { LexicalIndex, packFormat, checkMeaningsByLanguage, transliterateIndic, semanticModels } = await import('@subtlesayak/nonameclature-engine/lexical')
 
 function check(condition: unknown, message: string) {
   if (!condition) throw new Error(message)
@@ -32,3 +32,7 @@ const pronunciation: PronunciationPack = {
 }
 const lexical = new LexicalIndex([pronunciation])
 check(lexical.homophones('night').includes('knight'), 'The lexical entry point did not load the supplied pack.')
+check(checkMeaningsByLanguage('Sayak').languages.some(row =>
+  row.language === 'hi' && row.exact.some(entry => entry.gloss === 'arrow')), 'The language comparison API did not find the Hindi entry.')
+check(transliterateIndic('മഴ')?.latin === 'maḻa', 'The script guide could not transliterate Malayalam.')
+check(semanticModels.some(pack => pack.id === 'potion-multilingual'), 'The multilingual model catalog is missing.')

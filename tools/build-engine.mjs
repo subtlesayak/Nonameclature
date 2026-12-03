@@ -21,6 +21,7 @@ cpSync(join(engine, 'examples'), join(output, 'examples'), { recursive: true })
 const notices = [
   ['docs/MARKOV-LICENSE.txt', 'markov-namegen-lib.txt'],
   ['docs/FAKER-LICENSE.txt', 'faker.txt'],
+  ['docs/UNICODE-LICENSE.txt', 'unicode.txt'],
   ['apps/web/public/lexical-packs/oewn/2025.1/LICENSE.md', 'open-english-wordnet.md'],
   ['apps/web/public/lexical-packs/oewn/2025.1/WNDB_License.txt', 'princeton-wordnet.txt'],
   ['apps/web/public/lexical-packs/wold/4.2.1/LICENSE.txt', 'world-loanword-vocabulary.txt'],

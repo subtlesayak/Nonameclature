@@ -11,10 +11,10 @@ npm ci
 npm run pack:engine
 ```
 
-Install the resulting `subtlesayak-nonameclature-engine-0.2.0.tgz` into your project.
+Install the resulting `subtlesayak-nonameclature-engine-0.3.0.tgz` into your project.
 
 ```sh
-npm install /path/to/subtlesayak-nonameclature-engine-0.2.0.tgz
+npm install /path/to/subtlesayak-nonameclature-engine-0.3.0.tgz
 ```
 
 ## Generate a batch
@@ -71,6 +71,7 @@ For family names, pass `{ familyNames: 'Marta, Elena' }` as the fourth argument 
 
 - **`/datasets`** exports `datasets`, `studioDatasets`, `themedPresets`, `modeWeights`, and `activeDatasets`. For text and CSV input, use `importCorpus`, `parseCorpusCsv`, and `importCorpusColumn`. Each bundled dataset includes its source and license. For multipart Markov training, use underscores between name parts.
 - **`/lexical`** exports `LexicalIndex`, `readPack`, `readEmbeddings`, `createSemanticScorer`, and catalog metadata. Pass decompressed dictionary JSON to `readPack(text, manifest)`, then supply the resulting packs to `new LexicalIndex(packs)`. For the optional semantic model, pass decompressed bytes to `readEmbeddings(bytes, manifest)` and build a scorer with `createSemanticScorer(model, settings)`. The package includes the starter glossary and dataset presets. The optional pack payloads are distributed separately through Nonameclature. [Pack formats, sources, and licenses](https://github.com/subtlesayak/Nonameclature/blob/main/docs/lexical-packs.md)
+- **`checkMeaningsByLanguage(name, lexical?)`** groups exact, related, and accent-insensitive Latin matches in the supplied dictionaries. **`transliterateIndic(spelling)`** provides an orthographic Latin guide for supported Devanagari and Malayalam spellings. For the multilingual model, call `createSemanticScorer(model, settings, { multilingual: true })`.
 
 ## Compatibility
 

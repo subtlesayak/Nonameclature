@@ -14,6 +14,7 @@ export type RecordedMeaning = {
   sourceUrl?: string
   native?: string
   reading?: string
+  ipa?: string[]
   match: 'exact' | 'related'
 }
 export type PackLanguage = { code: string; label: string; alternateScript?: boolean }
@@ -56,6 +57,8 @@ export type WordForm = {
   record: string
   native?: string
   reading?: string
+  ipa?: string[]
+  sourceUrl?: string
   origin?: WordOrigin
 }
 export type VocabularyPack = PackHeader & { kind: 'vocabulary'; forms: WordForm[] }
@@ -93,7 +96,9 @@ export function readPack(text: string, manifest: PackManifest): LexicalPack {
   } else if (manifest.kind === 'vocabulary' && (!Array.isArray(parsed.forms) || parsed.forms.length !== manifest.entries
     || parsed.forms.some(form => !record(form) || typeof form.form !== 'string' || typeof form.language !== 'string'
       || typeof form.gloss !== 'string' || typeof form.record !== 'string' || !Array.isArray(form.labels)
-      || form.labels.some(label => typeof label !== 'string')))) {
+      || form.labels.some(label => typeof label !== 'string')
+      || (form.ipa !== undefined && (!Array.isArray(form.ipa) || form.ipa.some(sound => typeof sound !== 'string')))
+      || (form.sourceUrl !== undefined && (typeof form.sourceUrl !== 'string' || !form.sourceUrl.startsWith('https://')))))) {
     throw Error('The vocabulary catalog is incomplete.')
   } else if (manifest.kind === 'metaphors' && (!Array.isArray(parsed.metaphors) || parsed.metaphors.length !== manifest.entries
     || parsed.metaphors.some(metaphor => !record(metaphor) || typeof metaphor.form !== 'string' || typeof metaphor.gloss !== 'string'

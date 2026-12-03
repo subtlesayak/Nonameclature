@@ -24,6 +24,7 @@ try {
     'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
     'licenses/markov-namegen-lib.txt', 'licenses/faker.txt', 'licenses/open-english-wordnet.md',
     'licenses/princeton-wordnet.txt', 'licenses/world-loanword-vocabulary.txt', 'licenses/world-loanword-attribution.txt',
+    'licenses/unicode.txt',
   ]) assert.ok(paths.has(file), `Missing packed file: ${file}`)
   assert.ok([...paths].every(path => /^(?:esm\/.*\.(?:js|d\.ts)|examples\/.*\.mjs|licenses\/[^/]+|LICENSE|README\.md|THIRD_PARTY_NOTICES\.md|package\.json)$/u.test(path)),
     'The tarball includes files outside the engine, examples, and licenses.')

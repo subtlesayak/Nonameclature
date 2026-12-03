@@ -33,6 +33,8 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
   const evidence = matches.flatMap(match => match.form ? [{ form: match.form, source: match.source }] : [])
   const namedForm = item.evidence?.form
   const exactForm = namedForm && [namedForm.form, namedForm.native].some(form => form && normalize(form) === normalize(item.name))
+  const hasExactIpa = (exactForm && !!namedForm.ipa?.length)
+    || item.meanings?.some(meaning => meaning.match === 'exact' && !!meaning.ipa?.length)
   const checks = {
     domain: { label: 'Check .com registry', run: checkComDomain },
     github: { label: 'Search public repos', run: searchGitHub },
@@ -94,11 +96,15 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
           {evidence.map(({ form, source }) => {
             const pack = packCatalog.find(entry => entry.id === source)
             const language = pack?.languages?.find(language => language.code === form.language)?.label ?? form.language
-            return <li key={form.record}>
+            return <li key={JSON.stringify([form.record, form.gloss, source])}>
               <bdi lang={form.language}>{form.native ?? form.form}</bdi> · {language} · {form.gloss}
-              {form.native && <p>Latin spelling <bdi>{form.reading ?? form.form}</bdi></p>}
+              {form.native && (form.reading || form.form !== form.native) && <p>Latin spelling <bdi>{form.reading ?? form.form}</bdi></p>}
+              {!!form.ipa?.length && <p>Recorded IPA <code>{form.ipa.join(' · ')}</code></p>}
               {form.origin && <p>Recorded borrowing from {form.origin.language} <bdi>{form.origin.form}</bdi></p>}
-              <small>{pack?.title ?? source} · Record {form.record}{pack && <> · <a href={pack.source.url} target="_blank" rel="noreferrer">Source dataset</a></>}</small>
+              <small>{pack?.title ?? source} · Record {form.record}
+                {(form.sourceUrl || pack) && <> · <a href={form.sourceUrl ?? pack?.source.url} target="_blank" rel="noreferrer">
+                  {form.sourceUrl ? 'Source entry' : 'Source dataset'}
+                </a></>}</small>
             </li>
           })}
         </ul>
@@ -109,10 +115,11 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
           {item.meanings.map(meaning => {
             const url = meaning.sourceUrl ?? packCatalog.find(pack => pack.id === meaning.source)?.source.url
             const language = languageNames.of(meaning.language) ?? meaning.language
-            return <li key={JSON.stringify([meaning.language, meaning.form, meaning.gloss, meaning.source])}>
+            return <li key={JSON.stringify([meaning.language, meaning.native, meaning.form, meaning.gloss, meaning.source])}>
               <bdi lang={meaning.language}>{meaning.native ?? meaning.form}</bdi>
-              {meaning.native && <> (<bdi>{meaning.reading ?? meaning.form}</bdi>)</>}
+              {meaning.native && (meaning.reading || meaning.form !== meaning.native) && <> (<bdi>{meaning.reading ?? meaning.form}</bdi>)</>}
               {' · '}{language}{' · '}{meaning.gloss}
+              {!!meaning.ipa?.length && <p>Recorded IPA <code>{meaning.ipa.join(' · ')}</code></p>}
               <small>{meaning.match === 'related' ? 'Related spelling · ' : 'Recorded spelling · '}
                 {url ? <a href={url} target="_blank" rel="noreferrer">{sourceTitle(meaning.source)}</a> : sourceTitle(meaning.source)}</small>
             </li>
@@ -153,7 +160,7 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
         {item.semanticSimilarity !== undefined && <p>Local semantic similarity <strong>{item.semanticSimilarity.toFixed(2)}</strong> on a −1 to 1 scale.</p>}
         {item.styleFit !== undefined && <p>Name DNA fit <strong>{item.styleFit}/100</strong> for patterns drawn from your examples.</p>}
         {item.pronunciations?.length ? <p>CMU Dictionary pronunciation (ARPAbet) <code>{item.pronunciations.join(' · ')}</code></p>
-          : !item.readingGuide && <p>{item.scores.pronunciation === null ? 'Pronunciation information is unavailable for this spelling.'
+          : !item.readingGuide && !hasExactIpa && <p>{item.scores.pronunciation === null ? 'Pronunciation information is unavailable for this spelling.'
             : 'Pronounceability uses an English spelling estimate.'}</p>}
       </section>
       <section>

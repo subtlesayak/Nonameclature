@@ -39,9 +39,10 @@ export function readEmbeddings(bytes: Uint8Array, manifest: PackManifest): WordE
   const header = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(4, 4 + headerLength))) as {
     format?: unknown; id?: unknown; kind?: unknown; version?: unknown; language?: unknown; words?: unknown; dimensions?: unknown
   }
+  const wordPattern = manifest.language === 'mul' ? /^(?=.*\p{L})[\p{L}\p{M}]{2,32}$/u : /^[a-z]{2,28}$/u
   if (!header || header.format !== manifest.format || header.id !== manifest.id || header.version !== manifest.version
     || header.kind !== manifest.kind || header.language !== manifest.language || !Array.isArray(header.words)
-    || header.words.length !== manifest.entries || !header.words.every(word => typeof word === 'string' && /^[a-z]{2,28}$/u.test(word))
+    || header.words.length !== manifest.entries || !header.words.every(word => typeof word === 'string' && wordPattern.test(word))
     || new Set(header.words).size !== header.words.length || typeof header.dimensions !== 'number'
     || !Number.isInteger(header.dimensions) || header.dimensions < 1 || header.dimensions > 512) throw error()
   const scalesOffset = 4 + headerLength

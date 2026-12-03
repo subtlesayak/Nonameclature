@@ -1,0 +1,6 @@
+Derived from English Wiktionary contributors, under CC BY-SA 4.0.
+Each record links to its source Wiktionary page with contributor history.
+Source data extracted by Tatu Ylönen’s Wiktextract and distributed by Kaikki.org.
+Wiktionary dump: 2026-10-01. Hindi and Malayalam language exports.
+Changes: selected content-word headwords and short glosses, retained recorded IPA and Latin spellings, indexed English gloss words, normalized Unicode, sorted and compressed the records. No audio is redistributed.
+See https://en.wiktionary.org/wiki/Wiktionary:Copyrights and https://kaikki.org/dictionary/.

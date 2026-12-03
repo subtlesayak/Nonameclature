@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { BookOpen, ChevronDown, Circle, Command, FlaskConical, Sparkles, Square } from 'lucide-react'
 import { analyzeNameDna, defaultSettings, familyMembersLimit, familyNamesLimit, methods, namingModes, type Dataset, type Mode, type NameDnaInput, type Result, type Settings, type WordplayMode } from '../../../packages/core/index.ts'
 import { activeDatasets, datasets } from '../../../packages/datasets/index.ts'
@@ -6,7 +6,6 @@ import { corpusSelectionChanged, generationDraftKey, nextSeed, type Batch, type 
 import { Advanced } from './components/Advanced.tsx'
 import { Corpus } from './components/Corpus.tsx'
 import { ExampleBriefs } from './components/ExampleBriefs.tsx'
-import { Help } from './components/Help.tsx'
 import { History } from './components/History.tsx'
 import { MeaningDiscovery } from './components/MeaningDiscovery.tsx'
 import { NameDna } from './components/NameDna.tsx'
@@ -22,6 +21,8 @@ import { hasStorageFailure, inCollection, initializeWorkspace, restoreWorkspace,
 import { readStudioStarter } from './studio-starters.ts'
 import { useGeneration } from './useGeneration.ts'
 import { nameOrigin, type StudioResult } from './name-genealogy.ts'
+
+const Help = lazy(async () => ({ default: (await import('./components/Help.tsx')).Help }))
 
 const isAdditionalMode = (mode: Mode) => mode === 'Person' || mode === 'Place'
 const primaryModes = namingModes.filter(mode => !isAdditionalMode(mode))
@@ -542,7 +543,7 @@ export function App() {
         </div>
         <div className="hero-pattern" aria-hidden="true"><span /><span /><span /><span /><span /><span /></div>
       </div>
-      {helpOpen && <Help />}
+      {helpOpen && <Suspense fallback={<p role="status">Loading help…</p>}><Help /></Suspense>}
       <div hidden={helpOpen}>
         {storageError && <p className="error" role="alert">{storageWarning}</p>}
         {tab === 'studio' && sharedConfiguration && <div className="studio-layout">

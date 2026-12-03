@@ -7,7 +7,7 @@ type InstalledIndex = {
   signature: string
   index?: LexicalIndex
   versions: PackVersion[]
-  semantic?: PackVersion & { model: WordEmbeddings }
+  semantic?: PackVersion & { language: string; model: WordEmbeddings }
 }
 
 let database: Promise<IDBDatabase> | undefined
@@ -71,7 +71,7 @@ export function removePack(id: string) {
   })
 }
 
-export async function loadInstalledIndex(previous?: InstalledIndex, includeSemantic = false): Promise<InstalledIndex> {
+export async function loadInstalledIndex(previous?: InstalledIndex, semanticLanguages: readonly string[] = []): Promise<InstalledIndex> {
   const db = await openStore()
   const snapshot = await new Promise<{
     signature: string
@@ -82,7 +82,11 @@ export async function loadInstalledIndex(previous?: InstalledIndex, includeSeman
     const payloads: { manifest: PackManifest; bytes: ArrayBuffer }[] = []
     let signature = ''
     manifests.onsuccess = () => {
-      const selected = manifests.result.filter(item => includeSemantic || item.kind !== 'embeddings')
+      const installed = manifests.result
+      const models = installed.filter(item => item.kind === 'embeddings')
+      const model = semanticLanguages.map(language => models.find(item => item.language === language)
+        ?? models.find(item => item.languages?.some(option => option.code === language))).find(item => !!item)
+      const selected = installed.filter(item => item.kind !== 'embeddings' || item === model)
       signature = JSON.stringify(selected.map(item => [item.id, item.version, item.sha256]))
       if (signature === previous?.signature) return
       for (const manifest of selected) {
@@ -107,7 +111,8 @@ export async function loadInstalledIndex(previous?: InstalledIndex, includeSeman
   if (embeddings) {
     const { manifest, bytes } = embeddings
     try {
-      semantic = { id: manifest.id, version: manifest.version, model: readEmbeddings(await decompress(bytes, manifest), manifest) }
+      semantic = { id: manifest.id, version: manifest.version, language: manifest.language,
+        model: readEmbeddings(await decompress(bytes, manifest), manifest) }
     } catch {
       // The dictionary and the base ranking remain available if the local model cannot be read.
     }

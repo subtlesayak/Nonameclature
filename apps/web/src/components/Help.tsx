@@ -39,7 +39,7 @@ export function Help() {
     <section aria-labelledby="help-meanings">
       <h2 id="help-meanings">Discover words with meanings</h2>
       <p>In <strong>Studio</strong>, choose <strong>Meaning Discovery</strong> under <strong>Method</strong>. Select <strong>Surprise me</strong> for a random selection, or enter a theme such as <em>river, current</em> and generate names. Choose a language and spelling to focus the search.</p>
-      <p>Open a result’s details to see <strong>Recorded meanings</strong>. Dictionary matches and related spellings are labeled separately. Install <strong>Open English WordNet</strong> or <strong>World Loanword Vocabulary</strong> in <strong>Corpora</strong> for more words and languages.</p>
+      <p>Open <strong>Recorded meanings</strong> in a result’s details to see its source and pronunciation when recorded. Download <strong>Hindi and Malayalam Dictionary</strong> in <strong>Corpora</strong> for more entries, including recorded Latin spellings and IPA.</p>
     </section>
     <section aria-labelledby="help-lexical">
       <h2 id="help-lexical">Use vocabulary from another language</h2>
@@ -49,7 +49,7 @@ export function Help() {
         <li>Open a result’s details to see its recorded spelling, meaning, and borrowing history when available.</li>
       </ol>
       <p>Install <strong>Naming Metaphors</strong> and choose <strong>Wordplay</strong> for analogies. Try <em>repair, reuse</em> for ideas such as <em>Inlay</em>.</p>
-      <p>For optional meaning-based ranking, download <strong>English Semantic Model</strong> from <strong>Corpora → Lexical packs</strong> and select <strong>Use local semantic ranking</strong>. Supported English words are scored on this device, even offline.</p>
+      <p>For optional meaning-based ranking, download the <strong>English Semantic Model</strong> or <strong>Multilingual Semantic Model</strong> from <strong>Corpora → Lexical packs</strong> and select <strong>Use local semantic ranking</strong>. The multilingual model uses selected words in English, Hindi, and Malayalam. Ranking runs on this device.</p>
     </section>
     <section aria-labelledby="help-presets">
       <h2 id="help-presets">Generate names from presets</h2>
@@ -80,7 +80,7 @@ export function Help() {
     </section>
     <section aria-labelledby="help-explore-name">
       <h2 id="help-explore-name">Explore how a name connects to other words</h2>
-      <p>Open a result’s details and select <strong>Semantic Explorer</strong>. Follow a source word or see its recorded meanings, dictionary relationships, metaphors, and sound matches. Search for another word to keep exploring. The graph uses local data and any lexical packs you’ve installed.</p>
+      <p>Open a result’s details and select <strong>Semantic Explorer</strong>. Follow a source word or search for another spelling. Open <strong>Compare meanings by language</strong> to distinguish exact records, related spellings, and accent-insensitive Latin matches. Devanagari and Malayalam spellings can also show a Latin script guide. Pronunciations appear separately where a dictionary records them.</p>
       <p>Open <strong>Name Genealogy</strong> to see the name’s parent, variations, and source words. <strong>Generate variations</strong> adds branches. The links stay in your workspace and travel with a workspace backup.</p>
     </section>
     <section aria-labelledby="help-offline">

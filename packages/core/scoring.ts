@@ -65,7 +65,8 @@ export function makeScorer(topics: readonly string[], corpus: readonly string[],
     const targetLength = targetLengths[settings.mode]
     const pronunciation = otherLanguage ? null : pronunciations.length ? clamp(98 - 7 * Math.max(0, syllables - 3))
       : latin && candidate.method !== 'dna' ? clamp(98 - 20 * awkward - (difficultSuffix ? 10 : 0) - 9 * Math.max(0, syllables - 3) - (syllables === 1 && letters.length > 7 ? 14 : 0)) : null
-    const semanticSimilarity = otherLanguage || settings.semanticInfluence === 0 ? undefined : semantic?.(candidate)
+    const semanticSimilarity = settings.semanticInfluence === 0 || (otherLanguage && !semantic?.supportsMultilingual)
+      ? undefined : semantic?.(candidate)
     const adjustment = semanticSimilarity === undefined ? 0
       : Math.max(-12, Math.min(12, 32 * (semanticSimilarity - .38))) * (settings.semanticInfluence / 50)
     const scores: Scores = {

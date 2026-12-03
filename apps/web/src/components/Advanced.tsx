@@ -61,7 +61,7 @@ export function Advanced({ settings, update, setRankingWeight, randomize, seedLo
           aria-describedby="semantic-influence-hint" onChange={event => update({ semanticInfluence: event.target.valueAsNumber })} />
         <output>{settings.semanticInfluence}%</output>
       </label>
-      <p id="semantic-influence-hint" className="field-hint">Sets how strongly the optional English Semantic Model affects relevance. Enable the model in Corpora.</p>
+      <p id="semantic-influence-hint" className="field-hint">Sets how strongly a local semantic model affects relevance. Download and enable a model in Corpora.</p>
       <div className="button-row">
         <button type="button" className="button secondary" disabled={generationDisabled} onClick={() => randomize(1)}>Random corpus</button>
         <button type="button" className="button secondary" disabled={generationDisabled} onClick={() => randomize(2)}>Random pair</button>

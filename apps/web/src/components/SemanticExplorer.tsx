@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { normalize } from '../../../../packages/core/text.ts'
+import { vocabularyMeaning } from '../../../../packages/core/meanings.ts'
 import { packCatalog } from '../../../../packages/lexical/catalog.ts'
 import type { LexicalMatch, RecordedMeaning } from '../../../../packages/lexical/types.ts'
 import { lexicalNeighborhood, type LexicalRequest, type LexicalResponse } from '../lexical-exploration.ts'
@@ -21,6 +22,36 @@ function languageLabel(language: string) {
 function attribution(id: string, url?: string) {
   const pack = packCatalog.find(entry => entry.id === id)
   return { title: pack?.title ?? id, url: url ?? pack?.source.url }
+}
+
+function LanguageCheck({ check }: { check?: LexicalResponse['data']['languageCheck'] }) {
+  return <details className="disclosure language-check" aria-busy={!check}>
+    <summary>Compare meanings by language</summary>
+    {check && <div className="disclosure-content">
+      {check.scriptGuide && <p><strong>{check.scriptGuide.script} transliteration</strong>{' '}
+        <bdi>{check.scriptGuide.latin}</bdi> · written spelling guide</p>}
+      <ul className="language-rows" role="list">{check.languages.map(row => {
+        const entries = [
+          ...row.exact.map(entry => ({ entry, label: 'Exact recorded spelling' })),
+          ...row.related.map(entry => ({ entry, label: 'Related spelling' })),
+          ...row.similarLatin.map(entry => ({ entry, label: 'Latin spelling with accents ignored' })),
+        ]
+        return <li key={row.language}>
+          <h3>{languageLabel(row.language)}</h3>
+          {entries.length ? <ul className="wordplay-readings">{entries.map(({ entry, label }) => {
+            const source = attribution(entry.source, entry.sourceUrl)
+            return <li key={JSON.stringify([label, entry.native, entry.form, entry.gloss, entry.source])}>
+              <strong>{label}</strong> · <bdi lang={entry.language}>{entry.native ?? entry.form}</bdi>
+              {entry.native && (entry.reading || entry.form !== entry.native) && <> (<bdi>{entry.reading ?? entry.form}</bdi>)</>}
+              {' · '}<bdi>{entry.gloss}</bdi>
+              {!!entry.ipa?.length && <p>Recorded IPA <code>{entry.ipa.join(' · ')}</code></p>}
+              <small>{source.url ? <a href={source.url} target="_blank" rel="noreferrer">{source.title}</a> : source.title}</small>
+            </li>
+          })}</ul> : <p>No record in the local sources checked.</p>}
+        </li>
+      })}</ul>
+    </div>}
+  </details>
 }
 
 function useLocalLookup(term: string) {
@@ -82,17 +113,17 @@ export function SemanticExplorer({ term, origin, follow }: { term: string; origi
     }
   }
   const meaning = (entry: RecordedMeaning): GraphNode => ({
-    key: JSON.stringify([entry.language, entry.form, entry.gloss, entry.source]),
+    key: JSON.stringify([entry.language, entry.native, entry.form, entry.gloss, entry.source]),
     title: entry.native ?? entry.form, language: entry.language, follow: link(entry.native ?? entry.form),
     relation: `${languageLabel(entry.language)} · ${entry.match === 'related' ? 'Related spelling' : 'Recorded meaning'}`,
-    evidence: <>{entry.native && <><bdi>{entry.reading ?? entry.form}</bdi> · </>}<bdi>{entry.gloss}</bdi></>,
+    evidence: <>{entry.native && (entry.reading || entry.form !== entry.native) && <><bdi>{entry.reading ?? entry.form}</bdi> · </>}<bdi>{entry.gloss}</bdi>
+      {!!entry.ipa?.length && <> · IPA <code>{entry.ipa.join(' · ')}</code></>}</>,
     source: attribution(entry.source, entry.sourceUrl),
   })
   const archived = [origin?.evidence, ...(origin?.contributingEvidence ?? [])].filter(match => !!match)
-  const forms = archived.flatMap(({ form, source }): RecordedMeaning[] => form ? [{
-    language: form.language, form: form.form, gloss: form.gloss, native: form.native, reading: form.reading, source,
-    match: [form.form, form.native, form.reading].some(value => value && normalize(value) === safeTerm) ? 'exact' : 'related',
-  }] : [])
+  const forms = archived.flatMap(({ form, source }): RecordedMeaning[] => form ? [vocabularyMeaning(form, source,
+    [form.form, form.native, form.reading].some(value => value && normalize(value) === safeTerm) ? 'exact' : 'related',
+  )] : [])
   const dictionary = distinct([...archived.filter(match => match.relation !== 'metaphor'), ...(found?.relationships ?? [])].map(related), node => node.key)
   const images = distinct([...archived.filter(match => match.relation === 'metaphor'), ...(found?.metaphors ?? [])].map(related), node => node.key)
   const recordedSound = origin?.wordplay?.sound
@@ -123,6 +154,7 @@ export function SemanticExplorer({ term, origin, follow }: { term: string; origi
       {error && <p className="error" id={errorId}>Enter a word or name to explore.</p>}
     </form>
     <p className="explorer-status" role="status">{!response ? 'Looking in local dictionaries…' : response.packError ? 'Installed packs could not be read. Showing recorded and built-in evidence.' : ''}</p>
+    <LanguageCheck check={found?.languageCheck} />
     <RelationshipGraph anchor={term} focusKey={term} context="Word being explored"
       empty={response ? 'No relationships or meanings were found for this spelling in your local dictionaries. Try a source word or add a lexical pack in Corpora.' : undefined}
       branches={[

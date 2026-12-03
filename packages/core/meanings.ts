@@ -1,12 +1,18 @@
 import type { LexicalIndex } from '../lexical/index.ts'
 import { starterMeanings } from '../lexical/meaning-starter.ts'
-import type { RecordedMeaning } from '../lexical/types.ts'
+import type { RecordedMeaning, WordForm } from '../lexical/types.ts'
 import { normalize, seededRandom, terms, unique } from './text.ts'
 import type { Candidate, Settings } from './types.ts'
 
 const themes = 'arrow dawn dusk light moon star fire forest river rain sea sky wind stone flower leaf seed snow mountain song voice path cloud sun'.split(' ')
 const exact = (name: string, entry: Omit<RecordedMeaning, 'match'>) =>
   [entry.form, entry.native, entry.reading].some(form => form && normalize(form) === name)
+
+export function vocabularyMeaning({ language, form, native, reading, gloss, sourceUrl, ipa }: WordForm,
+  source: string, match: RecordedMeaning['match'] = 'exact'): RecordedMeaning {
+  return { language, form, native, reading, gloss, source, match,
+    ...(sourceUrl ? { sourceUrl } : {}), ...(ipa?.length ? { ipa } : {}) }
+}
 
 export function findMeanings(name: string, lexical?: LexicalIndex): RecordedMeaning[] {
   const word = normalize(name)
@@ -21,10 +27,7 @@ export function findMeanings(name: string, lexical?: LexicalIndex): RecordedMean
   for (const entry of entries) {
     if (!languages.has(entry.entry.language)) languages.set(entry.entry.language, entry)
   }
-  const vocabulary = unique([...languages.values(), ...entries]).slice(0, 8).map(({ entry, source }): RecordedMeaning => ({
-    language: entry.language, form: entry.form, native: entry.native, reading: entry.reading,
-    gloss: entry.gloss, source, match: 'exact',
-  }))
+  const vocabulary = unique([...languages.values(), ...entries]).slice(0, 8).map(({ entry, source }) => vocabularyMeaning(entry, source))
   const english = lexical?.senses(word, { exact: true }).slice(0, 3).map(({ gloss, source }): RecordedMeaning =>
     ({ language: 'en', form: word, gloss, source, match: 'exact' })) ?? []
   const related = starterMeanings.filter(entry => entry.family && groups.has(entry.family) && !matching.includes(entry))
@@ -42,8 +45,8 @@ export function discoveryCandidates(settings: Settings, cues: readonly string[],
   function add(name: string, reading: RecordedMeaning, tags: readonly string[]) {
     if (!languageAllowed(reading.language)) return
     const word = normalize(name)
-    const topical = explicit.some(value => exact(value, reading)) ? 20
-      : Math.min(8, tags.filter(cue => focus.has(cue)).length)
+    const topical = (explicit.some(value => exact(value, reading)) ? 20 : 0)
+      + Math.min(8, tags.filter(cue => focus.has(cue)).length)
     if ((pool.get(word)?.topical ?? -1) >= topical) return
     const matches = findMeanings(name, lexical)
     const readings = matches.filter(match => match.language !== reading.language || match.source !== reading.source || match.gloss !== reading.gloss)
@@ -54,14 +57,19 @@ export function discoveryCandidates(settings: Settings, cues: readonly string[],
   for (const { cues: tags, family: _family, ...reading } of starterMeanings) {
     add(wantsNative ? reading.native ?? reading.form : reading.form, { ...reading, match: 'exact' }, tags)
   }
+  for (const spelling of explicit) {
+    for (const { entry, source } of lexical?.exactVocabulary(spelling) ?? []) {
+      const shown = wantsNative ? entry.native ?? entry.form : entry.form
+      add(normalize(shown), vocabularyMeaning(entry, source), unique([...entry.labels.flatMap(terms), ...terms(entry.gloss)]))
+    }
+  }
   const sampleThemes = themes.map(word => ({ word, key: random() })).sort((a, b) => a.key - b.key).map(item => item.word)
   const inputs = unique([...explicit, ...cues, ...sampleThemes]).slice(0, 65)
   for (const language of lexical?.vocabularyLanguageCodes() ?? []) {
     if (!languageAllowed(language)) continue
     for (const candidate of lexical!.vocabulary(inputs, language, settings.vocabularyScript, 120)) {
       const entry = candidate.form!
-      add(candidate.word, { form: entry.form, language, gloss: entry.gloss, source: candidate.source,
-        native: entry.native, reading: entry.reading, match: 'exact' },
+      add(candidate.word, vocabularyMeaning(entry, candidate.source),
       unique([candidate.via, ...entry.labels.flatMap(terms), ...terms(entry.gloss)]))
     }
   }

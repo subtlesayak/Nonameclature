@@ -31,12 +31,19 @@ function rhymeKey(pronunciation: string) {
   return ''
 }
 
+function plainLatin(value: string) {
+  const word = normalize(value)
+  return /^[\p{Script=Latin}\p{M} '\u2019-]+$/u.test(word)
+    ? word.normalize('NFD').replace(/\p{M}/gu, '') : ''
+}
+
 export type WordSense = { part: PartOfSpeech; gloss: string; source: string; members: readonly string[] }
 export class LexicalIndex {
   private readonly semantics: SemanticPack[]
   private readonly phonetics: PronunciationPack[]
   private readonly images: MetaphorPack[]
   private readonly vocabularyByTerm = new Map<string, { entry: WordForm; source: string }[]>()
+  private readonly nearbyLatin = new Map<string, { entry: WordForm; source: string }[]>()
   private readonly vocabularyLanguages = new Set<string>()
   private readonly nativeScripts = new Set<string>()
   private bySound?: Map<string, Set<string>>
@@ -49,6 +56,7 @@ export class LexicalIndex {
     for (const pack of packs) {
       if (pack.kind !== 'vocabulary') continue
       for (const entry of pack.forms) {
+        const match = { entry, source: pack.id }
         this.vocabularyLanguages.add(entry.language)
         if (entry.native) this.nativeScripts.add(entry.language)
         const labels = new Set([...entry.labels, entry.form, entry.native, entry.reading]
@@ -56,8 +64,15 @@ export class LexicalIndex {
         for (const label of labels) {
           const key = entry.language + '|' + label
           const entries = this.vocabularyByTerm.get(key)
-          if (entries) entries.push({ entry, source: pack.id })
-          else this.vocabularyByTerm.set(key, [{ entry, source: pack.id }])
+          if (entries) entries.push(match)
+          else this.vocabularyByTerm.set(key, [match])
+        }
+        const spelling = entry.reading ?? entry.form
+        const plain = plainLatin(spelling)
+        if (plain && plain !== normalize(spelling)) {
+          const otherReadings = this.nearbyLatin.get(plain)
+          if (otherReadings) otherReadings.push(match)
+          else this.nearbyLatin.set(plain, [match])
         }
       }
     }
@@ -144,6 +159,15 @@ export class LexicalIndex {
         [entry.form, entry.native, entry.reading].some(form => form && normalize(form) === normalized)))
   }
 
+  similarLatinSpellings(word: string) {
+    const normalized = normalize(word)
+    const plain = plainLatin(word)
+    if (!plain) return []
+    const nearby = this.nearbyLatin.get(plain) ?? []
+    return [...new Set(plain === normalized ? nearby : [...nearby, ...this.exactVocabulary(plain)])].filter(({ entry }) =>
+      ![entry.form, entry.native, entry.reading].some(form => form && normalize(form) === normalized))
+  }
+
   transliterations(word: string, language: string): { native: string; latin: string; source: string }[] {
     const normalized = normalize(word)
     const entries = this.vocabularyByTerm.get(language + '|' + normalized) ?? []
@@ -151,6 +175,7 @@ export class LexicalIndex {
     for (const { entry, source } of entries) {
       if (!entry.native || ![entry.native, entry.form, entry.reading].some(value => value && normalize(value) === normalized)) continue
       const latin = entry.reading ?? entry.form
+      if (!/\p{Script=Latin}/u.test(latin)) continue
       matches.set(entry.native + '|' + latin, { native: entry.native, latin, source })
     }
     return [...matches.values()]

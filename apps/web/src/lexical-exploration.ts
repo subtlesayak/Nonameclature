@@ -1,4 +1,5 @@
 import { findMeanings } from '../../../packages/core/index.ts'
+import { checkMeaningsByLanguage } from '../../../packages/core/meaning-check.ts'
 import type { LexicalIndex } from '../../../packages/lexical/index.ts'
 import type { LexicalMatch, RecordedMeaning } from '../../../packages/lexical/types.ts'
 
@@ -11,6 +12,7 @@ export type LexicalNeighborhood = {
   metaphors: LexicalMatch[]
   sounds: SoundNeighbor[]
   pronunciations: string[]
+  languageCheck: ReturnType<typeof checkMeaningsByLanguage>
 }
 
 export function lexicalNeighborhood(term: string, lexical?: LexicalIndex): LexicalNeighborhood {
@@ -32,6 +34,7 @@ export function lexicalNeighborhood(term: string, lexical?: LexicalIndex): Lexic
     metaphors: lexical?.metaphors([term], [], 6) ?? [],
     sounds,
     pronunciations: lexical?.pronunciations(term) ?? [],
+    languageCheck: checkMeaningsByLanguage(term, lexical),
   }
 }
 

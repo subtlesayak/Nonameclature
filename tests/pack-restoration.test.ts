@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest'
 import { downloadablePacks, packRestoreStatus, uniquePackReferences } from '../apps/web/src/pack-restoration.ts'
 
-it('offers only the catalog asset with the requested checksum', () => {
-  const pack = downloadablePacks.find(item => item.id === 'oewn')!
+it.each(['oewn', 'indic-wiktionary', 'potion-multilingual'])('restores %s only from the catalog asset with the requested checksum', id => {
+  const pack = downloadablePacks.find(item => item.id === id)!
   const recorded = { id: pack.id, version: pack.version, sha256: pack.sha256 }
   expect(packRestoreStatus(recorded, []).download).toBe(pack)
   expect(packRestoreStatus(recorded, [pack]).current).toBe(true)

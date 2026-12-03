@@ -17,17 +17,27 @@ export type WorkerResponse = { id: number } & (
 const modelCache = new MarkovModelCache()
 let installed: Awaited<ReturnType<typeof loadInstalledIndex>> | undefined
 
+function semanticLanguages(settings: Settings) {
+  const language = settings.method === 'meaning' && settings.meaningLanguage !== 'any'
+    ? settings.meaningLanguage : settings.vocabularyLanguage
+  if (language !== 'en') return [language]
+  const text = settings.words + ' ' + settings.brief
+  if (/\p{Script=Malayalam}/u.test(text)) return ['ml', 'en']
+  if (/\p{Script=Devanagari}/u.test(text)) return ['hi', 'en']
+  return ['en']
+}
+
 self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
   const task = event.data
   try {
     const { settings, datasets, id } = task
     const useSemantic = !!task.semanticRanking && task.type !== 'mutate'
-      && settings.vocabularyLanguage === 'en' && settings.method !== 'family'
-      && settings.semanticInfluence !== 0
-    try { installed = await loadInstalledIndex(installed, useSemantic) } catch { installed = undefined }
+      && settings.method !== 'family' && settings.semanticInfluence !== 0
+    try { installed = await loadInstalledIndex(installed, useSemantic ? semanticLanguages(settings) : []) } catch { installed = undefined }
     const lexical = installed?.index
     const model = installed?.semantic
-    const semantic = useSemantic && model ? createSemanticScorer(model.model, settings) : undefined
+    const semantic = useSemantic && model
+      ? createSemanticScorer(model.model, settings, { multilingual: model.language === 'mul' }) : undefined
     const results = task.type === 'mutate' ? variants(task.name, settings, datasets, lexical)
       : task.type === 'external' ? scoreExternal(task.names, settings, datasets, lexical, semantic)
       : task.type === 'wordplay' ? generateWordplay(settings, datasets, task.mode, { lexical, semantic })

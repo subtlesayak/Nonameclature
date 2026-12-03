@@ -69,13 +69,13 @@ Use **Naming profiles** to save both lists and the style setting. **Learn from r
 
 ### Explore another language or a metaphor
 
-Choose **Meaning Discovery** in Studio to find words with recorded meanings. Select **Surprise me** for a seeded sample, or use a theme such as `river, current`. The built-in glossary covers English and a small selection of Hindi, Malayalam, and Sanskrit words. Install Open English WordNet or World Loanword Vocabulary for more coverage. Open **Recorded meanings** in a result’s details to see language, spelling, and sources.
+Choose **Meaning Discovery** in Studio to find words with recorded meanings. Select **Surprise me** for a seeded sample, or use a theme such as `river, current`. The built-in glossary covers English and a small selection of Hindi, Malayalam, and Sanskrit words. Install **Hindi and Malayalam Dictionary** in Corpora for 41,452 definitions with source links, recorded Latin spellings, and IPA where available. Open **Recorded meanings** in a result’s details to inspect the entries. Open English WordNet and World Loanword Vocabulary add other coverage. [Pack sources and licenses](docs/lexical-packs.md)
 
 Install **World Loanword Vocabulary** from **Corpora**, choose a vocabulary language, then use **Linguistic roots** with a cue such as `light`. For Japanese, the pack offers **Hikari** in Latin spelling and **光** in original script when the length filter allows it. Candidate details show the paired spelling and any recorded borrowing. **Reading guide** shows mora divisions for supported Japanese forms, tone-number Pinyin for recorded Mandarin forms, and syllables and typical stress for regular Swahili forms.
 
 Install **Naming Metaphors** and select **Wordplay** to explore analogies. Try `repair, reuse` for ideas such as **Inlay**.
 
-For optional meaning-based ranking, download **English Semantic Model** in **Corpora → Lexical packs**, then select **Use local semantic ranking**. Set **Semantic influence** in Studio’s **Advanced controls** to change its contribution. Studio and Wordplay Lab use it locally when the brief or inspiration contains supported English vocabulary. Open a result’s details to see its similarity score when available. Repeat a model-assisted batch with the same model version and preference.
+For optional meaning-based ranking, download **English Semantic Model** or **Multilingual Semantic Model** in **Corpora → Lexical packs**, then select **Use local semantic ranking**. The multilingual model covers selected English, Hindi, and Malayalam words. Set **Semantic influence** in Studio’s **Advanced controls** to change its contribution. Open a result’s details to see its similarity score when available. Repeat a model-assisted batch with the same model version and preference.
 
 ### Generate from your own corpus
 
@@ -105,7 +105,7 @@ Editing the brief, generation settings, or training lists keeps the previous bat
 
 ### Explore a name’s relationships
 
-Open a result’s details and choose **Semantic Explorer**. Follow a source word, dictionary relationship, metaphor, or sound match, or enter a word of your own. The graph shows each relationship and its source. Built-in meanings work offline, and installed lexical packs add more definitions and links.
+Open a result’s details and choose **Semantic Explorer**. Follow a source word, dictionary relationship, metaphor, or sound match, or enter a word of your own. Use **Compare meanings by language** to see exact records, related spellings, accent-insensitive matches, and available pronunciation evidence. Try **Sayak** for the exact Hindi entry and a related Malayalam spelling. Built-in meanings work offline, and installed lexical packs add more definitions and links.
 
 Choose **Name Genealogy** in the same dialog to follow a result’s parent and variations. Generate variations from a result to add branches. The browser keeps the links in your workspace and includes them in workspace backups. Clearing history keeps the ancestry of saved names. Names-only links include the displayed names.
 
@@ -171,7 +171,7 @@ Use `--method meaning` for a seeded discovery batch. Add `--meaning-language hi`
 
 Run `npm run pack:engine` to build the standalone engine tarball. It includes ESM, TypeScript declarations, example programs, and attributed presets. The same engine powers Studio and the CLI. [Engine API and compatibility](packages/engine/README.md)
 
-For an engine release, set the version in [the engine package manifest](packages/engine/package.json), run `npm run test:engine-package`, and pack the archive. Use `npm publish ./subtlesayak-nonameclature-engine-0.2.0.tgz --access public --dry-run` to inspect the archive for this version before publishing it under the maintainer's npm scope.
+For an engine release, set the version in [the engine package manifest](packages/engine/package.json), run `npm run test:engine-package`, and pack the archive. Use `npm publish ./subtlesayak-nonameclature-engine-0.3.0.tgz --access public --dry-run` to inspect the archive for this version before publishing it under the maintainer's npm scope.
 
 ## Project notes and license
 

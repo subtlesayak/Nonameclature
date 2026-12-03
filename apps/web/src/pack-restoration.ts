@@ -1,9 +1,9 @@
 import { packCatalog } from '../../../packages/lexical/catalog.ts'
-import { semanticPack } from '../../../packages/lexical/semantic-catalog.ts'
+import { semanticModels } from '../../../packages/lexical/semantic-models.ts'
 import type { PackManifest } from '../../../packages/lexical/types.ts'
 import type { PackReference } from './batches.ts'
 
-export const downloadablePacks = [...packCatalog, semanticPack]
+export const downloadablePacks = [...packCatalog, ...semanticModels]
 
 export function matchesPack(reference: PackReference, pack: PackManifest | undefined) {
   return pack?.id === reference.id && pack.version === reference.version
