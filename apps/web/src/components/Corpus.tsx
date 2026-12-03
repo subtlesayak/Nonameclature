@@ -2,26 +2,33 @@ import { useMemo, useRef, useState } from 'react'
 import { BookOpen, ChevronDown, FileUp, X } from 'lucide-react'
 import type { Dataset } from '../../../../packages/core/types.ts'
 import { importCorpus, importCorpusColumn, maxCorpusFileSize, parseCorpusCsv, presetCategories, studioDatasets, themedPresets, type PresetCategory } from '../../../../packages/datasets/index.ts'
+import { corpusDraftFor } from '../corpus-library.ts'
 import { useStudio } from '../store.ts'
+import { CorpusCombinations } from './CorpusCombinations.tsx'
+import { Dialog } from './Dialog.tsx'
 import { LexicalPacks } from './LexicalPacks.tsx'
 
 const presetGroups = Object.entries(presetCategories) as [PresetCategory, string][]
 const searchText = (value: string) => value.toLowerCase().normalize('NFD').replace(/(?<=\p{Script=Latin})\p{M}+/gu, '')
 const nameHeaders = new Set(['name', 'names', 'full name', 'first name', 'given name', 'word', 'words'])
-type CsvImport = { rows: string[][]; filename: string; columns: number; column: number; hasHeader: boolean }
+type CsvImport = { editorId: string; rows: string[][]; filename: string; columns: number; column: number; hasHeader: boolean }
 
 export function Corpus({ notify, usePreset, generationDisabled }: {
   notify: (message: string) => void
   usePreset: (dataset: Dataset) => void
   generationDisabled: boolean
 }) {
-  const { custom, corpusDraft, setCorpusDraft, weights, setCustom, setCorpusWeight, setCorpusEnabled, disableCorpora, resetWeights, settings } = useStudio()
-  const draft = corpusDraft ?? custom?.words.join('\n') ?? ''
+  const studio = useStudio()
+  const { corpusEditorId, customCorpora, editCorpusDraft, weights, setCorpusWeight, setCorpusEnabled, disableCorpora, resetWeights, settings } = studio
+  const draft = corpusDraftFor(studio, corpusEditorId)
+  const editing = customCorpora.find(corpus => corpus.id === corpusEditorId)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<PresetCategory | 'all' | 'included'>('all')
-  const [csv, setCsv] = useState<CsvImport>()
+  const [csvImport, setCsv] = useState<CsvImport>()
+  const csv = csvImport?.editorId === corpusEditorId ? csvImport : undefined
   const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState<Dataset>()
   const fileRequest = useRef(0)
   const preview = useMemo<{ corpus?: Dataset; error?: string } | undefined>(() => {
     if (!csv) return
@@ -32,7 +39,7 @@ export function Corpus({ notify, usePreset, generationDisabled }: {
     }
   }, [csv])
   const source = [
-    ...[...studioDatasets, ...(custom ? [custom] : [])].map(dataset => ({ category: 'studio' as const, dataset })),
+    ...[...studioDatasets, ...customCorpora].map(dataset => ({ category: 'studio' as const, dataset })),
     ...themedPresets,
   ]
   const total = source.reduce((sum, { dataset }) => sum + (weights[dataset.id] ?? 0), 0)
@@ -50,23 +57,27 @@ export function Corpus({ notify, usePreset, generationDisabled }: {
   })
   const weighted = settings.mix === 'weighted'
 
-  async function save(dataset?: Dataset) {
+  async function save(dataset: Dataset) {
     setSaving(true)
     setCsv(undefined)
     setError('')
-    const saved = await setCustom(dataset)
+    const saved = await studio.saveCustomCorpus(corpusEditorId, draft.name, dataset)
     setSaving(false)
-    if (!saved) {
-      setError('This change will last until you close or reload this tab.')
+    if (saved !== 'saved') {
+      setError(saved === 'duplicate' ? 'A corpus already uses that name. Choose a different name.' : saved === 'missing'
+        ? 'This corpus was removed in another tab. Choose a corpus or start a new one.'
+        : 'This change will last until you close or reload this tab.')
       return
     }
-    notify(dataset ? `Imported ${dataset.words.length} words.` : 'Removed the corpus from the mixer. The words are still in the editor.')
+    notify(`Saved ${dataset.words.length} training words.`)
   }
 
   function applyDraft() {
     try {
       fileRequest.current++
-      void save(importCorpus(draft, 'Pasted words'))
+      const corpus = importCorpus(draft.words, 'Pasted words')
+      const unchanged = editing && corpus.words.length === editing.words.length && corpus.words.every((word, index) => word === editing.words[index])
+      void save(unchanged ? editing : corpus)
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Unable to read the corpus. Try a plain text file.')
     }
@@ -85,7 +96,7 @@ export function Corpus({ notify, usePreset, generationDisabled }: {
         const nameColumn = rows[0]?.findIndex(header => nameHeaders.has(header.trim().toLowerCase().replace(/[_-]+/gu, ' '))) ?? -1
         if (rows.length > 1 || nameColumn >= 0 || (rows.length && /[\r\n]/u.test(contents.trimEnd()))) {
           const columns = rows.reduce((maximum, row) => Math.max(maximum, row.length), 0)
-          setCsv({ rows, filename: file.name, columns, column: Math.max(0, nameColumn), hasHeader: nameColumn >= 0 })
+          setCsv({ editorId: corpusEditorId, rows, filename: file.name, columns, column: Math.max(0, nameColumn), hasHeader: nameColumn >= 0 })
           return
         }
       }
@@ -133,9 +144,9 @@ export function Corpus({ notify, usePreset, generationDisabled }: {
                         <input type="checkbox" aria-label={'Include ' + dataset.name} checked={(weights[dataset.id] ?? 0) > 0}
                           onChange={event => setCorpusEnabled(dataset.id, event.target.checked)} /> Include
                       </label>
-                      {dataset.id !== 'custom' && <button className="button secondary" type="button"
+                      <button className="button secondary" type="button"
                         aria-label={`Use in Markov with ${dataset.name}`} disabled={generationDisabled}
-                        onClick={() => usePreset(dataset)}>Use in Markov</button>}
+                        onClick={() => usePreset(dataset)}>Use in Markov</button>
                     </div>
                     {weighted && <>
                       <input type="range" aria-label={dataset.name + ' weight'} min={0} max={100} value={weights[dataset.id] ?? 0}
@@ -153,10 +164,22 @@ export function Corpus({ notify, usePreset, generationDisabled }: {
           })}
         </div>
       </section>
+      <div className="stack">
       <section className="panel large-panel" aria-labelledby="custom-title">
-        <div className="section-top"><div><h2 id="custom-title">Custom corpus</h2><p>Paste words or import a text or CSV file. Use underscores to separate name parts, as in Mira_Voss. Your corpus stays on this device.</p></div></div>
+        <div className="section-top"><div><h2 id="custom-title">Custom corpora</h2><p>Save your own training lists from pasted words or a text or CSV file. Use underscores to separate name parts, as in Mira_Voss.</p></div></div>
         <form className="stack" aria-busy={saving} onSubmit={event => { event.preventDefault(); if (!saving) applyDraft() }}>
-          <label>Training words<textarea rows={9} value={draft} readOnly={saving} maxLength={maxCorpusFileSize} placeholder="lumen, iris, vista…" onChange={event => setCorpusDraft(event.target.value)} /></label>
+          {!!customCorpora.length && <label>Corpus to edit<select value={corpusEditorId} disabled={saving} onChange={event => {
+            fileRequest.current++
+            setCsv(undefined)
+            setError('')
+            studio.selectCorpusEditor(event.target.value)
+          }}><option value="">New corpus</option>
+            {customCorpora.map(corpus => <option value={corpus.id} key={corpus.id}>{corpus.name}</option>)}
+          </select></label>}
+          <label>Corpus name<input value={draft.name} readOnly={saving} maxLength={64} placeholder="Custom corpus" dir="auto"
+            onChange={event => editCorpusDraft(corpusEditorId, { name: event.target.value })} /></label>
+          <label>Training words<textarea rows={7} value={draft.words} readOnly={saving} maxLength={maxCorpusFileSize} placeholder="lumen, iris, vista…" dir="auto"
+            onChange={event => editCorpusDraft(corpusEditorId, { words: event.target.value })} /></label>
           <div className="button-row">
             <button className="button primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Use these words'}</button>
             <label className="button secondary file-button"><FileUp size={16} aria-hidden="true" /> Import file
@@ -196,13 +219,27 @@ export function Corpus({ notify, usePreset, generationDisabled }: {
             </div>
           </fieldset>}
           {error && <p className="error" role="alert">{error}</p>}
-          {custom && <button type="button" className="button quiet align-start" disabled={saving} onClick={() => {
-            fileRequest.current++
-            void save()
-          }}><X size={16} /> Remove from mixer</button>}
+          {editing && <button type="button" className="button quiet align-start" disabled={saving} onClick={() => setDeleting(editing)}>
+            <X size={16} aria-hidden="true" /> Delete corpus</button>}
         </form>
       </section>
+      <CorpusCombinations notify={notify} included={included} />
+      </div>
     </div>
     <LexicalPacks notify={notify} />
+    {deleting && <Dialog title="Delete custom corpus" close={() => setDeleting(undefined)}>
+      <div className="dialog-content stack"><p>Delete <bdi>{deleting.name}</bdi> and remove it from saved combinations?</p>
+        <div className="button-row">
+          <button type="button" className="button secondary" onClick={() => setDeleting(undefined)}>Cancel</button>
+          <button type="button" className="button primary" onClick={() => {
+            fileRequest.current++
+            setCsv(undefined)
+            setError('')
+            studio.removeCustomCorpus(deleting.id)
+            setDeleting(undefined)
+          }}>Delete corpus</button>
+        </div>
+      </div>
+    </Dialog>}
   </div>
 }

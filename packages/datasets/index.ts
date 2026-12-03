@@ -59,8 +59,9 @@ export const modeWeights: Record<Mode, Record<string, number>> = {
   Fantasy: { studio: 15, classical: 20, malayalam: 0, technology: 0, fantasy: 65 },
 }
 
-export function activeDatasets(weights: Record<string, number>, custom?: Dataset): WeightedDataset[] {
-  return [...datasets, ...(custom ? [custom] : [])]
+export function activeDatasets(weights: Record<string, number>, custom?: Dataset | readonly Dataset[]): WeightedDataset[] {
+  const local = !custom ? [] : 'id' in custom ? [custom] : custom
+  return [...datasets, ...local]
     .map(dataset => ({ dataset, weight: weights[dataset.id] ?? 0 }))
     .filter(({ weight }) => weight > 0)
 }

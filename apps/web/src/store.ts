@@ -1,8 +1,9 @@
 import { create } from 'zustand'
 import { defaultNameDnaAdherence, defaultSettings, familyNamesLimit, nameDnaAdherence, nameDnaDraftLimit, sanitizeSettings,
   type Dataset, type Mode, type NameDnaAdherence, type Result, type Scores, type Settings } from '../../../packages/core/index.ts'
-import { datasets, modeWeights } from '../../../packages/datasets/index.ts'
+import { maxCorpusFileSize, modeWeights } from '../../../packages/datasets/index.ts'
 import type { Batch, HistoryEntry } from './batches.ts'
+import { builtInCorpusIds, corpusDraftFor, isCustomCorpusId, type CorpusCombination, type CorpusDraft } from './corpus-library.ts'
 
 export type Collection = { id: string; name: string; items: Result[] }
 type NameDnaStyle = { examples: string; avoid: string; adherence: NameDnaAdherence }
@@ -19,18 +20,21 @@ function dnaStyle(value?: Partial<NameDnaStyle>): NameDnaStyle {
     adherence: nameDnaAdherence(value?.adherence) }
 }
 
-type Workspace = {
+export type Workspace = {
   settings: Settings; weights: Record<string, number>; weightOverrides: Record<string, number>
-  custom?: Dataset; corpusDraft?: string; collections: Collection[]; previousWeights: Record<string, number>
+  customCorpora: Dataset[]; corpusDrafts: Record<string, CorpusDraft>; corpusEditorId: string
+  corpusCombinations: CorpusCombination[]; collections: Collection[]; previousWeights: Record<string, number>
   seedLocked: boolean; history: HistoryEntry[]; familyNames: string; semanticRanking: boolean
   nameDna: NameDnaDraft
 }
 
 const initialWorkspace: Workspace = {
   settings: defaultSettings, weights: modeWeights.Project, weightOverrides: {}, previousWeights: {},
+  customCorpora: [], corpusDrafts: {}, corpusEditorId: '', corpusCombinations: [],
   collections: [favorites], seedLocked: false, semanticRanking: false, history: [], familyNames: '', nameDna: initialDna,
 }
 type Edit = (workspace: Workspace) => Workspace
+type StoredWorkspace = Partial<Workspace> & { custom?: Dataset; corpusDraft?: string }
 type Snapshot = { revision: number; state: Workspace }
 const key = 'studio-v2'
 const emptySnapshot: Snapshot = { revision: 0, state: initialWorkspace }
@@ -38,21 +42,33 @@ const emptySnapshot: Snapshot = { revision: 0, state: initialWorkspace }
 function fromLegacy(value: unknown): Snapshot {
   if (typeof value !== 'string') return emptySnapshot
   try {
-    const legacy = JSON.parse(value).state as Partial<Workspace> | undefined
+    const legacy = JSON.parse(value).state as StoredWorkspace | undefined
     if (!legacy) return emptySnapshot
     const settings = legacy.settings ? sanitizeSettings(legacy.settings) : defaultSettings
     const weights = legacy.weights ?? modeWeights[settings.mode]
     const defaults = modeWeights[settings.mode]
     const weightOverrides = Object.fromEntries(Object.keys(defaults)
       .filter(id => (weights[id] ?? 0) !== defaults[id]).map(id => [id, weights[id] ?? 0]))
-    return { revision: 0, state: {
-      ...initialWorkspace, ...legacy, settings, weights, weightOverrides,
+    return { revision: 0, state: hydrateWorkspace({
+      ...legacy, settings, weights, weightOverrides,
       collections: legacy.collections?.length ? legacy.collections : [favorites],
       familyNames: typeof legacy.familyNames === 'string' ? legacy.familyNames.slice(0, familyNamesLimit) : '',
-    } }
+    }) }
   } catch {
     return emptySnapshot
   }
+}
+
+function hydrateWorkspace({ custom, corpusDraft, ...stored }: StoredWorkspace): Workspace {
+  const draft = stored.nameDna
+  const customCorpora = stored.customCorpora ?? (custom ? [custom] : [])
+  const corpusEditorId = stored.corpusEditorId ?? custom?.id ?? ''
+  const corpusDrafts = stored.corpusDrafts ?? (typeof corpusDraft === 'string'
+    ? { [corpusEditorId]: { name: custom?.name ?? '', words: corpusDraft } } : {})
+  return { ...initialWorkspace, ...stored, customCorpora, corpusEditorId, corpusDrafts,
+    settings: { ...defaultSettings, ...stored.settings },
+    nameDna: { ...initialDna, ...draft, ...dnaStyle(draft),
+      profiles: draft?.profiles?.map(profile => ({ ...profile, ...dnaStyle(profile) })) ?? [] } }
 }
 
 let database: Promise<IDBDatabase> | undefined
@@ -72,12 +88,8 @@ async function accessWorkspace(edit?: Edit): Promise<Snapshot> {
     const tx = db.transaction('workspace', edit ? 'readwrite' : 'readonly')
     const store = tx.objectStore('workspace')
     let snapshot = emptySnapshot
-    function useSnapshot(previous: Snapshot, migrating = false) {
-      const draft = previous.state.nameDna
-      const state = { ...initialWorkspace, ...previous.state,
-        settings: { ...defaultSettings, ...previous.state.settings },
-        nameDna: { ...initialDna, ...draft, ...dnaStyle(draft),
-          profiles: draft?.profiles?.map(profile => ({ ...profile, ...dnaStyle(profile) })) ?? [] } }
+    function useSnapshot(previous: { revision: number; state: StoredWorkspace }, migrating = false) {
+      const state = hydrateWorkspace(previous.state)
       snapshot = edit ? { revision: previous.revision + 1, state: edit(state) } : { ...previous, state }
       if (edit) {
         store.put(snapshot, key)
@@ -86,7 +98,7 @@ async function accessWorkspace(edit?: Edit): Promise<Snapshot> {
     }
     const request = store.get(key)
     request.onsuccess = () => {
-      if (request.result) useSnapshot(request.result as Snapshot)
+      if (request.result) useSnapshot(request.result)
       else {
         const legacy = store.get('studio-v1')
         legacy.onsuccess = () => useSnapshot(fromLegacy(legacy.result), true)
@@ -110,11 +122,13 @@ let channel: BroadcastChannel | undefined
 let initialized: Promise<void> | undefined
 let writing = false
 let refreshPending = false
-const pending: { edit: Edit; optimistic: boolean; settled?: (saved: boolean) => void }[] = []
+const pending: { edit: Edit; optimistic: boolean; durable: boolean; settled?: (saved: boolean) => void }[] = []
 
-function publish() {
-  useStudio.setState(pending.reduce((state, { edit, optimistic }) => optimistic ? edit(state) : state, committed.state))
+export function currentWorkspace() {
+  return pending.reduce((state, { edit, optimistic }) => optimistic ? edit(state) : state, committed.state)
 }
+
+function publish() { useStudio.setState(currentWorkspace()) }
 
 async function refresh() {
   if (writing || storageFailed) return
@@ -153,17 +167,16 @@ async function flush() {
   writing = true
   await initializeWorkspace()
   while (pending.length) {
-    const { edit, settled } = pending[0]
+    const { edit, durable, settled } = pending[0]
     let saved = false
     try {
-      if (storageFailed) committed = { revision: committed.revision + 1, state: edit(committed.state) }
-      else {
+      if (!storageFailed) {
         // Apply the action to the latest durable state inside one read/write transaction.
         committed = await accessWorkspace(edit)
         saved = true
-      }
+      } else if (!durable) committed = { revision: committed.revision + 1, state: edit(committed.state) }
     } catch {
-      committed = { revision: committed.revision + 1, state: edit(committed.state) }
+      if (!durable) committed = { revision: committed.revision + 1, state: edit(committed.state) }
       reportStorageFailure()
     }
     pending.shift()
@@ -175,10 +188,14 @@ async function flush() {
   if (refreshPending) void refresh()
 }
 
-function change(edit: Edit, optimistic = true, settled?: (saved: boolean) => void) {
-  pending.push({ edit, optimistic, settled })
+function change(edit: Edit, optimistic = true, settled?: (saved: boolean) => void, durable = false) {
+  pending.push({ edit, optimistic, settled, durable })
   if (optimistic) publish()
   void flush()
+}
+
+export function restoreWorkspace(workspace: Workspace) {
+  return new Promise<boolean>(resolve => change(() => workspace, false, resolve, true))
 }
 
 type Studio = Workspace & {
@@ -200,8 +217,14 @@ type Studio = Workspace & {
   resetWeights: () => void
   useMarkovPreset: (id: string) => void
   setConfiguration: (settings: Settings, weights: Record<string, number>) => void
-  setCustom: (custom?: Dataset) => Promise<boolean>
-  setCorpusDraft: (value: string) => void
+  selectCorpusEditor: (id: string) => void
+  editCorpusDraft: (id: string, update: Partial<CorpusDraft>) => void
+  saveCustomCorpus: (id: string, name: string, corpus: Dataset) => Promise<'saved' | 'temporary' | 'duplicate' | 'missing'>
+  removeCustomCorpus: (id: string) => void
+  setCorpusMix: (mix: Settings['mix']) => void
+  saveCorpusCombination: (name: string) => Promise<boolean>
+  loadCorpusCombination: (id: string) => void
+  removeCorpusCombination: (id: string) => void
   addCollection: (name: string) => string
   toggleSaved: (id: string, result: Result) => void
 }
@@ -217,7 +240,17 @@ function updateWeights(state: Workspace, updates: Record<string, number>) {
   }
 }
 
-const corpusIds = [...datasets.map(dataset => dataset.id), 'custom']
+const corpusIds = (state: Workspace) => [...builtInCorpusIds, ...state.customCorpora.map(dataset => dataset.id)]
+const customWeights = (state: Workspace, fallback = false) => Object.fromEntries(state.customCorpora
+  .map(({ id }) => [id, fallback ? 35 : state.weights[id] ?? 35]))
+const validEditor = (state: Workspace, id: string) => !id || state.customCorpora.some(dataset => dataset.id === id)
+
+function availableCorpusName(state: Workspace) {
+  const names = new Set(state.customCorpora.map(dataset => dataset.name.toLowerCase()))
+  let name = 'Custom corpus'
+  for (let suffix = 2; names.has(name.toLowerCase()); suffix++) name = `Custom corpus ${suffix}`
+  return name
+}
 
 export const useStudio = create<Studio>()((_set, get) => ({
   ...initialWorkspace,
@@ -229,7 +262,7 @@ export const useStudio = create<Studio>()((_set, get) => ({
     const method = suggestedMethod ?? (state.settings.method === 'family' ? 'hybrid' : state.settings.method)
     if (state.settings.mode === mode && state.settings.method === method) return state
     return { ...state, settings: { ...state.settings, mode, method },
-      weights: { ...modeWeights[mode], ...(state.custom ? { custom: state.weights.custom ?? 35 } : {}), ...state.weightOverrides } }
+      weights: { ...modeWeights[mode], ...customWeights(state), ...state.weightOverrides } }
   }),
   setSeedLocked: seedLocked => change(state => ({ ...state, seedLocked })),
   setSemanticRanking: semanticRanking => change(state => ({ ...state, semanticRanking })),
@@ -269,35 +302,85 @@ export const useStudio = create<Studio>()((_set, get) => ({
     }), false)
   },
   recordBatch: ({ settings, weights, results, lexicalPacks, semanticModel, wordplayMode }) => {
-    const entry: HistoryEntry = { id: crypto.randomUUID(), createdAt: Date.now(), usedCustom: (weights.custom ?? 0) > 0,
+    const entry: HistoryEntry = { id: crypto.randomUUID(), createdAt: Date.now(), usedCustom: Object.keys(weights).some(isCustomCorpusId),
       settings, weights, results, lexicalPacks, semanticModel, wordplayMode }
     change(state => ({ ...state, history: [entry, ...state.history].slice(0, 20) }))
   },
   clearHistory: () => change(state => ({ ...state, history: [] })),
-  setCorpusWeight: (id, weight) => change(state => updateWeights(state, { [id]: weight })),
+  setCorpusWeight: (id, weight) => change(state => corpusIds(state).includes(id) ? updateWeights(state, { [id]: weight }) : state),
   setCorpusEnabled: (id, enabled) => change(state => {
+    if (!corpusIds(state).includes(id)) return state
     const weight = enabled ? (state.weights[id] || state.previousWeights[id] || modeWeights[state.settings.mode][id] || 35) : 0
     return updateWeights(state, { [id]: weight })
   // Show the new checkbox state once its weight is committed so an immediate reload keeps it.
   }, false),
-  disableCorpora: () => change(state => updateWeights(state, Object.fromEntries(corpusIds.map(id => [id, 0])))),
-  resetWeights: () => change(state => ({ ...state, weights: { ...modeWeights[state.settings.mode], ...(state.custom ? { custom: 35 } : {}) },
-    weightOverrides: {}, previousWeights: {} })),
+  disableCorpora: () => change(state => updateWeights(state, Object.fromEntries(corpusIds(state).map(id => [id, 0]))), false),
+  resetWeights: () => change(state => ({ ...state, weights: { ...modeWeights[state.settings.mode], ...customWeights(state, true) },
+    weightOverrides: {}, previousWeights: {} }), false),
   useMarkovPreset: id => change(state => {
+    if (!corpusIds(state).includes(id)) return state
     const weight = state.weights[id] || state.previousWeights[id] || modeWeights[state.settings.mode][id] || 35
-    const weights = Object.fromEntries(corpusIds.map(key => [key, key === id ? weight : 0]))
+    const weights = Object.fromEntries(corpusIds(state).map(key => [key, key === id ? weight : 0]))
     return { ...updateWeights(state, weights), settings: { ...state.settings, method: 'markov' } }
   }),
   setConfiguration: (settings, weights) => change(state => {
-    const selected = Object.fromEntries(datasets.map(({ id }) => [id, weights[id] ?? 0]))
-    if (state.custom) selected.custom = weights.custom ?? 0
+    const selected = Object.fromEntries(corpusIds(state).map(id => [id, weights[id] ?? 0]))
     return { ...state, settings, weights: selected, weightOverrides: selected }
   }),
-  setCustom: custom => new Promise(resolve => change(state => ({
-    ...updateWeights(state, { custom: custom ? 35 : 0 }), custom,
-    corpusDraft: custom?.words.join('\n') ?? state.corpusDraft ?? state.custom?.words.join('\n'),
-  }), false, resolve)),
-  setCorpusDraft: corpusDraft => change(state => ({ ...state, corpusDraft })),
+  selectCorpusEditor: id => change(state => validEditor(state, id) ? { ...state, corpusEditorId: id } : state),
+  editCorpusDraft: (id, update) => change(state => {
+    if (!validEditor(state, id)) return state
+    const draft = { ...corpusDraftFor(state, id), ...update }
+    return { ...state, corpusDrafts: { ...state.corpusDrafts,
+      [id]: { name: draft.name.slice(0, 64), words: draft.words.slice(0, maxCorpusFileSize) } } }
+  }),
+  saveCustomCorpus: (id, enteredName, corpus) => new Promise(resolve => {
+    const newId = id || 'custom:' + crypto.randomUUID()
+    let error: 'duplicate' | 'missing' | undefined
+    change(state => {
+      error = undefined
+      if (!validEditor(state, id)) { error = 'missing'; return state }
+      const existing = state.customCorpora.find(item => item.id === id)
+      const name = enteredName.trim().slice(0, 64) || existing?.name || availableCorpusName(state)
+      if (state.customCorpora.some(item => item.id !== id && item.name.toLowerCase() === name.toLowerCase())) {
+        error = 'duplicate'
+        return state
+      }
+      const updated = { ...corpus, id: newId, name }
+      const customCorpora = id ? state.customCorpora.map(item => item.id === id ? updated : item) : [...state.customCorpora, updated]
+      const corpusDrafts = { ...state.corpusDrafts }
+      delete corpusDrafts[id]
+      return { ...(id ? state : updateWeights(state, { [newId]: 35 })), customCorpora, corpusDrafts,
+        corpusEditorId: state.corpusEditorId === id ? newId : state.corpusEditorId }
+    }, false, saved => resolve(error ?? (saved ? 'saved' : 'temporary')))
+  }),
+  removeCustomCorpus: id => change(state => {
+    const omit = <T,>(values: Record<string, T>) => Object.fromEntries(Object.entries(values).filter(([key]) => key !== id))
+    return { ...state, customCorpora: state.customCorpora.filter(item => item.id !== id),
+      corpusDrafts: omit(state.corpusDrafts), corpusEditorId: state.corpusEditorId === id ? '' : state.corpusEditorId,
+      weights: omit(state.weights), weightOverrides: omit(state.weightOverrides), previousWeights: omit(state.previousWeights),
+      corpusCombinations: state.corpusCombinations.map(mix => ({ ...mix, weights: omit(mix.weights) })) }
+  }, false),
+  setCorpusMix: mix => change(state => ({ ...state, settings: { ...state.settings, mix } }), false),
+  saveCorpusCombination: name => new Promise(resolve => {
+    const id = crypto.randomUUID()
+    const label = name.trim().slice(0, 64)
+    change(state => {
+      if (!label) return state
+      const weights = Object.fromEntries(corpusIds(state).map(key => [key, state.weights[key] ?? 0]).filter(([, weight]) => Number(weight) > 0))
+      const match = state.corpusCombinations.find(item => item.name.toLowerCase() === label.toLowerCase())
+      const mix = { id: match?.id ?? id, name: label, mix: state.settings.mix, weights }
+      return { ...state, corpusCombinations: match
+        ? state.corpusCombinations.map(item => item.id === match.id ? mix : item) : [...state.corpusCombinations, mix] }
+    }, false, resolve)
+  }),
+  loadCorpusCombination: id => change(state => {
+    const mix = state.corpusCombinations.find(item => item.id === id)
+    if (!mix) return state
+    return { ...updateWeights(state, Object.fromEntries(corpusIds(state).map(key => [key, mix.weights[key] ?? 0]))),
+      settings: { ...state.settings, mix: mix.mix } }
+  }, false),
+  removeCorpusCombination: id => change(state => ({ ...state, corpusCombinations: state.corpusCombinations.filter(item => item.id !== id) }), false),
   addCollection: name => {
     const match = get().collections.find(collection => collection.name.toLowerCase() === name.toLowerCase())
     if (match) return match.id

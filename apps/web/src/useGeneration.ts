@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { sanitizeSettings, type Result, type Settings } from '../../../packages/core/index.ts'
 import { generationDraftKey, type Batch, type ResultView } from './batches.ts'
+import { localCorpora } from './corpus-library.ts'
 import type { WorkerRequest, WorkerResponse, WorkerTask } from './generation.worker.ts'
 
 // Keep private draft inputs outside the batch used by history, exports, and share links.
@@ -58,7 +59,7 @@ export function useGeneration() {
         const completed: Batch = {
           settings,
           weights: Object.fromEntries(task.datasets.map(({ dataset, weight }) => [dataset.id, weight])),
-          custom: task.datasets.find(({ dataset }) => dataset.id === 'custom')?.dataset,
+          customCorpora: localCorpora(task.datasets.map(({ dataset }) => dataset)),
           results: message.results,
           lexicalPacks: message.lexicalPacks,
           semanticModel: message.semanticModel,
@@ -102,5 +103,6 @@ export function useGeneration() {
     setPreview(undefined)
   }
   function dismissVariation() { setVariation(undefined); setError('') }
-  return { busy: !!running, runningView: running?.view, automatic: running?.automatic, requestView, error, batches, variation, preview, run, cancel, dismissVariation }
+  function reset() { cancel(); dismissVariation(); setBatches({}) }
+  return { busy: !!running, runningView: running?.view, automatic: running?.automatic, requestView, error, batches, variation, preview, run, cancel, dismissVariation, reset }
 }

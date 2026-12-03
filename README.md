@@ -81,12 +81,12 @@ To mix lists, select **Include** on several presets. Set weights to change their
 
 For Indian-style given names, search for `Indian names` and include **Indian given names**. Choose **Disable all** before including it to train on that preset alone, then clear **Inspiration words** in Studio. The preset contains 939 Latin-script given names with language associations recorded in Wikidata. [Preset sources and selection](docs/name-data-presets.md#indian-given-names)
 
-1. Open **Corpora**. Paste into **Training words** and select **Use these words**, or choose **Import file** for a TXT or CSV file. For a CSV table, choose the name column, check whether the first row contains headers, and review the preview before selecting **Import column**. Spaces within a name cell become underscores.
+1. Open **Corpora** and enter a corpus name. Paste into **Training words** and select **Use these words**, or choose **Import file** for a TXT or CSV file. For a CSV table, choose the name column, check whether the first row contains headers, and review the preview before selecting **Import column**. Spaces within a name cell become underscores.
 2. Use underscores to separate parts that should be learned independently. For example, enter `Mira_Voss, Noli_Ross, Tavi_Mora` to train first and last names separately.
-3. In **Studio → Advanced controls → Corpus combination**, choose **Weighted** to set each corpus’s influence, **Append words** to pool entries, or **Join by position** to pair rows from the selected corpora.
+3. In **Corpus combinations**, choose **Weighted** to set each corpus’s influence, **Append words** to pool entries, or **Join by position** to pair rows. Name and save the combination to load those lists, weights, and mix method again later.
 4. In **Corpora**, select **Disable all** and turn on **Include** for your custom corpus. Return to **Studio**, select **Markov**, clear **Inspiration words**, and generate. Re-enabling a corpus restores its previous weight.
 
-Training words stay in the editor when you switch views or refresh. **Use these words** applies the draft to generation. Explicit include and weight choices carry across naming modes. **Reset weights** restores the selected mode’s presets.
+Use **Corpus to edit** to switch lists or start a new one. Each list keeps its draft when you switch views or refresh. **Use these words** applies the draft to generation. Explicit include and weight choices carry across naming modes. **Reset weights** restores the selected mode’s presets.
 
 Editing the brief, generation settings, or training lists keeps the previous batch visible with a notice. Select **Generate names** to use your current selections. **Join by position** pairs rows up to the length of the shortest list and accepts up to eight name parts per joined row. Other methods can still use enabled corpora when checking novelty.
 
@@ -97,11 +97,13 @@ Editing the brief, generation settings, or training lists keeps the previous bat
 - In **Saved names**, select two to four names in a collection and choose **Compare names** to see their methods and scores side by side.
 - Open **Export → Share results** for a link to the exact batch. Choose **Share configuration** to send the seed and settings that produced the displayed batch. Including its brief and inspiration words is optional.
 - A configuration link opens a preview. Choose **Apply configuration** to replace the local generation settings, or **Keep my workspace** to return to your draft. Applying a configuration leaves imported corpora on this device and excludes them from the shared mix.
-- Choose **Download TXT**, **Download CSV**, or **Download JSON** to save the results. **Export results and settings** includes the settings and any lexical pack versions used for that batch. Current batches can also include their custom corpus in the file.
+- Choose **Download TXT**, **Download CSV**, or **Download JSON** to save the results. **Export results and settings** includes the settings and any lexical pack versions used for that batch. Current batches can also include the custom corpora that produced the results.
 
 ### Use it offline
 
 Open the app once while connected and wait for **Offline ready** in the header. You can then reload, generate names, and access saved collections offline in the same browser. Export a shortlist as a file to take it to another device.
+
+Choose **Workspace backup** in the footer to download a local file with your settings, drafts, private lists, corpus combinations, Name DNA profiles, saved names, and history. To restore it, choose the file in the same dialog, review its contents, and select **Replace workspace**. Install optional lexical packs separately on the receiving device.
 
 ## Privacy and research
 

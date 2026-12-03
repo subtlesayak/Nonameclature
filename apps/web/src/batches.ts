@@ -6,7 +6,7 @@ export type PackVersion = { id: string; version: string }
 export type Batch = {
   settings: Settings
   weights: Record<string, number>
-  custom?: Dataset
+  customCorpora: Dataset[]
   results: Result[]
   lexicalPacks: PackVersion[]
   semanticModel?: PackVersion
@@ -14,7 +14,7 @@ export type Batch = {
   wordplayMode?: WordplayMode
 }
 
-export type HistoryEntry = Omit<Batch, 'custom' | 'variationOf'> & {
+export type HistoryEntry = Omit<Batch, 'customCorpora' | 'variationOf'> & {
   id: string
   createdAt: number
   usedCustom: boolean
@@ -35,10 +35,15 @@ export function generationDraftKey({ settings, semanticRanking, wordplayMode, fa
 }
 
 export function corpusSelectionChanged(batch: Batch, active: readonly WeightedDataset[]) {
-  if (active.length !== Object.keys(batch.weights).length || active.some(({ dataset, weight }) => batch.weights[dataset.id] !== weight)) return true
-  const custom = active.find(({ dataset }) => dataset.id === 'custom')?.dataset
-  if (!batch.custom || !custom || batch.custom.words === custom.words) return false
-  return batch.custom.words.length !== custom.words.length || batch.custom.words.some((word, index) => word !== custom.words[index])
+  const ids = Object.keys(batch.weights)
+  if (active.length !== ids.length || active.some(({ dataset, weight }, index) => ids[index] !== dataset.id || batch.weights[dataset.id] !== weight)) return true
+  const selected = new Map(active.map(({ dataset }) => [dataset.id, dataset]))
+  return batch.customCorpora.some(original => {
+    const current = selected.get(original.id)!
+    return original.name !== current.name || original.source !== current.source
+      || (original.words !== current.words && (original.words.length !== current.words.length
+        || original.words.some((word, index) => word !== current.words[index])))
+  })
 }
 
 export function nextSeed(seed: string) {

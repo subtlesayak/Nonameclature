@@ -59,13 +59,13 @@ export function Help() {
     <section aria-labelledby="help-corpus">
       <h2 id="help-corpus">Generate from your own corpus</h2>
       <ol>
-        <li>Open <strong>Corpora</strong>. Paste into <strong>Training words</strong> and select <strong>Use these words</strong>, or use <strong>Import file</strong> for TXT or CSV. For a CSV table, choose the name column, set whether the first row contains headers, and select <strong>Import column</strong> after checking the preview.</li>
+        <li>Open <strong>Corpora</strong> and enter a corpus name. Paste into <strong>Training words</strong> and select <strong>Use these words</strong>, or use <strong>Import file</strong> for TXT or CSV. For a CSV table, choose the name column and check the preview before selecting <strong>Import column</strong>.</li>
         <li>Use underscores to train name parts separately. Try <code>Mira_Voss, Noli_Ross, Tavi_Mora</code> for first and last names.</li>
-        <li>In <strong>Studio → Advanced controls → Corpus combination</strong>, use <strong>Weighted</strong> to set each corpus’s influence, <strong>Append words</strong> to pool entries, or <strong>Join by position</strong> to pair rows.</li>
+        <li>In <strong>Corpus combinations</strong>, use <strong>Weighted</strong> to set each corpus’s influence, <strong>Append words</strong> to pool entries, or <strong>Join by position</strong> to pair rows. Name and save the current combination to load it again later.</li>
         <li>Use <strong>Include</strong> in <strong>Corpora</strong> to switch each corpus on or off. To use your custom corpus alone, select <strong>Disable all</strong>, then include your custom corpus. Return to Studio, choose <strong>Markov</strong>, clear <strong>Inspiration words</strong>, and generate.</li>
       </ol>
       <p>For Markov names based on typed words, add them to <strong>Inspiration words</strong>. Select <strong>Disable all</strong> in Corpora to generate from those words alone.</p>
-      <p>Training words stay in the editor when you change views or reload. Select <strong>Use these words</strong> to apply the draft.</p>
+      <p>Use <strong>Corpus to edit</strong> to switch lists or start a new one. Each list keeps its own draft. Select <strong>Use these words</strong> to apply it.</p>
     </section>
     <section aria-labelledby="help-shortlist">
       <h2 id="help-shortlist">Save and share a shortlist</h2>
@@ -80,7 +80,8 @@ export function Help() {
     </section>
     <section aria-labelledby="help-offline">
       <h2 id="help-offline">Use it offline</h2>
-      <p>Open the app while connected and wait for <strong>Offline ready</strong> in the header. You can then reload, generate names, and access saved collections in the same browser while offline. Export a shortlist as a file to take it to another device.</p>
+      <p>Open the app while connected and wait for <strong>Offline ready</strong> in the header. You can then reload, generate names, and access saved collections in the same browser while offline.</p>
+      <p>Choose <strong>Workspace backup</strong> at the bottom of the app to download your drafts, lists, combinations, saved names, and history. On another device, open the same dialog, choose the file, and review it before selecting <strong>Replace workspace</strong>. Download optional lexical packs from Corpora on that device.</p>
     </section>
     <section aria-labelledby="help-socials">
       <h2 id="help-socials">Search social profiles</h2>

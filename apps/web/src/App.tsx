@@ -15,8 +15,9 @@ import { AIDialog, CollectionDialog, ShareDialog } from './components/OptionsDia
 import { methodPack, PackSuggestion } from './components/PackSuggestion.tsx'
 import { Results, Saved, SharedNames } from './components/Results.tsx'
 import { WordplayLab } from './components/WordplayLab.tsx'
+import { WorkspaceBackup } from './components/WorkspaceBackup.tsx'
 import { exportResults, readNamesShare, readShare } from './sharing.ts'
-import { hasStorageFailure, inCollection, initializeWorkspace, storageWarning, useStudio, type NameDnaDraft } from './store.ts'
+import { hasStorageFailure, inCollection, initializeWorkspace, restoreWorkspace, storageWarning, useStudio, type NameDnaDraft, type Workspace } from './store.ts'
 import { readStudioStarter } from './studio-starters.ts'
 import { useGeneration } from './useGeneration.ts'
 
@@ -50,7 +51,7 @@ const mastheads = {
   help: { title: 'How to use Nonameclature', description: 'Generate names, train on your own words, and share a shortlist.' },
 }
 type View = typeof tabs[number]['key']
-type Overlay = 'collection' | 'ai' | 'history' | null
+type Overlay = 'collection' | 'ai' | 'history' | 'workspace' | null
 const helpHref = '?view=help'
 const isHelpLocation = () => new URLSearchParams(window.location.search).get('view') === 'help'
 const isShareHash = (hash: string) => hash.startsWith('#config=') || hash.startsWith('#names=')
@@ -76,7 +77,7 @@ export function App() {
   const [helpOpen, setHelpOpen] = useState(isHelpLocation)
   const [layout, setLayout] = useState<'grid' | 'list'>('grid')
   const [overlay, setOverlay] = useState<Overlay>(null)
-  const [sharing, setSharing] = useState<{ batch: Batch; kind: 'configuration' | 'names' }>()
+  const [sharing, setSharing] = useState<{ batch: Pick<Batch, 'settings' | 'weights' | 'results'>; kind: 'configuration' | 'names' }>()
   const [details, setDetails] = useState<Result | null>(null)
   const [sharedNames, setSharedNames] = useState<string[]>()
   const [sharedConfiguration, setSharedConfiguration] = useState<ReturnType<typeof readShare>>()
@@ -116,7 +117,7 @@ export function App() {
       settings: studio.settings, semanticRanking: studio.semanticRanking, nameDna: currentDna,
       familyNames: studio.familyNames, wordplayMode: resultView === 'wordplay' ? wordplayMode : undefined,
     })
-    || corpusSelectionChanged(liveBatch.batch, activeDatasets(studio.weights, studio.custom))
+    || corpusSelectionChanged(liveBatch.batch, activeDatasets(studio.weights, studio.customCorpora))
   )
   const joinSuggestion = shown?.settings.method === 'markov' && shown.settings.mix === 'join'
     && (shown.results.length < shown.settings.count || shown.settings.words.trim() && shown.results.some(item => !item.sources.length))
@@ -133,7 +134,7 @@ export function App() {
   function focusResults() {
     requestAnimationFrame(() => document.getElementById('results-title')?.focus())
   }
-  function generate(settings: Settings, weights: Record<string, number>, custom?: Dataset,
+  function generate(settings: Settings, weights: Record<string, number>, custom?: readonly Dataset[],
     { automatic = false, record = false, familyNames, view = 'studio', draftSettings }:
       { automatic?: boolean; record?: boolean; familyNames?: string; view?: 'studio' | 'shared'; draftSettings?: Settings } = {}) {
     if (view === 'studio') initialRun.current = true
@@ -226,8 +227,8 @@ export function App() {
 
   useEffect(() => {
     if (!ready || helpOpen || tab !== 'studio' || sharedNames || sharedConfiguration || starter || initialRun.current || generator.busy) return
-    const { settings, weights, custom, familyNames } = useStudio.getState()
-    generate(settings, weights, custom, { familyNames, automatic: true })
+    const { settings, weights, customCorpora, familyNames } = useStudio.getState()
+    generate(settings, weights, customCorpora, { familyNames, automatic: true })
   }, [ready, helpOpen, tab, sharedNames, sharedConfiguration, starter, generator.busy])
 
   useEffect(() => {
@@ -263,7 +264,7 @@ export function App() {
     setSharedNames(undefined)
     clearShareHash()
     const draftSettings = { ...studio.settings, seed }
-    generate({ ...draftSettings, ...overrides }, studio.weights, studio.custom, {
+    generate({ ...draftSettings, ...overrides }, studio.weights, studio.customCorpora, {
       record: true, familyNames: studio.familyNames, draftSettings,
     })
     return true
@@ -304,7 +305,7 @@ export function App() {
     studio.setSettings({ seed })
     setHistorical(undefined)
     generator.run({ type: 'wordplay', mode: wordplayMode, settings: { ...studio.settings, seed },
-      datasets: activeDatasets(studio.weights, studio.custom), semanticRanking: studio.semanticRanking }, {
+      datasets: activeDatasets(studio.weights, studio.customCorpora), semanticRanking: studio.semanticRanking }, {
       onComplete: batch => {
         useStudio.getState().recordBatch(batch)
         announceBatch(batch)
@@ -325,7 +326,7 @@ export function App() {
     studio.setConfiguration(settings, weights)
     setSharedNames(undefined)
     clearShareHash()
-    generate(settings, weights, studio.custom, { record: true })
+    generate(settings, weights, studio.customCorpora, { record: true })
     setStatus('Selected ' + choice.map(item => item.name).join(' and ') + '.')
   }
   function usePreset(dataset: Dataset) {
@@ -339,6 +340,29 @@ export function App() {
     generator.dismissVariation()
     navigate('studio')
     setStatus(`Markov is ready with ${dataset.name}. Select Generate names.`)
+  }
+  async function replaceWorkspace(workspace: Workspace) {
+    generator.cancel()
+    if (!await restoreWorkspace(workspace)) return false
+    generator.reset()
+    initialRun.current = true
+    lastCompletedSeed.current = undefined
+    setHistorical(undefined)
+    setDetails(null)
+    setSharing(undefined)
+    setSharedNames(undefined)
+    setSharedConfiguration(undefined)
+    setCurrentCollection('favorites')
+    setWordplayMode('all')
+    setStarter(undefined)
+    clearShareHash()
+    const url = new URL(window.location.href)
+    url.searchParams.delete('start')
+    window.history.replaceState(null, '', url)
+    navigate('studio')
+    setOverlay(null)
+    setStatus('Workspace restored.')
+    return true
   }
   function generateButton(placement: 'mobile' | 'desktop') {
     const className = `button primary generate generate-${placement}`
@@ -370,7 +394,7 @@ export function App() {
     navigate(resultView === 'shared' ? 'studio' : resultView)
     const settings = resultView === 'shared' && sharedConfiguration ? sharedConfiguration.settings : studio.settings
     const weights = resultView === 'shared' && sharedConfiguration ? sharedConfiguration.weights : studio.weights
-    const custom = resultView === 'shared' ? undefined : studio.custom
+    const custom = resultView === 'shared' ? undefined : studio.customCorpora
     generator.run({ type: 'mutate', name: item.name, settings, datasets: activeDatasets(weights, custom) }, {
       view: resultView,
       onComplete: batch => {
@@ -405,7 +429,8 @@ export function App() {
       settings: shown.wordplayMode ? { ...shown.settings, method: 'wordplay' } : shown.settings,
       weights: shown.weights, lexicalPacks: shown.lexicalPacks, wordplayMode: shown.wordplayMode,
       semanticModel: shown.semanticModel,
-      custom: 'custom' in shown ? shown.custom : undefined,
+      customCorpora: 'customCorpora' in shown && shown.customCorpora.length > 1 ? shown.customCorpora : undefined,
+      custom: 'customCorpora' in shown && shown.customCorpora.length === 1 ? shown.customCorpora[0] : undefined,
     }) : undefined} />
 
   return <>
@@ -576,7 +601,9 @@ export function App() {
           create={() => setOverlay('collection')} open={setDetails} toggleFavorite={item => save('favorites', item)} />}
         {tab === 'corpora' && ready && <Corpus notify={setStatus} usePreset={usePreset} generationDisabled={generationDisabled} />}
       </div>
-      <footer className="site-footer"><a href="./generators/">Name generators</a><span>Generation runs on this device.</span></footer>
+      <footer className="site-footer"><a href="./generators/">Name generators</a>
+        <button type="button" className="footer-backup" disabled={!ready} onClick={() => setOverlay('workspace')}>Workspace backup</button>
+        <span>Generation runs on this device.</span></footer>
     </main>
     <div className="sr-only" role="status">{status.count % 2 === 1 ? statusText : ''}</div>
     <div className="sr-only" role="status">{status.count % 2 === 0 ? statusText : ''}</div>
@@ -585,6 +612,7 @@ export function App() {
       collections={studio.collections} toggle={id => save(id, details)} />}
     {sharing && <ShareDialog close={() => setSharing(undefined)} settings={sharing.batch.settings}
       weights={sharing.batch.weights} copy={copy} names={sharing.kind === 'names' ? sharing.batch.results.map(result => result.name) : undefined} />}
+    {overlay === 'workspace' && <WorkspaceBackup close={() => setOverlay(null)} restore={replaceWorkspace} />}
     {overlay === 'history' && <History entries={studio.history} close={() => setOverlay(null)} clear={() => {
       studio.clearHistory()
       setHistorical(undefined)
@@ -607,7 +635,7 @@ export function App() {
       setSharedNames(undefined)
       clearShareHash()
       setHistorical(undefined)
-      generator.run({ type: 'external', names, settings: studio.settings, datasets: activeDatasets(studio.weights, studio.custom),
+      generator.run({ type: 'external', names, settings: studio.settings, datasets: activeDatasets(studio.weights, studio.customCorpora),
         semanticRanking: studio.semanticRanking }, {
         onComplete: announceBatch,
       })

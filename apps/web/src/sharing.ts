@@ -61,7 +61,7 @@ export function csvResults(results: readonly Result[]) {
 export function exportResults(
   kind: 'txt' | 'csv' | 'json', results: readonly Result[],
   workspace?: {
-    settings: Settings; weights: Record<string, number>; custom?: Dataset; lexicalPacks?: { id: string; version: string }[]
+    settings: Settings; weights: Record<string, number>; custom?: Dataset; customCorpora?: Dataset[]; lexicalPacks?: { id: string; version: string }[]
     semanticModel?: { id: string; version: string }; wordplayMode?: WordplayMode
   },
 ) {
@@ -76,10 +76,14 @@ export function exportNames(names: readonly string[]) {
 }
 
 function downloadNames(kind: string, text: string, mime: string) {
+  downloadText('nonameclature-names.' + kind, text, mime)
+}
+
+export function downloadText(filename: string, text: string, mime: string) {
   const url = URL.createObjectURL(new Blob([text], { type: mime + ';charset=utf-8' }))
   const link = document.createElement('a')
   link.href = url
-  link.download = 'nonameclature-names.' + kind
+  link.download = filename
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
