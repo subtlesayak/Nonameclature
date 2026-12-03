@@ -5,7 +5,7 @@ export function Help() {
       <ol>
         <li>In <strong>Studio</strong>, choose Brand, Project, Username, or Fantasy.</li>
         <li>Choose <strong>Hybrid</strong> for a mix of approaches, or open <strong>Which method should I use?</strong> to compare methods.</li>
-        <li>Describe what you’re naming and add a few comma-separated inspiration words. For a camera app, try <em>Lens, Sync, Together</em>. Select <strong>Generate names</strong>.</li>
+        <li>Add a description or a few comma-separated inspiration words to give the batch a theme. You can leave both blank or load a sample from <strong>Example briefs</strong>. Select <strong>Generate names</strong>.</li>
         <li>Open <strong>Advanced controls</strong> to refine the batch. Turn on <strong>Lock seed</strong> to rerun the same seed, or relax a filter if no names match.</li>
       </ol>
       <p>Each unlocked run advances the seed if you leave it unchanged. Enter a new seed to start from it. To reproduce a batch, use the same seed, app version, settings, corpora, and lexical packs.</p>

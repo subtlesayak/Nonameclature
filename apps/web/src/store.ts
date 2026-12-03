@@ -8,11 +8,6 @@ type NameProfile = { id: string; name: string; examples: string }
 export type NameDnaDraft = { examples: string; profileId: string; profileName: string; learn: boolean; profiles: NameProfile[] }
 const initialDna: NameDnaDraft = { examples: '', profileId: '', profileName: '', learn: false, profiles: [] }
 const favorites: Collection = { id: 'favorites', name: 'Favorites', items: [] }
-export const initialSettings = {
-  ...defaultSettings,
-  brief: 'An open-source app that connects cameras across manufacturers.',
-  words: 'Camera, Camaraderie, Optics, Connection, Together',
-}
 
 type Workspace = {
   settings: Settings; weights: Record<string, number>; weightOverrides: Record<string, number>
@@ -22,7 +17,7 @@ type Workspace = {
 }
 
 const initialWorkspace: Workspace = {
-  settings: initialSettings, weights: modeWeights.Project, weightOverrides: {}, previousWeights: {},
+  settings: defaultSettings, weights: modeWeights.Project, weightOverrides: {}, previousWeights: {},
   collections: [favorites], seedLocked: false, semanticRanking: false, history: [], familyNames: '', nameDna: initialDna,
 }
 type Edit = (workspace: Workspace) => Workspace
@@ -35,7 +30,7 @@ function fromLegacy(value: unknown): Snapshot {
   try {
     const legacy = JSON.parse(value).state as Partial<Workspace> | undefined
     if (!legacy) return emptySnapshot
-    const settings = legacy.settings ? sanitizeSettings(legacy.settings) : initialSettings
+    const settings = legacy.settings ? sanitizeSettings(legacy.settings) : defaultSettings
     const weights = legacy.weights ?? modeWeights[settings.mode]
     const defaults = modeWeights[settings.mode]
     const weightOverrides = Object.fromEntries(Object.keys(defaults)
@@ -69,7 +64,7 @@ async function accessWorkspace(edit?: Edit): Promise<Snapshot> {
     let snapshot = emptySnapshot
     function useSnapshot(previous: Snapshot, migrating = false) {
       const state = { ...initialWorkspace, ...previous.state,
-        settings: { ...initialSettings, ...previous.state.settings } }
+        settings: { ...defaultSettings, ...previous.state.settings } }
       snapshot = edit ? { revision: previous.revision + 1, state: edit(state) } : { ...previous, state }
       if (edit) {
         store.put(snapshot, key)
@@ -279,12 +274,7 @@ export const useStudio = create<Studio>()((_set, get) => ({
   useMarkovPreset: id => change(state => {
     const weight = state.weights[id] || state.previousWeights[id] || modeWeights[state.settings.mode][id] || 35
     const weights = Object.fromEntries(corpusIds.map(key => [key, key === id ? weight : 0]))
-    const { brief, words } = state.settings
-    return { ...updateWeights(state, weights), settings: {
-      ...state.settings, method: 'markov',
-      brief: brief === initialSettings.brief ? '' : brief,
-      words: words === initialSettings.words ? '' : words,
-    } }
+    return { ...updateWeights(state, weights), settings: { ...state.settings, method: 'markov' } }
   }),
   setConfiguration: (settings, weights) => change(state => {
     const selected = Object.fromEntries(datasets.map(({ id }) => [id, weights[id] ?? 0]))

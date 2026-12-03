@@ -27,7 +27,7 @@ Choose **Help** in the app to [open the guide in Nonameclature](https://subtlesa
 ### First use
 
 1. On **Studio**, choose **Brand**, **Project**, **Username**, or **Fantasy**.
-2. Describe what you’re naming and add inspiration words separated by commas, or load an example from **Example briefs**. The studio suggests relevant optional vocabulary packs as you work.
+2. Add a description or comma-separated inspiration words to give the batch a theme. You can leave both fields blank or fill them from **Example briefs**. The studio suggests relevant optional vocabulary packs as you work.
 3. Leave **Method** on **Hybrid** for a mix of approaches, or choose one method. Select **Generate names**.
 4. To refine a batch, open **Advanced controls** and adjust the length, syllables, novelty, or other filters. Enable **Lock seed** to rerun the same seed. If nothing matches, relax a filter and generate again.
 

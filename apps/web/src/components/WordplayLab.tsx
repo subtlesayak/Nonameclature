@@ -20,7 +20,7 @@ export function WordplayLab({ settings, update, mode, selectMode, run, cancel, b
     run: () => void; cancel: () => void; busy: boolean; disabled: boolean; openCorpora: () => void }) {
   return <section className="panel brief-panel" aria-labelledby="wordplay-title">
     <div className="brief-heading"><div><h2 id="wordplay-title">Wordplay brief</h2>
-      <p>Uses the Studio’s brief, naming mode, filters, and seed lock.</p></div></div>
+      <p>Edits to this brief and its inspiration words also update Studio.</p></div></div>
     <form className="brief-form" onSubmit={event => { event.preventDefault(); run() }}>
       <label>Technique
         <select value={mode} onChange={event => selectMode(event.target.value as WordplayMode)} aria-describedby="wordplay-hint">
@@ -30,10 +30,16 @@ export function WordplayLab({ settings, update, mode, selectMode, run, cancel, b
       </label>
       <p id="wordplay-hint" className="field-hint">{hints[mode]}</p>
       {techniquePack[mode] && <PackSuggestion id={techniquePack[mode]} openCorpora={openCorpora} />}
-      <label>Inspiration words<textarea rows={2} maxLength={600} value={settings.words}
-        onChange={event => update({ words: event.target.value })} /></label>
-      <label>Describe it<textarea rows={3} maxLength={1500} value={settings.brief}
-        onChange={event => update({ brief: event.target.value })} /></label>
+      <div className="input-group">
+        <label htmlFor="wordplay-inspiration">Inspiration words</label>
+        <textarea id="wordplay-inspiration" rows={2} maxLength={600} value={settings.words}
+          onChange={event => update({ words: event.target.value })} />
+      </div>
+      <div className="input-group">
+        <label htmlFor="wordplay-brief">Describe it (optional)</label>
+        <textarea id="wordplay-brief" rows={3} maxLength={1500} value={settings.brief}
+          onChange={event => update({ brief: event.target.value })} />
+      </div>
       <div className="field-grid">
         <label>Minimum length<input type="number" min={1} max={40} value={Number.isFinite(settings.min) ? settings.min : ''}
           onChange={event => update({ min: event.target.valueAsNumber })} /></label>

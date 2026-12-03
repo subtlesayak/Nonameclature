@@ -439,7 +439,11 @@ export function App() {
         {tab === 'studio' && !sharedConfiguration && <div className="studio-layout">
           <section className="panel brief-panel" aria-labelledby="brief-title">
             <div className="brief-heading"><span className="section-icon"><FlaskConical size={19} aria-hidden="true" /></span>
-              <div><h2 id="brief-title" tabIndex={-1}>Name brief</h2><p>Give your ideas a starting point.</p></div>
+              <div><h2 id="brief-title" tabIndex={-1}>Name brief</h2>
+                {needsDnaExamples ? <button type="button" className="button quiet brief-input-link"
+                  onClick={() => document.getElementById('dna-examples')?.focus()}>Add two example names</button>
+                  : !familyMethod && !dnaMethod && <p>Generate a batch or add a theme.</p>}
+              </div>
             </div>
             <form className="brief-form" onSubmit={event => {
               event.preventDefault()
@@ -479,20 +483,29 @@ export function App() {
                   </div>)}
                 </dl>
               </details>
-              {!familyMethod && <><ExampleBriefs disabled={generationDisabled} apply={({ mode, ...example }) => {
-                studio.setMode(mode)
-                studio.setSettings(example)
-                setStatus('Example brief loaded.')
-              }} /><label>Describe it<textarea rows={3} maxLength={1500} value={studio.settings.brief}
-                placeholder="A sentence about what you’re naming" onChange={event => studio.setSettings({ brief: event.target.value })} /></label>
-              <label>Inspiration words<textarea className="inspiration" rows={2} maxLength={600} value={studio.settings.words}
-                placeholder="Words separated by commas" onChange={event => studio.setSettings({ words: event.target.value })} /></label></>}
+              {dnaAnalysis && <NameDna draft={studio.nameDna} analysis={dnaAnalysis} minimumLength={studio.settings.min} update={studio.editNameDna}
+                load={studio.loadNameProfile} save={studio.saveNameProfile} remove={studio.removeNameProfile} />}
+              {!familyMethod && <>
+                <ExampleBriefs disabled={generationDisabled} apply={({ mode, ...example }) => {
+                  studio.setMode(mode)
+                  studio.setSettings(example)
+                  setStatus('Example brief loaded.')
+                }} />
+                <div className="input-group">
+                  <label htmlFor="studio-brief">Describe it (optional)</label>
+                  <textarea id="studio-brief" rows={3} maxLength={1500} value={studio.settings.brief}
+                    placeholder="A garden planning app" onChange={event => studio.setSettings({ brief: event.target.value })} />
+                </div>
+                <div className="input-group">
+                  <label htmlFor="studio-inspiration">Inspiration words (optional)</label>
+                  <textarea id="studio-inspiration" className="inspiration" rows={2} maxLength={600} value={studio.settings.words}
+                    placeholder="Fern, moss, bloom" onChange={event => studio.setSettings({ words: event.target.value })} />
+                </div>
+              </>}
               {methodPack[studio.settings.method] && <PackSuggestion id={methodPack[studio.settings.method]} openCorpora={() => navigate('corpora')} />}
               {studio.settings.method === 'meaning' && <MeaningDiscovery settings={studio.settings}
                 update={studio.setSettings} openCorpora={() => navigate('corpora')} disabled={generationDisabled}
                 surprise={() => run({ brief: '', words: '' })} />}
-              {dnaAnalysis && <NameDna draft={studio.nameDna} analysis={dnaAnalysis} minimumLength={studio.settings.min} update={studio.editNameDna}
-                load={studio.loadNameProfile} save={studio.saveNameProfile} remove={studio.removeNameProfile} />}
               {!familyMethod && studio.familyNames.trim() && <p className="field-hint">
                 Your family names are still here. Choose <strong>Family Tree</strong> to edit them.
               </p>}

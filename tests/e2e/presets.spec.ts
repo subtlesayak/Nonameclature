@@ -23,8 +23,10 @@ test('opens a preset in Markov and generates from it offline', async ({ page, co
   await expect(page.getByRole('dialog').getByText('Not assessed', { exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
 
-  await brief.fill('A name for a garden')
-  await inspiration.fill('fern, moss')
+  const savedBrief = 'An open-source app that connects cameras across manufacturers.'
+  const savedInspiration = 'Camera, Camaraderie, Optics, Connection, Together'
+  await brief.fill(savedBrief)
+  await inspiration.fill(savedInspiration)
   await corpora.click()
   const mixer = page.getByRole('region', { name: 'Name data presets', exact: true })
   await mixer.getByRole('combobox', { name: 'Preset category' }).selectOption('included')
@@ -33,8 +35,8 @@ test('opens a preset in Markov and generates from it offline', async ({ page, co
   await mixer.getByRole('combobox', { name: 'Preset category' }).selectOption('all')
   await search.fill('Birds')
   await page.getByRole('button', { name: 'Use in Markov with Birds', exact: true }).click()
-  await expect(brief).toHaveValue('A name for a garden')
-  await expect(inspiration).toHaveValue('fern, moss')
+  await expect(brief).toHaveValue(savedBrief)
+  await expect(inspiration).toHaveValue(savedInspiration)
   await expect(method).toHaveValue('markov')
 })
 
