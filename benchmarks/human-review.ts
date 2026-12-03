@@ -15,6 +15,9 @@ type Key = { format: 1; packet: string; trials: Trial[]; versions: Record<string
 const metrics = ['relevance', 'pronunciation', 'diversity', 'wordplay'] as const
 type Metric = typeof metrics[number]
 type Rating = Record<Metric, number | null> & { recall: string[] }
+type Observation = { rating: Rating; recalled: number; shown: number; language: string }
+type Pair = { baseline: Observation; candidate: Observation }
+const generalMetrics = metrics.filter(metric => metric !== 'pronunciation')
 const fixtures = { core: './briefs.json', vocabulary: './vocabulary-briefs.json', workflows: './workflow-briefs.json', style: './style-briefs.json' }
 const parseFile = (path: string) => JSON.parse(readFileSync(path, 'utf8'))
 const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n'
@@ -68,8 +71,18 @@ function summarize() {
   if (!keyPath || !files.length) throw Error('Provide the review key and at least one completed review.')
   const key = parseFile(keyPath) as Key
   if (key.format !== 1) throw Error('Unsupported review key.')
+  const labels = [...new Set(Object.values(key.versions))]
+  if (labels.length !== 2 || !key.trials.every(trial => trial.lists.length === 2 && labels.every(label =>
+    trial.lists.some(list => key.versions[list.id] === label)))) throw Error('The review key must identify two lists per brief.')
+  const [baseline, candidate] = labels
+  const comparisons = key.trials.map(trial => {
+    const before = trial.lists.find(list => key.versions[list.id] === baseline)!.names
+    const after = trial.lists.find(list => key.versions[list.id] === candidate)!.names
+    const identicalLists = before.length > 0 && before.length === after.length && before.every((name, index) => name === after[index])
+    return { trial, namesShown: { baseline: before.length, candidate: after.length }, identicalLists, pairs: [] as Pair[] }
+  })
   const reviewers = new Set<string>()
-  const ratings = new Map<string, { version: string; language: string; trial: string; rating: Rating; recalled: number; shown: number }[]>()
+  const ratings = new Map<string, Observation[]>()
   for (const file of files) {
     const { packet, reviewer, ratings: answers, format } = parseFile(file)
     if (packet !== key.packet || format !== 1 || typeof reviewer !== 'string' || !/^[a-z0-9_-]{2,32}$/i.test(reviewer)
@@ -77,30 +90,38 @@ function summarize() {
       throw Error('Wrong packet, invalid format, or duplicate reviewer code in ' + file)
     }
     reviewers.add(reviewer.toLowerCase())
-    for (const trial of key.trials) for (const list of trial.lists) {
-      if (!list.names.length) continue
-      const rating = answers[list.id] as Rating
-      const allowedMissing = (metric: Metric) => metric === 'pronunciation' || metric === 'diversity' && list.names.length === 1
-        || metric === 'wordplay' && !trial.wordplay
-      if (!rating || !Array.isArray(rating.recall) || !rating.recall.every(name => typeof name === 'string')
-        || !metrics.every(metric => rating[metric] === null ? allowedMissing(metric)
-          : Number.isInteger(rating[metric]) && rating[metric]! >= 0 && rating[metric]! <= 4)) {
-        throw Error('Missing or invalid rating for ' + trial.id + ' in ' + file)
+    for (const { trial, identicalLists, pairs } of comparisons) {
+      const observations = new Map<string, Observation>()
+      for (const list of trial.lists) {
+        if (!list.names.length) continue
+        const rating = answers[list.id] as Rating
+        const allowedMissing = (metric: Metric) => metric === 'pronunciation' || metric === 'diversity' && list.names.length === 1
+          || metric === 'wordplay' && !trial.wordplay
+        if (!rating || !Array.isArray(rating.recall) || !rating.recall.every(name => typeof name === 'string')
+          || !metrics.every(metric => rating[metric] === null ? allowedMissing(metric)
+            : Number.isInteger(rating[metric]) && rating[metric]! >= 0 && rating[metric]! <= 4)) {
+          throw Error('Missing or invalid rating for ' + trial.id + ' in ' + file)
+        }
+        if (!trial.wordplay && rating.wordplay !== null) throw Error('Unexpected wordplay rating for ' + trial.id)
+        const recalled = new Set(rating.recall.map(normalize))
+        const version = key.versions[list.id]
+        const observation = { language: trial.language, rating,
+          recalled: list.names.filter(name => recalled.has(normalize(name))).length, shown: list.names.length }
+        observations.set(version, observation)
+        const rows = ratings.get(version) ?? []
+        rows.push(observation)
+        ratings.set(version, rows)
       }
-      if (!trial.wordplay && rating.wordplay !== null) throw Error('Unexpected wordplay rating for ' + trial.id)
-      const recalled = new Set(rating.recall.map(normalize))
-      const version = key.versions[list.id]
-      const rows = ratings.get(version) ?? []
-      rows.push({ version, language: trial.language, trial: trial.id, rating,
-        recalled: list.names.filter(name => recalled.has(normalize(name))).length, shown: list.names.length })
-      ratings.set(version, rows)
+      const before = observations.get(baseline)
+      const after = observations.get(candidate)
+      if (!identicalLists && before && after) pairs.push({ baseline: before, candidate: after })
     }
   }
-  const versions = [...new Set(Object.values(key.versions))].map(version => {
+  const versions = labels.map(version => {
     const rows = ratings.get(version) ?? []
     const languages = [...new Set(rows.map(row => row.language))]
     return { version, observedLists: rows.length,
-      metrics: Object.fromEntries(metrics.filter(metric => metric !== 'pronunciation').map(metric => [metric, average(rows, metric)])),
+      metrics: Object.fromEntries(generalMetrics.map(metric => [metric, average(rows, metric)])),
       pronunciationByLanguage: Object.fromEntries(languages.map(language => [language, average(rows.filter(row => row.language === language), 'pronunciation')])),
       recall: {
         namesRecalled: rows.reduce((total, row) => total + row.recalled, 0),
@@ -108,7 +129,39 @@ function summarize() {
       },
     }
   })
-  process.stdout.write(json({ packet: key.packet, reviewers: reviewers.size, briefs: key.trials.length, versions }))
+  const comparison = {
+    baseline, candidate,
+    overall: pairedSummary(comparisons.flatMap(brief => brief.pairs), [...new Set(key.trials.map(trial => trial.language))]),
+    byBrief: comparisons.map(({ trial, namesShown, identicalLists, pairs }) => ({
+      id: trial.id, language: trial.language, namesShown, identicalLists, ...pairedSummary(pairs, [trial.language]),
+    })),
+  }
+  process.stdout.write(json({ packet: key.packet, reviewers: reviewers.size, briefs: key.trials.length, versions, comparison }))
+}
+
+function pairedSummary(pairs: readonly Pair[], languages: readonly string[]) {
+  function forMetric(rows: readonly Pair[], metric: Metric) {
+    return differences(rows.flatMap(({ baseline, candidate }) => {
+      const before = baseline.rating[metric]
+      const after = candidate.rating[metric]
+      return before === null || after === null ? [] : [after - before]
+    }))
+  }
+  return {
+    pairs: pairs.length,
+    metrics: Object.fromEntries(generalMetrics.map(metric => [metric, forMetric(pairs, metric)])),
+    pronunciationByLanguage: Object.fromEntries(languages.map(language => [language,
+      forMetric(pairs.filter(pair => pair.baseline.language === language), 'pronunciation')])),
+    recallPercentagePoints: differences(pairs.map(({ baseline, candidate }) =>
+      100 * (candidate.recalled / candidate.shown - baseline.recalled / baseline.shown))),
+  }
+}
+
+function differences(values: number[]) {
+  const candidateHigher = values.filter(value => value > 0).length
+  const baselineHigher = values.filter(value => value < 0).length
+  return { count: values.length, candidateHigher, baselineHigher, tied: values.length - candidateHigher - baselineHigher,
+    meanChange: values.length ? Number((values.reduce((total, value) => total + value, 0) / values.length).toFixed(2)) : null }
 }
 
 function average(rows: { rating: Rating }[], metric: Metric) {

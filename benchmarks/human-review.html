@@ -149,7 +149,7 @@
     button.addEventListener('click', () => {
       const url = URL.createObjectURL(new Blob([JSON.stringify({ format: 1, packet: packet.packet, reviewer, ratings }, null, 2)], { type: 'application/json' }))
       const link = document.createElement('a')
-      link.download = 'nonameclature-review-' + reviewer + '.json'
+      link.download = 'nonameclature-review-' + packet.packet + '-' + reviewer + '.json'
       link.href = url
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)

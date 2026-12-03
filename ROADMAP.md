@@ -2,7 +2,7 @@
 
 ## Public beta
 
-The Pages build includes Name DNA with local profiles, expanded Wordplay Lab techniques, adjustable semantic ranking, and sourced reading guides. The automated checks cover repeatable batches, offline generation, and existing workspaces. Collect blind human ratings for naming quality and assess the results before tagging the beta. [Review procedure and automated results](docs/quality-benchmark.md)
+The public Pages build includes Person and Place purposes, method guidance, static generator guides, Name DNA style controls, named corpora, saved combinations, and workspace backup and restore. The automated checks cover repeatable batches, offline generation, and existing workspaces. The stable release still depends on blind human ratings and the quality changes they identify. [Review procedure and automated results](docs/quality-benchmark.md)
 
 ## Later
 
