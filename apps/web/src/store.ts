@@ -171,7 +171,7 @@ function change(edit: Edit, optimistic = true, settled?: (saved: boolean) => voi
 type Studio = Workspace & {
   setSettings: (settings: Partial<Settings>) => void
   setRankingWeight: (key: keyof Scores, value: number) => void
-  setMode: (mode: Mode) => void
+  setMode: (mode: Mode, method?: Settings['method']) => void
   setSeedLocked: (seedLocked: boolean) => void
   setSemanticRanking: (semanticRanking: boolean) => void
   setFamilyNames: (familyNames: string) => void
@@ -212,8 +212,8 @@ export const useStudio = create<Studio>()((_set, get) => ({
   setRankingWeight: (key, value) => change(state => ({
     ...state, settings: { ...state.settings, ranking: { ...state.settings.ranking, [key]: value } },
   })),
-  setMode: mode => change(state => {
-    const method = state.settings.method === 'family' ? 'hybrid' : state.settings.method
+  setMode: (mode, suggestedMethod) => change(state => {
+    const method = suggestedMethod ?? (state.settings.method === 'family' ? 'hybrid' : state.settings.method)
     if (state.settings.mode === mode && state.settings.method === method) return state
     return { ...state, settings: { ...state.settings, mode, method },
       weights: { ...modeWeights[mode], ...(state.custom ? { custom: state.weights.custom ?? 35 } : {}), ...state.weightOverrides } }

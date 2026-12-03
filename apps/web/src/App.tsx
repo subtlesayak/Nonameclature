@@ -17,6 +17,7 @@ import { Results, Saved, SharedNames } from './components/Results.tsx'
 import { WordplayLab } from './components/WordplayLab.tsx'
 import { exportResults, readNamesShare, readShare } from './sharing.ts'
 import { hasStorageFailure, inCollection, initializeWorkspace, storageWarning, useStudio, type NameDnaDraft } from './store.ts'
+import { readStudioStarter } from './studio-starters.ts'
 import { useGeneration } from './useGeneration.ts'
 
 const modes: Mode[] = ['Brand', 'Project', 'Username', 'Fantasy']
@@ -78,6 +79,7 @@ export function App() {
   const [details, setDetails] = useState<Result | null>(null)
   const [sharedNames, setSharedNames] = useState<string[]>()
   const [sharedConfiguration, setSharedConfiguration] = useState<ReturnType<typeof readShare>>()
+  const [starter, setStarter] = useState(() => readStudioStarter(window.location.search))
   const [historical, setHistorical] = useState<HistoryEntry>()
   const [wordplayMode, setWordplayMode] = useState<WordplayMode>('all')
   const [currentCollection, setCurrentCollection] = useState('favorites')
@@ -160,6 +162,7 @@ export function App() {
       const names = readNamesShare(hash)
       if (names) {
         generator.cancel()
+        setStarter(undefined)
         setSharedConfiguration(undefined)
         setSharedNames(names)
         setTab('studio')
@@ -168,6 +171,7 @@ export function App() {
       }
       const shared = readShare(hash)
       if (shared) {
+        setStarter(undefined)
         setSharedNames(undefined)
         setSharedConfiguration(shared)
         setTab('studio')
@@ -182,6 +186,7 @@ export function App() {
     const onPopState = () => {
       moved.current = true
       setHelpOpen(isHelpLocation())
+      if (!isShareHash(window.location.hash)) setStarter(readStudioStarter(window.location.search))
     }
     async function load() {
       await initializeWorkspace()
@@ -219,10 +224,10 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    if (!ready || helpOpen || tab !== 'studio' || sharedNames || sharedConfiguration || initialRun.current || generator.busy) return
+    if (!ready || helpOpen || tab !== 'studio' || sharedNames || sharedConfiguration || starter || initialRun.current || generator.busy) return
     const { settings, weights, custom, familyNames } = useStudio.getState()
     generate(settings, weights, custom, { familyNames, automatic: true })
-  }, [ready, helpOpen, tab, sharedNames, sharedConfiguration, generator.busy])
+  }, [ready, helpOpen, tab, sharedNames, sharedConfiguration, starter, generator.busy])
 
   useEffect(() => {
     document.title = helpOpen ? 'Help | Nonameclature' : 'Nonameclature | Naming studio'
@@ -272,6 +277,22 @@ export function App() {
       studio.setConfiguration(settings, weights)
       generate(settings, weights, undefined, { familyNames: studio.familyNames })
     } else if (generator.runningView === 'shared') generator.cancel()
+    requestAnimationFrame(() => document.getElementById('brief-title')?.focus())
+  }
+  function closeStarter(apply: boolean) {
+    if (!starter || !ready) return
+    const url = new URL(window.location.href)
+    url.searchParams.delete('start')
+    window.history.replaceState(null, '', url)
+    setStarter(undefined)
+    if (apply && starter.view === 'wordplay') {
+      navigate('wordplay')
+      return
+    }
+    if (apply && starter.view === 'studio') {
+      if (starter.mode) studio.setMode(starter.mode, starter.method)
+      else studio.setSettings({ method: starter.method })
+    }
     requestAnimationFrame(() => document.getElementById('brief-title')?.focus())
   }
   function runWordplay() {
@@ -439,7 +460,21 @@ export function App() {
           </section>
           {resultPanel}
         </div>}
-        {tab === 'studio' && !sharedConfiguration && <div className="studio-layout">
+        {tab === 'studio' && starter && <section className="panel brief-panel shared-configuration stack" aria-labelledby="starter-title">
+          <h2 id="starter-title">{starter.label}</h2>
+          <p>{starter.view === 'studio' ? methodHelp[starter.method] : mastheads.wordplay.description}</p>
+          {starter.view === 'studio' && <dl>
+            {starter.mode && <><dt>Naming purpose</dt><dd>{starter.mode}</dd></>}
+            <dt>Method</dt><dd>{methodNames[starter.method]}</dd>
+          </dl>}
+          <div className="button-row">
+            <button type="button" className="button primary" disabled={!ready} onClick={() => closeStarter(true)}>
+              {starter.view === 'studio' ? 'Use these settings' : 'Open Wordplay Lab'}
+            </button>
+            <button type="button" className="button secondary" disabled={!ready} onClick={() => closeStarter(false)}>Keep my workspace</button>
+          </div>
+        </section>}
+        {tab === 'studio' && !sharedConfiguration && !starter && <div className="studio-layout">
           <section className="panel brief-panel" aria-labelledby="brief-title">
             <div className="brief-heading"><span className="section-icon"><FlaskConical size={19} aria-hidden="true" /></span>
               <div><h2 id="brief-title" tabIndex={-1}>Name brief</h2>
@@ -540,7 +575,7 @@ export function App() {
           create={() => setOverlay('collection')} open={setDetails} toggleFavorite={item => save('favorites', item)} />}
         {tab === 'corpora' && ready && <Corpus notify={setStatus} usePreset={usePreset} generationDisabled={generationDisabled} />}
       </div>
-      <footer className="site-footer"><span>Nonameclature</span><span>Generation runs on this device.</span></footer>
+      <footer className="site-footer"><a href="./generators/">Name generators</a><span>Generation runs on this device.</span></footer>
     </main>
     <div className="sr-only" role="status">{status.count % 2 === 1 ? statusText : ''}</div>
     <div className="sr-only" role="status">{status.count % 2 === 0 ? statusText : ''}</div>

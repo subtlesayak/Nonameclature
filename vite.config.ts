@@ -4,6 +4,8 @@ import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
 import { defineConfig, type Plugin } from 'vite'
+import { buildLandingPages, metadataHead } from './apps/web/build-landing-pages.ts'
+import { home } from './apps/web/landing-content.ts'
 
 const outDir = resolve(import.meta.dirname, 'dist')
 function offlineCache(): Plugin {
@@ -11,6 +13,7 @@ function offlineCache(): Plugin {
     name: 'nonameclature-offline-cache',
     apply: 'build',
     closeBundle() {
+      buildLandingPages(outDir)
       const notices = resolve(outDir, 'notices')
       mkdirSync(notices, { recursive: true })
       for (const file of ['MARKOV-LICENSE.txt', 'INSTRUMENT-SERIF-LICENSE.txt', 'GEIST-LICENSE.txt', 'FAKER-LICENSE.txt']) {
@@ -25,6 +28,7 @@ function offlineCache(): Plugin {
         .filter(entry => entry.isFile() && entry.name !== 'sw.js')
         .map(entry => resolve(entry.parentPath, entry.name).slice(outDir.length + 1).replaceAll('\\', '/'))
         .filter(file => !file.startsWith('lexical-packs/') || !file.endsWith('/pack.bin'))
+        .filter(file => !file.startsWith('previews/'))
         .sort()
       const hash = createHash('sha256')
       for (const file of files) hash.update(file).update(readFileSync(resolve(outDir, file)))
@@ -40,7 +44,10 @@ function offlineCache(): Plugin {
 export default defineConfig({
   root: resolve(import.meta.dirname, 'apps/web'),
   base: './',
-  plugins: [react(), tailwind(), offlineCache()],
+  plugins: [react(), tailwind(), {
+    name: 'nonameclature-studio-metadata',
+    transformIndexHtml: html => html.replace('<!-- site-metadata -->', () => metadataHead(home)),
+  }, offlineCache()],
   build: { outDir, emptyOutDir: true, target: 'es2022' },
   server: { fs: { allow: [import.meta.dirname] } },
 })

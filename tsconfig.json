@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["apps/web/src", "packages", "tests", "benchmarks", "*.config.ts"]
+  "include": ["apps/web/src", "packages", "tests", "benchmarks", "tools/build-social-previews.ts", "*.config.ts"]
 }

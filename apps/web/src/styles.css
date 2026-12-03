@@ -298,6 +298,7 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: .38rem;
   color: var(--muted); font-size: .76rem;
 }
+.site-footer a { text-decoration: underline; text-underline-offset: .2em; }
 .status-message { position: fixed; z-index: 4; inset-block-end: 1rem; inset-inline-end: 1rem; max-width: calc(100% - 2rem); pointer-events: none; font-size: .82rem; }
 .status-message:not(:empty) {
   animation: status-life 4.5s forwards; border-radius: .52rem; background: var(--accent); color: var(--surface); padding: .56rem .8rem;

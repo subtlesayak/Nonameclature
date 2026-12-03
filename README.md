@@ -4,6 +4,8 @@ A local-first naming studio for brands, projects, usernames, characters, and fic
 
 [Open Nonameclature on GitHub Pages](https://subtlesayak.github.io/Nonameclature/)
 
+[Browse the name generators](https://subtlesayak.github.io/Nonameclature/generators/)
+
 ![Nonameclature’s live studio showing a sample camera brief and a grid of generated names](docs/screenshots/nonameclature-v0.2.png)
 
 ## About
@@ -123,6 +125,8 @@ npm run dev
 ```
 
 Use `npm run build` and `npm run preview` to try the production service worker locally. The header shows **Offline ready** once the service worker has cached the app.
+
+The production build writes the static generator guides and `sitemap.xml`. The guides open Studio with suggested settings that you can apply while keeping your drafts. After editing a guide’s title or description, run `npm run build:social-previews` with Chromium installed to refresh its sharing image.
 
 ```sh
 npm test

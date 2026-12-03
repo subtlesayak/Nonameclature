@@ -10,6 +10,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "build:social-previews": "node --experimental-strip-types tools/build-social-previews.ts",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "cli": "node --experimental-strip-types packages/cli/index.ts",
