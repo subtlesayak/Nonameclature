@@ -13,7 +13,7 @@ export const home: Metadata = {
 
 export const directory: Metadata = {
   title: 'Name Generators',
-  description: 'Find a generator for your brand, project, username, or story. Explore family-inspired names, word meanings, spelling patterns, and wordplay.',
+  description: 'Find a generator for people, places, brands, projects, usernames, or stories. Explore family-inspired names, recorded meanings, and wordplay.',
   slug: 'generators', image: 'generators',
 }
 
@@ -45,6 +45,20 @@ const guides: Record<StarterId, Pick<Guide, 'description' | 'steps' | 'related'>
       'Use Hybrid to explore several styles. Switch to Markov if a training list should shape the spellings across your world.',
       'Use Name DNA when you have example names that already belong in the same setting.'],
     related: ['markov-name-generator', 'name-dna'],
+  },
+  'person-name-generator': {
+    description: 'Invent given names for a person or character from name lists and examples. Choose a spelling style or explore documented meanings.',
+    steps: ['Open Studio with Person selected. The default mix uses Indian, American, and Spanish given names.',
+      'Use Markov and choose a list in Corpora to guide the spelling. Or switch to Name DNA and add two or more names in the style you want.',
+      'Use Family Tree to build from relatives’ names or Meaning Discovery to find words with documented meanings.'],
+    related: ['family-name-generator', 'name-dna'],
+  },
+  'place-name-generator': {
+    description: 'Invent names for towns, islands, rivers, and fictional regions from place-name patterns or the words that describe the setting.',
+    steps: ['Open Studio with Place selected. The default mix draws on cities, islands, and rivers.',
+      'Use Markov to learn spellings from those lists. Open Corpora to narrow the mix to a region or import a list you already use.',
+      'Switch to Wordplay with cues such as harbor, fog, and lantern for names that evoke the setting.'],
+    related: ['fantasy-name-generator', 'wordplay-lab'],
   },
   'markov-name-generator': {
     description: 'Invent names that follow spelling patterns from your inspiration words and selected training lists. Mix built-in corpora or bring your own list.',

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { BookOpen, ChevronDown, Circle, Command, FlaskConical, Sparkles, Square } from 'lucide-react'
-import { analyzeNameDna, familyMembersLimit, familyNamesLimit, methods, type Dataset, type Mode, type NameDnaInput, type Result, type Settings, type WordplayMode } from '../../../packages/core/index.ts'
+import { analyzeNameDna, familyMembersLimit, familyNamesLimit, methods, namingModes, type Dataset, type Mode, type NameDnaInput, type Result, type Settings, type WordplayMode } from '../../../packages/core/index.ts'
 import { activeDatasets, datasets } from '../../../packages/datasets/index.ts'
 import { corpusSelectionChanged, generationDraftKey, nextSeed, type Batch, type HistoryEntry, type ResultView } from './batches.ts'
 import { Advanced } from './components/Advanced.tsx'
@@ -21,7 +21,9 @@ import { hasStorageFailure, inCollection, initializeWorkspace, restoreWorkspace,
 import { readStudioStarter } from './studio-starters.ts'
 import { useGeneration } from './useGeneration.ts'
 
-const modes: Mode[] = ['Brand', 'Project', 'Username', 'Fantasy']
+const isAdditionalMode = (mode: Mode) => mode === 'Person' || mode === 'Place'
+const primaryModes = namingModes.filter(mode => !isAdditionalMode(mode))
+const additionalModes = namingModes.filter(isAdditionalMode)
 const methodNames = {
   hybrid: 'Hybrid', markov: 'Markov', blend: 'Portmanteau', phonetic: 'Phonetic',
   syllable: 'Syllable', roots: 'Linguistic roots', wordplay: 'Wordplay', meaning: 'Meaning Discovery', dna: 'Name DNA', family: 'Family Tree',
@@ -38,6 +40,33 @@ const methodHelp: Record<Settings['method'], string> = {
   meaning: 'Finds existing words with documented meanings. Enter a theme or choose Surprise me.',
   dna: 'Give it two or more names you like to invent names with a similar style.',
   family: 'Enter relatives’ names to keep recognizable pieces of them in a new name.',
+}
+type MethodSuggestion = { method: Settings['method']; detail: string }
+const methodSuggestions: Record<Mode, [MethodSuggestion, MethodSuggestion]> = {
+  Brand: [
+    { method: 'wordplay', detail: 'Build an association with what the brand does.' },
+    { method: 'blend', detail: 'Combine recognizable pieces of two source words.' },
+  ],
+  Project: [
+    { method: 'blend', detail: 'Combine words that describe the project.' },
+    { method: 'wordplay', detail: 'Explore associations beyond the words in the brief.' },
+  ],
+  Username: [
+    { method: 'blend', detail: 'Combine cues about your interests into a handle.' },
+    { method: 'markov', detail: 'Invent a spelling using words or handles you like.' },
+  ],
+  Fantasy: [
+    { method: 'markov', detail: 'Give a fictional world a consistent spelling style.' },
+    { method: 'dna', detail: 'Match the style of names already in your world.' },
+  ],
+  Person: [
+    { method: 'markov', detail: 'Start from a given-name list in Corpora or enter names as inspiration.' },
+    { method: 'dna', detail: 'Match the style of two or more given names.' },
+  ],
+  Place: [
+    { method: 'markov', detail: 'Start from a city, island, or river list in Corpora.' },
+    { method: 'wordplay', detail: 'Use words tied to a place’s landscape or history.' },
+  ],
 }
 const tabs = [
   { key: 'studio', label: 'Studio' }, { key: 'wordplay', label: 'Wordplay Lab' },
@@ -106,6 +135,8 @@ export function App() {
   const busyHere = generator.runningView === resultView
   const generationDisabled = !ready || generator.busy
   const familyMethod = studio.settings.method === 'family'
+  const [firstSuggestion, nextSuggestion] = methodSuggestions[studio.settings.mode] ?? methodSuggestions.Project
+  const suggestedMethod = studio.settings.method === firstSuggestion.method ? nextSuggestion : firstSuggestion
   const dnaMethod = studio.settings.method === 'dna'
   const currentDna = useMemo(() => dnaMethod ? dnaInput(studio.nameDna, studio.collections[0].items) : undefined,
     [dnaMethod, studio.nameDna, studio.collections])
@@ -518,11 +549,18 @@ export function App() {
               <fieldset className="mode-picker">
                 <legend>What are you naming?</legend>
                 <div className="mode-buttons">
-                  {modes.map(mode => <button type="button" key={mode} aria-pressed={!familyMethod && studio.settings.mode === mode}
+                  {primaryModes.map(mode => <button type="button" key={mode} aria-pressed={!familyMethod && studio.settings.mode === mode}
                     onClick={() => studio.setMode(mode)}>{mode}</button>)}
                   <button type="button" aria-pressed={familyMethod}
                     onClick={() => studio.setSettings({ method: 'family' })}>Family Tree</button>
                 </div>
+                <details className="mode-more" open={!familyMethod && isAdditionalMode(studio.settings.mode) || undefined}>
+                  <summary>Person or place</summary>
+                  <div className="mode-buttons">
+                    {additionalModes.map(mode => <button type="button" key={mode} aria-pressed={!familyMethod && studio.settings.mode === mode}
+                      onClick={() => studio.setMode(mode)}>{mode}</button>)}
+                  </div>
+                </details>
               </fieldset>
               <div className="field-grid basic-options">
                 <div className="input-group"><label htmlFor="generation-method">Method</label><span className="select-wrap">
@@ -538,6 +576,12 @@ export function App() {
                 </span></div>
               </div>
               <p id="generation-method-hint" className="field-hint">{methodHelp[studio.settings.method]}</p>
+              {!familyMethod && <p className="method-suggestion field-hint">
+                <button type="button" className="button quiet brief-input-link" onClick={() => {
+                  studio.setSettings({ method: suggestedMethod.method })
+                  document.getElementById('generation-method')?.focus()
+                }}>Try {methodNames[suggestedMethod.method]}</button> {suggestedMethod.detail}
+              </p>}
               <details className="method-guide">
                 <summary>Which method should I use?</summary>
                 <dl>

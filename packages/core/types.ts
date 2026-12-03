@@ -4,7 +4,8 @@ export const methods = ['hybrid', 'markov', 'blend', 'phonetic', 'syllable', 'ro
 export type Method = typeof methods[number]
 export type Engine = Exclude<Method, 'hybrid'> | 'mutation' | 'ai'
 export type Random = () => number
-export type Mode = 'Brand' | 'Project' | 'Username' | 'Fantasy'
+export const namingModes = ['Brand', 'Project', 'Username', 'Fantasy', 'Person', 'Place'] as const
+export type Mode = typeof namingModes[number]
 export type Tone = 'Clever & playful' | 'Clean & direct' | 'Elegant & warm' | 'Bold & unusual'
 export type Mix = 'weighted' | 'append' | 'join'
 export type Scores = { relevance: number; pronunciation: number | null; novelty: number; brevity: number; memorability: number }

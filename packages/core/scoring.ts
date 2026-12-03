@@ -7,6 +7,7 @@ import { estimateSyllables, graphemes, normalize, similarity } from './text.ts'
 import type { Candidate, Result, Scores, Settings } from './types.ts'
 
 const clamp = (score: number) => Math.min(100, Math.max(0, Math.round(score)))
+const targetLengths: Record<Settings['mode'], number> = { Brand: 8, Project: 8, Username: 7, Fantasy: 9, Person: 7, Place: 10 }
 
 function memorability(name: string, length: number, syllables: number, awkward: number, supportsEnglish: boolean) {
   const parts = name.split(/[\s_'’-]+/u).filter(Boolean)
@@ -61,7 +62,7 @@ export function makeScorer(topics: readonly string[], corpus: readonly string[],
     }, semanticMatch)
     const nearestCorpus = corpusIndex.nearest(name, letters)
     const guide = readingGuide(candidate)
-    const targetLength = settings.mode === 'Username' ? 7 : settings.mode === 'Fantasy' ? 9 : 8
+    const targetLength = targetLengths[settings.mode]
     const pronunciation = otherLanguage ? null : pronunciations.length ? clamp(98 - 7 * Math.max(0, syllables - 3))
       : latin && candidate.method !== 'dna' ? clamp(98 - 20 * awkward - (difficultSuffix ? 10 : 0) - 9 * Math.max(0, syllables - 3) - (syllables === 1 && letters.length > 7 ? 14 : 0)) : null
     const semanticSimilarity = otherLanguage || settings.semanticInfluence === 0 ? undefined : semantic?.(candidate)

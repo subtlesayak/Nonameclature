@@ -3,8 +3,8 @@ export function Help() {
     <section aria-labelledby="help-generate">
       <h2 id="help-generate">Generate a batch</h2>
       <ol>
-        <li>In <strong>Studio</strong>, choose Brand, Project, Username, or Fantasy.</li>
-        <li>Choose <strong>Hybrid</strong> for a mix of approaches, or open <strong>Which method should I use?</strong> to compare methods.</li>
+        <li>In <strong>Studio</strong>, choose what you’re naming. Open <strong>Person or place</strong> for given names and locations.</li>
+        <li>Use the suggestion below <strong>Method</strong> for your naming purpose, or open <strong>Which method should I use?</strong> to compare approaches.</li>
         <li>Add a description or a few comma-separated inspiration words to give the batch a theme. You can leave both blank or load a sample from <strong>Example briefs</strong>. Select <strong>Generate names</strong>.</li>
         <li>Open <strong>Advanced controls</strong> to refine the batch. Turn on <strong>Lock seed</strong> to rerun the same seed, or relax a filter if no names match.</li>
       </ol>

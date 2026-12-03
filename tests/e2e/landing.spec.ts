@@ -7,9 +7,11 @@ test('publishes a crawlable directory, distinct metadata, a sitemap, and social 
   const sitemap = await request.get('/sitemap.xml')
   expect(sitemap.ok()).toBe(true)
   const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1])
-  expect(urls).toHaveLength(11)
+  expect(urls).toHaveLength(13)
   expect(urls).toContain(site)
   expect(urls).toContain(site + 'family-name-generator/')
+  expect(urls).toContain(site + 'person-name-generator/')
+  expect(urls).toContain(site + 'place-name-generator/')
   expect(urls).toContain(site + 'generators/')
   const metadata = await Promise.all(urls.map(async url => {
     expect(url.startsWith(site)).toBe(true)

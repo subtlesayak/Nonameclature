@@ -9,6 +9,8 @@ type Counts = Map<string, number>
 type Distribution = { tokens: string[]; cumulative: number[]; total: number }
 type Contexts = Map<string, Distribution>
 type Corpus = { words: readonly string[]; weight: number; english: boolean }
+type MarkovSettings = Pick<Settings, 'order' | 'prior' | 'backoff' | 'mix'> & Partial<Pick<Settings, 'mode'>>
+const observesRowLength = ({ mode, mix }: MarkovSettings) => mix !== 'join' && (mode === 'Person' || mode === 'Place')
 
 function model(words: readonly string[], order: number) {
   const contexts = new Map<string, Counts>()
@@ -124,16 +126,22 @@ export function markovTrainingRows(corpora: readonly WeightedDataset[], mix: Set
   return toRows(corpora, mix).flatMap(({ words }) => words)
 }
 
-export function trainMarkov(corpora: readonly WeightedDataset[], settings: Pick<Settings, 'order' | 'prior' | 'backoff' | 'mix'>,
+export function trainMarkov(corpora: readonly WeightedDataset[], settings: MarkovSettings,
   guidance: readonly string[] = []) {
   const order = Number.isFinite(settings.order) ? Math.max(1, Math.min(5, Math.trunc(settings.order))) : 2
   const prior = Number.isFinite(settings.prior) ? Math.max(0, Math.min(1, settings.prior)) : 0
   const columns: Corpus[][] = []
+  const rowLengths: Counts | undefined = observesRowLength(settings) ? new Map() : undefined
   for (const { words, weight, english } of toRows(corpora, settings.mix)) {
     const positions: string[][] = []
+    const rowWeight = settings.mix === 'weighted' ? weight / words.length : 1
     for (const word of words) {
       const parts = word.split('_')
       if (parts.length > maxNameParts) continue
+      if (rowLengths && parts.every(Boolean)) {
+        const length = String(parts.length)
+        rowLengths.set(length, (rowLengths.get(length) ?? 0) + rowWeight)
+      }
       parts.forEach((part, index) => {
         if (part) (positions[index] ??= []).push(part)
       })
@@ -172,6 +180,8 @@ export function trainMarkov(corpora: readonly WeightedDataset[], settings: Pick<
       fallbacks, minimum,
     }
   })
+  // A few multi-part place names should not force every result to have the longest row's shape.
+  const lengths = rowLengths?.size ? compile(rowLengths) : undefined
   let requiredTail = 0
   const reserved = samplers.map(() => 0)
   for (let i = samplers.length - 1; i >= 0; i--) {
@@ -180,12 +190,13 @@ export function trainMarkov(corpora: readonly WeightedDataset[], settings: Pick<
   }
   function sampleName(random: Random, max: number, prefix?: readonly string[]) {
     if (!Number.isFinite(max) || max < 1 || !samplers.length) return undefined
-    let remaining = Math.min(64, Math.trunc(max)) - (samplers.length - 1)
+    const partsToSample = lengths ? Number(lengths.tokens.length === 1 ? lengths.tokens[0] : sample(lengths, random)) : samplers.length
+    let remaining = Math.min(64, Math.trunc(max)) - (partsToSample - 1)
     const guided = isGuidedJoin && !!prefix?.length
     const parts: string[] = []
     let englishSupported = true
-    for (let index = 0; index < samplers.length; index++) {
-      const limit = remaining - (guided ? reserved[index] : samplers.length - index - 1)
+    for (let index = 0; index < partsToSample; index++) {
+      const limit = remaining - (guided ? reserved[index] : partsToSample - index - 1)
       if (limit < 1) return undefined
       const sampler = samplers[index]
       const start = index === 0 ? prefix : undefined
@@ -214,8 +225,8 @@ export function trainMarkov(corpora: readonly WeightedDataset[], settings: Pick<
 export class MarkovModelCache {
   private readonly models = new Map<string, ReturnType<typeof trainMarkov>>()
 
-  get(corpora: readonly WeightedDataset[], settings: Pick<Settings, 'order' | 'prior' | 'backoff' | 'mix'>, guidance: readonly string[] = []) {
-    const key = JSON.stringify([settings.order, settings.prior, settings.backoff, settings.mix,
+  get(corpora: readonly WeightedDataset[], settings: MarkovSettings, guidance: readonly string[] = []) {
+    const key = JSON.stringify([settings.order, settings.prior, settings.backoff, settings.mix, observesRowLength(settings),
       corpora.map(({ weight, dataset }) => [weight, dataset.language, dataset.words]), guidance])
     const cached = this.models.get(key)
     if (cached) this.models.delete(key)

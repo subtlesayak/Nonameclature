@@ -130,3 +130,9 @@ Markov applies the English spelling estimate when English training data supports
 This intentionally changes some seeded rankings across builds. Against the saved beta reports and the same pack versions, the ordered names changed in 2 of 24 core batches and 6 of 15 workflow batches. The 12 vocabulary batches matched. Fill, constraint compliance, and duplicate rates stayed constant across all three suites. Workflow edit-distance diversity rose from 0.576 to 0.587. The Latin spelling reading proxy moved from 1.000 to 0.993.
 
 For the seed `field-notes-01` and the inspirations `Sayak, Sajith, Sheenu, Savanna`, the Indian given names corpus at weight 100 plus English at weight 1 still returned 12 guided names. The old scoring assigned all 12 an English pronunciation estimate. The new scoring leaves their pronunciation unassessed.
+
+### Person and Place purposes
+
+The Person and Place Markov models sample the number of name parts from observed rows in Weighted and Append words. This allows one-part names when a corpus also contains some multi-part entries. Join by position keeps all joined parts. Blank Hybrid briefs in the two new purposes use the active training lists through Markov.
+
+With the available lexical packs installed and timing omitted, the core, vocabulary, workflow, and style benchmark reports matched `1f9d4c2` byte for byte across all 63 previously defined batches. Each new purpose filled the default 12-name batch for all three fixed seeds in the core tests.

@@ -1,6 +1,6 @@
 # Nonameclature
 
-A local-first naming studio for brands, projects, usernames, characters, and fictional worlds.
+A local-first naming studio for people, places, brands, projects, usernames, and fictional worlds.
 
 [Open Nonameclature on GitHub Pages](https://subtlesayak.github.io/Nonameclature/)
 
@@ -28,9 +28,9 @@ Choose **Help** in the app to [open the guide in Nonameclature](https://subtlesa
 
 ### First use
 
-1. On **Studio**, choose **Brand**, **Project**, **Username**, or **Fantasy**.
+1. On **Studio**, choose what you’re naming. Open **Person or place** to use the given-name or place-name presets, or select **Family Tree** to build from relatives’ names.
 2. Add a description or comma-separated inspiration words to give the batch a theme. You can leave both fields blank or fill them from **Example briefs**. The studio suggests relevant optional vocabulary packs as you work.
-3. Leave **Method** on **Hybrid** for a mix of approaches, or choose one method. Select **Generate names**.
+3. Use the suggested method for your purpose or pick any method under **Method**. Select **Generate names**.
 4. To refine a batch, open **Advanced controls** and adjust the length, syllables, novelty, or other filters. Enable **Lock seed** to rerun the same seed. If nothing matches, relax a filter and generate again.
 
 The studio advances an unchanged seed after a completed run, using suffixes such as `~1` and `~2`. A manually entered seed is used for the next run. The seed lock and the CLI use the supplied seed on each run. Reproducing a batch also requires the same app build, settings, corpora, lexical pack versions, and compatible Unicode segmentation. Generation and ranking changes across builds can change the results for a seed.
@@ -38,6 +38,8 @@ The studio advances an unchanged seed after a completed run, using suffixes such
 If you select **Markov**, the engine uses recognizable fragments from **Inspiration words**. Clear that field to train from the selected corpora alone. Use **Corpora → Disable all** to generate from the supplied inspiration alone. **Join by position** reserves room for the inspiration and each corpus part, shortening source material when the length limit is tight. This changes seeded joined Markov batches that use inspiration. For more room, raise **Maximum length** or include fewer corpora.
 
 Markov gives a name an English pronunciation estimate when English training data supports its spelling. A mix can contain names with estimates and names with pronunciation unassessed. Set **Syllables** to **0** to include names without a count.
+
+**Person** starts with Indian, American, and Spanish given-name lists. **Place** starts with cities, islands, and rivers. Both purposes preserve your explicit corpus choices and selected method. Their Markov batches in **Weighted** or **Append words** mode follow the number of name parts observed in the source lists. **Join by position** continues to use each joined part.
 
 Open **History** above the results to review up to 20 completed batches in the same browser. Reopening a batch keeps your current brief and controls in place.
 

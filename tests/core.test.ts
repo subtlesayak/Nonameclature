@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { defaultSettings, generate, graphemes, sanitizeSettings, scoreExternal, seededRandom, trainMarkov, variants, type Dataset, type Result } from '../packages/core/index.ts'
 import { editDistance } from '../packages/core/text.ts'
 import { portmanteau } from '../packages/core/engines.ts'
+import { MarkovModelCache } from '../packages/core/markov.ts'
 import { activeDatasets, datasets, importCorpus, importCorpusColumn, modeWeights, parseCorpusCsv } from '../packages/datasets/index.ts'
 
 const corpus = (words: string[]): Dataset => ({ id: words[0], name: words[0], language: 'und', source: 'test', license: 'CC0-1.0', words })
@@ -64,6 +65,23 @@ describe('Markov model', () => {
     const output = new Set(Array.from({ length: 60 }, () => sample(random, 16)))
     expect(output).toEqual(new Set(['mira voss', 'mira ross', 'noli voss', 'noli ross']))
   })
+  it('allows shorter observed rows for Person and Place without changing legacy and joined models', () => {
+    const data = [{ dataset: corpus(['mira', 'noli', 'tavi', 'marta', 'elena_voss']), weight: 100 }]
+    const cache = new MarkovModelCache()
+    const settings = { ...markov, order: 5 }
+    const legacy = cache.get(data, { ...settings, mode: 'Project' })
+    const person = cache.get(data, { ...settings, mode: 'Person' })
+    const place = cache.get(data, { ...settings, mode: 'Place', mix: 'append' })
+    for (const sample of [person, place]) {
+      const random = seededRandom('purpose-shapes')
+      const names = Array.from({ length: 60 }, () => sample(random, 16))
+      expect(names.filter(name => name && !name.includes(' ')).length).toBeGreaterThan(35)
+      expect(names.some(name => name?.endsWith(' voss'))).toBe(true)
+    }
+    expect(legacy(() => .5, 16)).toMatch(/ voss$/)
+    const joined = cache.get([...data, { dataset: corpus(['ross', 'mora']), weight: 100 }], { ...settings, mode: 'Person', mix: 'join' })
+    expect(joined(() => .5, 16)).toMatch(/ (?:ross|mora)$/)
+  })
   it('treats combining marks and Malayalam syllables as grapheme clusters', () => {
     expect(graphemes('e\u0301')).toHaveLength(1)
     expect(graphemes('കി')).toHaveLength(1)
@@ -73,6 +91,20 @@ describe('Markov model', () => {
 })
 
 describe('generation and corpus handling', () => {
+  it.each(['Person', 'Place'] as const)('fills a repeatable %s batch with its own default training lists', mode => {
+    const reference = mode === 'Person' ? 'indian-given-names' : 'world-cities'
+    const corpora = activeDatasets(modeWeights[mode])
+    expect(corpora.map(({ dataset }) => dataset.id)).toContain(reference)
+    for (const seed of ['field-notes-01', 'copper-fern', 'orbit-24']) {
+      const settings = sanitizeSettings({ ...defaultSettings, mode, seed })
+      expect(settings.mode).toBe(mode)
+      const batch = generate(settings, corpora)
+      expect(batch).toHaveLength(settings.count)
+      expect(batch).toEqual(generate(settings, corpora))
+      expect(batch.every(result => result.method === 'markov')).toBe(true)
+      expect(batch.some(result => !result.name.includes(' '))).toBe(true)
+    }
+  })
   it('is repeatable, unique, ranked, and bounded', () => {
     const first = generate(camera, inputs)
     expect(first.length).toBe(camera.count)

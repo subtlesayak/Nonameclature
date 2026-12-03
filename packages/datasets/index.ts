@@ -57,6 +57,8 @@ export const modeWeights: Record<Mode, Record<string, number>> = {
   Project: { studio: 50, classical: 25, malayalam: 0, technology: 20, fantasy: 5 },
   Username: { studio: 60, classical: 10, malayalam: 0, technology: 15, fantasy: 15 },
   Fantasy: { studio: 15, classical: 20, malayalam: 0, technology: 0, fantasy: 65 },
+  Person: { 'indian-given-names': 45, 'us-forenames': 35, 'spanish-forenames': 20 },
+  Place: { 'world-cities': 60, islands: 25, rivers: 15 },
 }
 
 export function activeDatasets(weights: Record<string, number>, custom?: Dataset | readonly Dataset[]): WeightedDataset[] {

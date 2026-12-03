@@ -8,11 +8,10 @@ import { readingGuide } from './reading-guide.ts'
 import { makeScorer } from './scoring.ts'
 import type { SemanticScorer } from './semantic.ts'
 import { estimateSyllables, graphemes, normalize, pick, seededRandom, similarity, titleCase, unique } from './text.ts'
-import { defaultSettings, methods, type Candidate, type Dataset, type Engine, type Mode, type Result, type Settings, type WeightedDataset, type WordplayMode, type WordplayTechnique } from './types.ts'
+import { defaultSettings, methods, namingModes, type Candidate, type Dataset, type Engine, type Mode, type Result, type Settings, type WeightedDataset, type WordplayMode, type WordplayTechnique } from './types.ts'
 import { wordplayProposals } from './wordplay.ts'
 
 const tones = ['Clever & playful', 'Clean & direct', 'Elegant & warm', 'Bold & unusual'] as const
-const modes = ['Brand', 'Project', 'Username', 'Fantasy'] as const
 const mixes = ['weighted', 'append', 'join'] as const
 const range = (value: unknown, fallback: number, min: number, max: number) =>
   typeof value === 'number' && Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback
@@ -30,7 +29,7 @@ export function sanitizeSettings(value: unknown): Settings {
   for (const key of Object.keys(ranking) as (keyof typeof ranking)[]) ranking[key] = range(raw.ranking?.[key], d.ranking[key], 0, 100)
   return {
     brief: string(raw.brief, d.brief, 1500), words: string(raw.words, d.words, 600),
-    seed: string(raw.seed, d.seed, 120), mode: option(modes, raw.mode, d.mode), tone: option(tones, raw.tone, d.tone),
+    seed: string(raw.seed, d.seed, 120), mode: option(namingModes, raw.mode, d.mode), tone: option(tones, raw.tone, d.tone),
     method: option(methods, raw.method, d.method), mix: option(mixes, raw.mix, d.mix), ranking,
     vocabularyLanguage: typeof raw.vocabularyLanguage === 'string' && /^[a-z]{2,3}$/u.test(raw.vocabularyLanguage)
       ? raw.vocabularyLanguage : d.vocabularyLanguage,
@@ -86,6 +85,8 @@ const hybridMethods: Record<Settings['mode'], Exclude<Engine, 'family' | 'meanin
   Project: ['blend', 'wordplay', 'markov', 'roots', 'phonetic', 'blend', 'syllable'],
   Username: ['blend', 'phonetic', 'markov', 'syllable', 'wordplay', 'phonetic'],
   Fantasy: ['markov', 'syllable', 'phonetic', 'roots', 'markov', 'blend'],
+  Person: ['markov', 'blend', 'markov', 'markov'],
+  Place: ['markov', 'wordplay', 'markov', 'blend', 'markov'],
 }
 
 export type GenerateOptions = {
@@ -186,9 +187,11 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
   }
   let nextPreview = Math.min(4, settings.count)
   const attempts = Math.min(720, Math.max(100, settings.count * 30))
+  const hasPurposeLists = (settings.mode === 'Person' || settings.mode === 'Place') && active.length > 0
+  const hybridChoices = hasPurposeLists && !topics.length ? ['markov'] as const : hybridMethods[settings.mode]
   for (let attempt = 0; attempt < attempts && results.length < settings.count * 7; attempt++) {
     if (shouldCancel()) break
-    const method = settings.method === 'hybrid' ? pick(hybridMethods[settings.mode], random)! : settings.method
+    const method = settings.method === 'hybrid' ? pick(hybridChoices, random)! : settings.method
     let candidate: Candidate | undefined
     let englishSupported = true
     if (method === 'markov') {
