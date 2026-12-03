@@ -70,7 +70,7 @@ For a separate WordNet smoke check, use **Double meaning** with `heartbeat, rhyt
 
 ## Human review
 
-Reviewers can open the four current forms directly in a browser. They download their ratings as JSON and return the file to the person who shared the review. The Pages build includes the anonymous trials and keeps the version keys in the local review workspace. [Live blind reviews](https://subtlesayak.github.io/Nonameclature/review/)
+Reviewers can open the four current forms from the app’s Help page. After rating and recalling both lists for a brief, they can download the completed briefs as JSON and return the file to the person who shared the review. The Pages build includes the anonymous trials and keeps the version keys in the local review workspace. [Live blind reviews](https://subtlesayak.github.io/Nonameclature/review/)
 
 Prepare two benchmark reports from distinct revisions or configurations using the same suite and seeds. Use a distinct label for each. The review form picks one shared seed per brief and presents up to five names per version. It assigns the lists opaque IDs and shuffles the version order per brief.
 
@@ -81,9 +81,9 @@ npm run benchmark:review -- summarize /tmp/naming-review/review-key.json reviewe
 
 Give reviewers the generated `review.html` and retain `review-key.json` for scoring. The HTML runs offline. Use `--case CASE_ID` more than once to create a shorter review. Reviewers rate creative fit, ease of saying names in the indicated language, diversity of ideas, and recognizable wordplay where applicable. After the list is hidden, they enter the names they remember. Recall matching ignores casing and preserves spelling. Reviewers can skip pronunciation for a language they cannot assess.
 
-Each list is saved after the recall step when browser storage is available. Reviewers can reopen the same form in the same browser and use the same reviewer code. An unfinished list starts again from its names so the recall step follows a fresh reading.
+Each list is saved after the recall step when browser storage is available. The form starts with a randomly generated reviewer code. Reviewers can reopen the same form in the same browser and use that code. An unfinished list starts again from its names so the recall step follows a fresh reading. If a reviewer returns both a partial export and a more complete one, summarize the most complete export for that code.
 
-The summary reports per-version ratings, pronunciation by language, and recalled names out of names shown. It also compares ratings from the same reviewer on the same brief. A positive change favors the candidate. The paired results give wins, ties, and mean changes overall and for each brief. Recall change uses percentage points so short and long lists can be compared.
+The summary reports per-version ratings, pronunciation by language, and recalled names out of names shown. It also compares ratings from the same reviewer on the same brief. A positive change favors the candidate. The paired results give wins, ties, and mean changes overall and for each brief. Partial exports identify the completed briefs and contribute only those ratings. The summary reports how many returned reviews included each brief. Recall change uses percentage points so short and long lists can be compared.
 
 The comparison records how many names each reviewer was shown. Briefs with an empty list or two identical ordered lists contribute no paired differences. Pronunciation, diversity, and wordplay contribute a difference only when both lists have a rating for that measure. Check paired counts alongside each change and use the benchmark reports for full-batch fill rates. Exact sample counts and per-brief results help distinguish a broad improvement from one that applies to a single workflow.
 
@@ -91,7 +91,7 @@ Record human responses separately from automated test fixtures. Assess the resul
 
 ### Name DNA style comparison
 
-The [style fixtures](../benchmarks/style-briefs.json) pair Name DNA with inspiration-guided Markov on the same examples, filters, and seeds, with the default corpora disabled. They cover short character names, lyrical fantasy place names, and Hindi given names in Devanagari, including a two-example case with the Studio’s default minimum length. The review form asks how well each list fits the examples and the brief. Reviewers can skip the Hindi pronunciation rating if they do not speak the language.
+The [style fixtures](../benchmarks/style-briefs.json) pair Name DNA with inspiration-guided Markov on the same examples, filters, and seeds, with the default corpora disabled. They cover short character names, lyrical fantasy place names, and Hindi given names in Devanagari, including a two-example case with the Studio’s default minimum length. The form asks how well each list fits the examples and brief, then measures resemblance to the example names separately. The summary reports that style rating when supplied. Reviewers can skip style and pronunciation ratings when they cannot assess the language.
 
 ```sh
 npm run --silent benchmark -- --suite style --label guided-markov --style-control --lexical-packs --without-timing > style-control.json

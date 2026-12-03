@@ -11,9 +11,9 @@ const packet = { packet: 'synthetic-resume-test', trials: [
   ] },
 ] }
 
-async function fixture(path: string) {
+async function fixture(path: string, data: unknown = packet) {
   const template = await readFile(new URL('../../benchmarks/human-review.html', import.meta.url), 'utf8')
-  await writeFile(path, template.replace('{"packet":"","trials":[]}', JSON.stringify(packet)))
+  await writeFile(path, template.replace('{"packet":"","trials":[]}', JSON.stringify(data)))
   return pathToFileURL(path).href
 }
 
@@ -97,6 +97,57 @@ test('can finish and download a review when document storage is unavailable', as
   expect((await download).suggestedFilename()).toBe('nonameclature-review-synthetic-resume-test-synthetic-storage-blocked.json')
 })
 
+test('downloads only finished pairs and keeps independent style ratings when resuming offline', async ({ page, context }, info) => {
+  const stylePacket = { ...packet, packet: 'synthetic-partial-review', trials: [
+    { ...packet.trials[0], words: 'Mira, Linden', style: true }, packet.trials[1],
+  ] }
+  const url = await fixture(info.outputPath('review.html'), stylePacket)
+  await page.setViewportSize({ width: 320, height: 720 })
+  await context.setOffline(true)
+  await page.goto(url)
+  const code = page.getByLabel('Reviewer code')
+  await expect(code).toHaveValue(/^review-[a-f0-9]{12}$/)
+  const reviewer = await code.inputValue()
+  await start(page)
+  const partial = page.getByRole('button', { name: 'Download ratings so far', exact: true })
+  const firstNames = await page.getByRole('listitem').allTextContents()
+  const first = stylePacket.trials[0].lists.find(list => list.names[0] === firstNames[0])!
+  const second = stylePacket.trials[0].lists.find(list => list.id !== first.id)!
+  for (const [level, style] of [['2', '4'], ['3', 'na']]) {
+    await expect(partial).toHaveCount(0)
+    for (const choice of await page.locator('select').all()) await choice.selectOption(level)
+    await page.getByLabel('How closely do the names match the style of the examples?').selectOption(style)
+    await page.getByRole('button', { name: 'Continue to recall' }).click()
+    await page.getByRole('button', { name: 'Save and continue' }).click()
+  }
+  await expect(page.getByRole('heading', { name: 'Brief 2 of 2 · List 1' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(partial).toBeFocused()
+  const pending = page.waitForEvent('download')
+  await page.keyboard.press('Enter')
+  const file = await pending
+  expect(file.suggestedFilename()).toBe('nonameclature-review-synthetic-partial-review-' + reviewer + '-partial.json')
+  const returned = JSON.parse(await readFile(await file.path(), 'utf8'))
+  expect(returned).toEqual({ format: 1, packet: stylePacket.packet, reviewer, completedBriefs: ['first'], ratings: {
+    [first.id]: { relevance: 2, pronunciation: 2, diversity: 2, wordplay: null, styleFit: 4, recall: [] },
+    [second.id]: { relevance: 3, pronunciation: 3, diversity: 3, wordplay: null, styleFit: null, recall: [] },
+  } })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await page.reload()
+  await expect(code).toHaveValue(reviewer)
+  await start(page)
+  await expect(page.getByRole('heading', { name: 'Brief 2 of 2 · List 1' })).toBeFocused()
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  const finalPending = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download ratings', exact: true }).click()
+  const finished = JSON.parse(await readFile(await (await finalPending).path(), 'utf8'))
+  expect(finished.completedBriefs).toBeUndefined()
+  expect(finished.ratings).toEqual(returned.ratings)
+})
+
 test('publishes anonymous review forms and resumes a hosted review offline', async ({ page, context, request }) => {
   const routes = ['general', 'vocabulary', 'style', 'pronunciation']
   const root = new URL('../../dist/review/', import.meta.url)
@@ -122,7 +173,8 @@ test('publishes anonymous review forms and resumes a hosted review offline', asy
   await page.goto('/')
   await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
   await context.setOffline(true)
-  await page.goto('/review/')
+  await page.getByRole('link', { name: 'Help', exact: true }).click()
+  await page.getByRole('link', { name: 'Take a blind naming review', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Blind naming reviews' })).toBeVisible()
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
   await page.getByRole('link', { name: 'Spelling and pronunciation' }).click()

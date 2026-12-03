@@ -93,5 +93,9 @@ export function Help() {
       <p>In <strong>Saved names</strong>, choose up to four names and select <strong>Research shortlist</strong>. Choose the sources and review the queries before selecting <strong>Check public records</strong>. Missing records leave availability and trademark clearance unverified.</p>
       <p>In a result’s details, open <strong>Research this name → Social search</strong>. Select <strong>Search public profiles</strong> to look up the candidate on Bluesky and Mastodon.social. Use the platform links to continue your research. An empty search leaves account availability unverified.</p>
     </section>
+    <section aria-labelledby="help-review">
+      <h2 id="help-review">Help evaluate name suggestions</h2>
+      <p>Rate two anonymous lists for a brief and see which names you remember. You can download ratings for any completed brief. <a href="./review/">Take a blind naming review</a></p>
+    </section>
   </article>
 }

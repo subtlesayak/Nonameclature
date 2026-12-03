@@ -11,7 +11,7 @@ const key = {
   format: 1, packet,
   versions: { before: 'control', after: 'new', sameA: 'control', sameB: 'new', missing: 'control', single: 'new' },
   trials: [
-    { id: 'wordplay', language: 'en', wordplay: true,
+    { id: 'wordplay', language: 'en', wordplay: true, style: true,
       lists: [{ id: 'after', names: ['Arbor'] }, { id: 'before', names: ['Fern', 'Cedar'] }] },
     { id: 'identical', language: 'en', wordplay: false,
       lists: [{ id: 'sameA', names: ['Mira'] }, { id: 'sameB', names: ['Mira'] }] },
@@ -35,7 +35,7 @@ let directory: string
 beforeEach(() => { directory = mkdtempSync(join(tmpdir(), 'nonameclature-review-test-')) })
 afterEach(() => rmSync(directory, { recursive: true, force: true }))
 
-function runSummary(...reviews: ReturnType<typeof response>[]) {
+function runSummary(...reviews: unknown[]) {
   const save = (filename: string, input: unknown) => {
     const path = join(directory, filename)
     writeFileSync(path, JSON.stringify(input))
@@ -78,5 +78,34 @@ describe('blind review summary', () => {
     const incorrect = runSummary({ ...response('synthetic-one', true), packet: 'wrong-packet' })
     expect(incorrect.status).toBe(1)
     expect(incorrect.stderr).toMatch(/Wrong packet/)
+  })
+
+  it('summarizes complete pairs from partial reviews and reports style separately', () => {
+    const full = response('synthetic-full', false)
+    const partial = response('synthetic-pair', true)
+    const run = runSummary(full, { ...partial, completedBriefs: ['wordplay'], ratings: {
+      before: { ...partial.ratings.before, styleFit: 1 },
+      after: { ...partial.ratings.after, styleFit: 4 },
+    } })
+    expect(run.status, run.stderr).toBe(0)
+    const summary = JSON.parse(run.stdout)
+    expect(summary).toMatchObject({ reviewers: 2, partialReviews: 1 })
+    expect(summary.comparison.overall.metrics.styleFit).toEqual({
+      count: 1, baselineHigher: 0, candidateHigher: 1, tied: 0, meanChange: 3,
+    })
+    expect(summary.versions.map((entry: { metrics: { styleFit: unknown } }) => entry.metrics.styleFit))
+      .toEqual([{ count: 1, mean: 1 }, { count: 1, mean: 4 }])
+    expect(summary.comparison.byBrief.map((entry: { completedReviews: number }) => entry.completedReviews)).toEqual([2, 1, 1])
+  })
+
+  it('rejects partial files with a missing rating, an extra list, or an unknown brief', () => {
+    const full = response('synthetic-bad-partial', true)
+    const partial = { ...full, completedBriefs: ['wordplay'] }
+    expect(runSummary({ ...partial, ratings: { before: full.ratings.before } }).stderr).toMatch(/Missing or invalid rating/)
+    expect(runSummary(partial).stderr).toMatch(/Ratings do not match the completed briefs/)
+    expect(runSummary({ ...partial, completedBriefs: ['unknown'] }).stderr).toMatch(/Invalid completed briefs/)
+    expect(runSummary({ ...partial, ratings: {
+      before: { ...full.ratings.before, styleFit: 5 }, after: full.ratings.after,
+    } }).stderr).toMatch(/Missing or invalid rating/)
   })
 })

@@ -15,6 +15,7 @@
   textarea { resize: vertical; }
   :focus-visible { outline: 3px solid #246852; outline-offset: 3px; }
   button { background: #174634; color: #fff; cursor: pointer; }
+  button.secondary { background: transparent; color: #174634; }
   ol { display: flex; padding: 0; list-style: none; gap: .45rem; flex-wrap: wrap; }
   li { background: #e9efe8; padding: .4rem .65rem; border-radius: .35rem; overflow-wrap: anywhere; }
   small { font-weight: normal; color: #3c5548; }
@@ -63,7 +64,9 @@
           if (metric === 'wordplay' && !trial.wordplay || metric === 'diversity' && list.names.length < 2) return value === null
           return metric === 'pronunciation' && value === null || Number.isInteger(value) && value >= 0 && value <= 4
         })
-        return valid ? [list.id, rating] : null
+        const styleFit = rating.styleFit
+        const validStyle = styleFit === undefined || trial.style && (styleFit === null || Number.isInteger(styleFit) && styleFit >= 0 && styleFit <= 4)
+        return valid && validStyle ? [list.id, rating] : null
       })
       if (entries.includes(null)) return null
       return { nextList: saved.nextList, ratings: Object.fromEntries(entries) }
@@ -103,7 +106,7 @@
   }
 
   function start() {
-    element('p', 'Read each brief and rate two lists. After each list, enter the names you remember. Keep each list on screen long enough to read it once aloud or silently.')
+    element('p', 'Read each list once, aloud or silently, and rate it against the brief. Then enter the names you remember. You can download your ratings after completing any brief.')
     const recentReviewer = readStorage(recentReviewerKey)
     if (storageAvailable) element('p', 'Completed lists are saved in this browser. Reopen the same form and use the same reviewer code to continue.')
     const { node, submit } = form('Start or resume review', data => {
@@ -116,12 +119,14 @@
       showList()
     })
     const label = element('label', 'Reviewer code', node)
-    element('small', 'Use a code of your choice with 2 to 32 letters, digits, hyphens, or underscores.', label)
+    element('small', 'Keep this code to resume, or use a code you were given. Use 2 to 32 letters, digits, hyphens, or underscores.', label)
     const input = element('input', '', label)
     input.name = 'reviewer'
-    input.value = recentReviewer ?? ''
+    input.value = recentReviewer ?? 'review-' + Array.from(crypto.getRandomValues(new Uint8Array(6)), byte => byte.toString(16).padStart(2, '0')).join('')
     input.pattern = '[A-Za-z0-9_\\-]{2,32}'
     input.required = true
+    input.autocomplete = 'off'
+    input.spellcheck = false
     submit()
   }
 
@@ -148,6 +153,7 @@
       const { submit } = form('Continue', advance)
       element('p', 'This list returned zero names.')
       submit()
+      offerPartialDownload()
       return
     }
     const names = element('ol')
@@ -158,10 +164,13 @@
         const value = data.get(metric)
         rating[metric] = value === null || value === 'na' ? null : Number(value)
       }
+      if (data.has('styleFit')) rating.styleFit = data.get('styleFit') === 'na' ? null : Number(data.get('styleFit'))
       recall(list, rating)
     })
     question(node, 'relevance', trial.style ? 'Fit to the example style and brief' : 'Creative fit for the brief',
       ['Unrelated', 'Weak link', 'Some fit', 'Strong fit', 'Strong and inventive'])
+    if (trial.style) question(node, 'styleFit', 'How closely do the names match the style of the examples?',
+      ['No resemblance', 'Slight resemblance', 'Some resemblance', 'Close match', 'Very close match'], true)
     question(node, 'pronunciation', 'Ease of saying the names in ' + new Intl.DisplayNames(['en'], { type: 'language' }).of(trial.language),
       ['Very hard', 'Mostly hard', 'Mixed', 'Mostly easy', 'Consistently easy'], true)
     if (list.names.length > 1) question(node, 'diversity', 'Variety of naming ideas',
@@ -169,6 +178,7 @@
     if (trial.wordplay) question(node, 'wordplay', 'How recognizable is the wordplay?',
       ['None recognizable', 'Mostly unclear', 'Some recognizable', 'Mostly clear', 'Clear and apt'])
     submit()
+    offerPartialDownload()
   }
 
   function recall(list, rating) {
@@ -187,6 +197,7 @@
     input.maxLength = 500
     input.spellcheck = false
     submit()
+    offerPartialDownload()
   }
 
   function advance() {
@@ -197,16 +208,32 @@
 
   function finish() {
     heading('Review ready to download')
-    element('p', 'Download your ratings and return the JSON file to the study organizer.')
-    const button = element('button', 'Download ratings')
+    element('p', 'Download your ratings and share the JSON file with the person who invited you.')
+    downloadButton('Download ratings', { ratings })
+  }
+
+  function offerPartialDownload() {
+    const completed = new Set(order.slice(0, nextList).map(({ list }) => list.id))
+    const briefs = packet.trials.filter(trial => trial.lists.every(list => completed.has(list.id)))
+    const answers = Object.fromEntries(briefs.flatMap(trial => trial.lists.filter(list => Object.hasOwn(ratings, list.id))
+      .map(list => [list.id, ratings[list.id]])))
+    if (Object.keys(answers).length === 0) return
+    element('p', 'You can stop here and download ratings for the briefs you’ve finished.')
+    downloadButton('Download ratings so far', { ratings: answers, completedBriefs: briefs.map(brief => brief.id) }).className = 'secondary'
+  }
+
+  function downloadButton(label, answers) {
+    const button = element('button', label)
+    button.type = 'button'
     button.addEventListener('click', () => {
-      const url = URL.createObjectURL(new Blob([JSON.stringify({ format: 1, packet: packet.packet, reviewer, ratings }, null, 2)], { type: 'application/json' }))
+      const url = URL.createObjectURL(new Blob([JSON.stringify({ format: 1, packet: packet.packet, reviewer, ...answers }, null, 2)], { type: 'application/json' }))
       const link = document.createElement('a')
-      link.download = 'nonameclature-review-' + packet.packet + '-' + reviewer + '.json'
+      link.download = 'nonameclature-review-' + packet.packet + '-' + reviewer + (answers.completedBriefs ? '-partial' : '') + '.json'
       link.href = url
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     })
+    return button
   }
 
   start()

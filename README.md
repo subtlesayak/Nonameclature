@@ -175,6 +175,7 @@ For an engine release, set the version in [the engine package manifest](packages
 
 ## Project notes and license
 
+- [Take a blind naming review](https://subtlesayak.github.io/Nonameclature/review/)
 - [Architecture and tests](docs/architecture.md)
 - [Lexical packs and attribution](docs/lexical-packs.md)
 - [Naming quality benchmark](docs/quality-benchmark.md)

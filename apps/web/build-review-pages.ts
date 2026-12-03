@@ -53,7 +53,7 @@ export function buildReviewPages(outDir: string) {
       <ul class="guide-list">
 ${reviewLinks}
       </ul>
-      <p>When you finish, download your ratings and send the JSON file to whoever shared the review. To continue later, open the same form in the same browser and use the same reviewer code.</p>
+      <p>Finish both lists for any brief to download your ratings. Share the JSON file with the person who invited you. To continue later, reopen the form in the same browser with the same reviewer code.</p>
     </main>
   </body>
 </html>
