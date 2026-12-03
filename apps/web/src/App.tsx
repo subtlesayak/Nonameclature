@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
-import { BookOpen, ChevronDown, Circle, Command, FlaskConical, GitBranch, Sparkles, Square } from 'lucide-react'
+import { BookOpen, ChevronDown, Circle, Command, FlaskConical, Sparkles, Square } from 'lucide-react'
 import { analyzeNameDna, familyMembersLimit, familyNamesLimit, methods, type Dataset, type Mode, type NameDnaInput, type Result, type Settings, type WordplayMode } from '../../../packages/core/index.ts'
 import { activeDatasets, datasets } from '../../../packages/datasets/index.ts'
 import { corpusSelectionChanged, nextSeed, type Batch, type HistoryEntry, type ResultView } from './batches.ts'
@@ -443,10 +443,8 @@ export function App() {
                 <div className="mode-buttons">
                   {modes.map(mode => <button type="button" key={mode} aria-pressed={!familyMethod && studio.settings.mode === mode}
                     onClick={() => studio.setMode(mode)}>{mode}</button>)}
-                  <button type="button" className="family-mode" aria-pressed={familyMethod}
-                    onClick={() => studio.setSettings({ method: 'family' })}>
-                    <GitBranch size={15} aria-hidden="true" /> Family Tree
-                  </button>
+                  <button type="button" aria-pressed={familyMethod}
+                    onClick={() => studio.setSettings({ method: 'family' })}>Family Tree</button>
                 </div>
               </fieldset>
               <div className="field-grid basic-options">
