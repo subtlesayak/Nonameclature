@@ -52,9 +52,9 @@ export function Help() {
       <p>For optional meaning-based ranking, download <strong>English Semantic Model</strong> from <strong>Corpora → Lexical packs</strong> and select <strong>Use local semantic ranking</strong>. Supported English words are scored on this device, even offline.</p>
     </section>
     <section aria-labelledby="help-presets">
-      <h2 id="help-presets">Mix name data presets</h2>
-      <p>Open <strong>Corpora → Name data presets</strong>. Search for a theme or word, such as <em>birds</em> or <em>Tokyo</em>. Select <strong>Use in Markov</strong> to make that your only training list and return to Studio. Your own inspiration words still shape the names. Select <strong>Generate names</strong>.</p>
-      <p>To mix lists, select <strong>Include</strong> on several presets. Use <strong>Included only</strong> to see the current mix. The presets work offline.</p>
+      <h2 id="help-presets">Generate names from presets</h2>
+      <p>In <strong>Studio</strong>, select <strong>Browse presets</strong>. Pick one or more training lists, such as <em>Indian given names</em> or <em>Birds</em>, then select <strong>Generate from presets</strong>. This works offline and keeps your Studio draft. Use <strong>Generate again</strong> above the results for another batch from the same lists.</p>
+      <p>To combine a preset with your inspiration words or use your own filters, open <strong>Corpora → Name data presets</strong> and choose <strong>Use in Markov</strong>. To set up a custom mix, select <strong>Include</strong> on several lists. Use <strong>Included only</strong> to review the mix.</p>
     </section>
     <section aria-labelledby="help-corpus">
       <h2 id="help-corpus">Generate from your own corpus</h2>

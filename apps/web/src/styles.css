@@ -165,6 +165,7 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
 .align-start { justify-self: start; }
 .generate { min-height: 47px; font-size: .95rem; }
 .generate-mobile { display: none; }
+.studio-quick-actions { display: flex; gap: .45rem; }
 .method-guide { margin-block-start: -.6rem; font-size: .8rem; }
 .method-suggestion { margin-block-start: -.55rem; }
 .method-suggestion button { margin-inline-end: .3rem; }
@@ -319,6 +320,17 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
 .dialog-header h2 { font-size: 1.08rem; margin: 0; font-weight: 660; letter-spacing: -.03em; }
 .dialog-content, .detail-body, .detail-preview { padding: 1rem; }
 .dialog-content p, .detail-preview p, .detail-body p { color: var(--muted); font-size: .86rem; margin: 0; }
+.quick-preset-form { gap: .65rem; }
+.quick-preset-options {
+  max-height: clamp(6rem, 100dvh - 26rem, 16rem); overflow-y: auto;
+  border: 1px solid var(--line); border-radius: .48rem;
+}
+.quick-preset-options label { min-height: 44px; padding: .4rem .65rem; cursor: pointer; }
+.quick-preset-options label + label { border-top: 1px solid var(--line); }
+.quick-preset-options label:has(input:checked) { background: var(--soft); }
+.quick-preset-options input { flex: none; }
+.quick-preset-options p { padding: .7rem; }
+.quick-preset-footer { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; justify-content: space-between; }
 .history-content { display: grid; gap: .65rem; }
 .history-list { display: grid; gap: .4rem; padding: 0; margin: 0; list-style: none; }
 .history-list .button {
@@ -389,6 +401,7 @@ input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; }
   .hero-pattern { width: 48%; opacity: .28; }
   .studio-layout, .saved-layout, .corpus-layout { grid-template-columns: minmax(0, 1fr); }
   .generate-mobile { display: inline-flex; }
+  .studio-quick-actions > .button { flex: 1 1 0; padding-inline: .45rem; }
   .generate-desktop { display: none; }
   .result-actions { width: 100%; }
   .menu[open] { flex-basis: 100%; min-width: 0; }

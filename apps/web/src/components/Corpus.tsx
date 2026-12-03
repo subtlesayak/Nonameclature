@@ -1,15 +1,14 @@
 import { useMemo, useRef, useState } from 'react'
 import { BookOpen, ChevronDown, FileUp, X } from 'lucide-react'
 import type { Dataset } from '../../../../packages/core/types.ts'
-import { importCorpus, importCorpusColumn, maxCorpusFileSize, parseCorpusCsv, presetCategories, studioDatasets, themedPresets, type PresetCategory } from '../../../../packages/datasets/index.ts'
-import { corpusDraftFor } from '../corpus-library.ts'
+import { importCorpus, importCorpusColumn, maxCorpusFileSize, parseCorpusCsv, presetCategories, type PresetCategory } from '../../../../packages/datasets/index.ts'
+import { corpusDraftFor, matchesPreset, presetCatalog, presetSearchText } from '../corpus-library.ts'
 import { useStudio } from '../store.ts'
 import { CorpusCombinations } from './CorpusCombinations.tsx'
 import { Dialog } from './Dialog.tsx'
 import { LexicalPacks } from './LexicalPacks.tsx'
 
 const presetGroups = Object.entries(presetCategories) as [PresetCategory, string][]
-const searchText = (value: string) => value.toLowerCase().normalize('NFD').replace(/(?<=\p{Script=Latin})\p{M}+/gu, '')
 const nameHeaders = new Set(['name', 'names', 'full name', 'first name', 'given name', 'word', 'words'])
 type CsvImport = { editorId: string; rows: string[][]; filename: string; columns: number; column: number; hasHeader: boolean }
 
@@ -38,22 +37,16 @@ export function Corpus({ notify, usePreset, generationDisabled }: {
       return { error: error instanceof Error ? error.message : 'Unable to read this column.' }
     }
   }, [csv])
-  const source = [
-    ...[...studioDatasets, ...customCorpora].map(dataset => ({ category: 'studio' as const, dataset })),
-    ...themedPresets,
-  ]
+  const source = [...presetCatalog, ...customCorpora.map(dataset => ({ category: 'studio' as const, dataset }))]
   const total = source.reduce((sum, { dataset }) => sum + (weights[dataset.id] ?? 0), 0)
   const included = source.filter(({ dataset }) => (weights[dataset.id] ?? 0) > 0).length
-  const normalizedQuery = searchText(query.trim())
-  const keywords = normalizedQuery.split(/\s+/u)
+  const normalizedQuery = presetSearchText(query)
   const filtered = filter !== 'all' || !!normalizedQuery
-  const matches = source.filter(({ category, dataset }) => {
+  const matches = source.filter(item => {
+    const { category, dataset } = item
     if (filter === 'included' && !(weights[dataset.id] > 0)) return false
     if (filter !== 'all' && filter !== 'included' && filter !== category) return false
-    if (!normalizedQuery) return true
-    const labels = searchText(dataset.name + ' ' + presetCategories[category])
-    return keywords.every(term => labels.includes(term))
-      || dataset.words.some(word => searchText(word.replaceAll('_', ' ')) === normalizedQuery)
+    return matchesPreset(item, normalizedQuery)
   })
   const weighted = settings.mix === 'weighted'
 

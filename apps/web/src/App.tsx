@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { BookOpen, ChevronDown, Circle, Command, FlaskConical, Sparkles, Square } from 'lucide-react'
-import { analyzeNameDna, familyMembersLimit, familyNamesLimit, methods, namingModes, type Dataset, type Mode, type NameDnaInput, type Result, type Settings, type WordplayMode } from '../../../packages/core/index.ts'
+import { analyzeNameDna, defaultSettings, familyMembersLimit, familyNamesLimit, methods, namingModes, type Dataset, type Mode, type NameDnaInput, type Result, type Settings, type WordplayMode } from '../../../packages/core/index.ts'
 import { activeDatasets, datasets } from '../../../packages/datasets/index.ts'
 import { corpusSelectionChanged, generationDraftKey, nextSeed, type Batch, type HistoryEntry, type ResultView } from './batches.ts'
 import { Advanced } from './components/Advanced.tsx'
@@ -13,6 +13,7 @@ import { NameDna } from './components/NameDna.tsx'
 import { NameDetails } from './components/NameDetails.tsx'
 import { AIDialog, CollectionDialog, ShareDialog } from './components/OptionsDialogs.tsx'
 import { methodPack, PackSuggestion } from './components/PackSuggestion.tsx'
+import { PresetPicker } from './components/PresetPicker.tsx'
 import { Results, Saved, SharedNames } from './components/Results.tsx'
 import { WordplayLab } from './components/WordplayLab.tsx'
 import { WorkspaceBackup } from './components/WorkspaceBackup.tsx'
@@ -80,7 +81,7 @@ const mastheads = {
   help: { title: 'How to use Nonameclature', description: 'Generate names, train on your own words, and share a shortlist.' },
 }
 type View = typeof tabs[number]['key']
-type Overlay = 'collection' | 'ai' | 'history' | 'workspace' | null
+type Overlay = 'collection' | 'ai' | 'history' | 'workspace' | 'presets' | null
 const helpHref = '?view=help'
 const isHelpLocation = () => new URLSearchParams(window.location.search).get('view') === 'help'
 const isShareHash = (hash: string) => hash.startsWith('#config=') || hash.startsWith('#names=')
@@ -132,10 +133,13 @@ export function App() {
   const variation = generator.variation?.view === resultView ? generator.variation.batch : undefined
   const pastBatch = resultView !== 'shared' && historical && !!historical.wordplayMode === (resultView === 'wordplay') ? historical : undefined
   const liveBatch = generator.batches[resultView]
+  const presetBatch = liveBatch?.presetRun ? liveBatch.batch : undefined
+  const presetIds = presetBatch ? Object.keys(presetBatch.weights) : []
   const shown = variation ?? pastBatch ?? liveBatch?.batch
   const busyHere = generator.runningView === resultView
   const selectionDisabled = !ready || selectionSaving
   const generationDisabled = selectionDisabled || generator.busy
+  const presetDisabled = selectionDisabled || (generator.busy && !generator.automatic)
   const familyMethod = studio.settings.method === 'family'
   const [firstSuggestion, nextSuggestion] = methodSuggestions[studio.settings.mode] ?? methodSuggestions.Project
   const suggestedMethod = studio.settings.method === firstSuggestion.method ? nextSuggestion : firstSuggestion
@@ -145,7 +149,7 @@ export function App() {
   const dnaAnalysis = useMemo(() => currentDna && analyzeNameDna(currentDna), [currentDna])
   const needsDnaExamples = dnaMethod && !dnaAnalysis?.usable
   const statusText = helpOpen ? '' : status.text
-  const previousBatch = liveBatch && !pastBatch && !variation && resultView !== 'shared' && (
+  const previousBatch = liveBatch && !presetBatch && !pastBatch && !variation && resultView !== 'shared' && (
     liveBatch.draftKey !== generationDraftKey({
       settings: studio.settings, semanticRanking: studio.semanticRanking, nameDna: currentDna,
       familyNames: studio.familyNames, wordplayMode: resultView === 'wordplay' ? wordplayMode : undefined,
@@ -168,20 +172,21 @@ export function App() {
     requestAnimationFrame(() => document.getElementById('results-title')?.focus())
   }
   function generate(settings: Settings, weights: Record<string, number>, custom?: readonly Dataset[],
-    { automatic = false, record = false, familyNames, view = 'studio', draftSettings }:
-      { automatic?: boolean; record?: boolean; familyNames?: string; view?: 'studio' | 'shared'; draftSettings?: Settings } = {}) {
+    { automatic = false, record = false, familyNames, view = 'studio', draftSettings, presetRun = false }:
+      { automatic?: boolean; record?: boolean; familyNames?: string; view?: 'studio' | 'shared'; draftSettings?: Settings; presetRun?: boolean } = {}) {
     if (view === 'studio') initialRun.current = true
     const workspace = useStudio.getState()
     setHistorical(undefined)
     generator.run({ type: 'generate', settings, datasets: activeDatasets(weights, custom),
-      semanticRanking: workspace.semanticRanking,
+      semanticRanking: !presetRun && workspace.semanticRanking,
       nameDna: settings.method === 'dna' && view === 'studio' ? dnaInput(workspace.nameDna, workspace.collections[0].items) : undefined,
       familyNames: settings.method === 'family' ? familyNames : undefined }, {
       view,
       automatic,
       draftSettings,
+      presetRun,
       onComplete: batch => {
-        if (view === 'studio') lastCompletedSeed.current = batch.settings.seed
+        if (view === 'studio' && !presetRun) lastCompletedSeed.current = batch.settings.seed
         if (record) useStudio.getState().recordBatch(batch)
         announceBatch(batch)
       },
@@ -301,6 +306,17 @@ export function App() {
       record: true, familyNames: studio.familyNames, draftSettings,
     })
     return true
+  }
+  function runPresets(ids: string[], repeatSeed?: string) {
+    if (presetDisabled || !ids.length) return
+    const seed = repeatSeed === undefined ? studio.settings.seed : studio.seedLocked ? repeatSeed : nextSeed(repeatSeed)
+    const weights = Object.fromEntries(ids.map(id => [id, 100]))
+    setOverlay(null)
+    setSharedNames(undefined)
+    clearShareHash()
+    generator.dismissVariation()
+    generate({ ...defaultSettings, method: 'markov', seed }, weights, undefined, { record: true, presetRun: true })
+    focusResults()
   }
   async function saveSelection(save: () => Promise<boolean>) {
     const focused = document.activeElement
@@ -437,8 +453,10 @@ export function App() {
     setDetails(null)
     setSharedNames(undefined)
     navigate(resultView === 'shared' ? 'studio' : resultView)
-    const settings = resultView === 'shared' && sharedConfiguration ? sharedConfiguration.settings : studio.settings
-    const weights = resultView === 'shared' && sharedConfiguration ? sharedConfiguration.weights : studio.weights
+    const sharedOrigin = resultView === 'shared' ? sharedConfiguration : undefined
+    const presetOrigin = !pastBatch ? presetBatch : undefined
+    const settings = sharedOrigin?.settings ?? presetOrigin?.settings ?? studio.settings
+    const weights = sharedOrigin?.weights ?? presetOrigin?.weights ?? studio.weights
     const custom = resultView === 'shared' ? undefined : studio.customCorpora
     generator.run({ type: 'mutate', name: item.name, settings, datasets: activeDatasets(weights, custom) }, {
       view: resultView,
@@ -451,10 +469,12 @@ export function App() {
 
   const resultPanel = <Results
     title={variation ? <>Variations of <bdi>{variation.variationOf}</bdi></> : pastBatch ? 'Past results'
-      : resultView === 'wordplay' ? 'Wordplay results' : shown?.settings.method === 'family' ? 'Family name ideas' : undefined}
+      : resultView === 'wordplay' ? 'Wordplay results' : presetBatch ? 'Preset names'
+        : shown?.settings.method === 'family' ? 'Family name ideas' : undefined}
     description={pastBatch && !variation
       ? `Seed ${pastBatch.settings.seed || '(empty)'}${pastBatch.usedCustom ? ' · Custom corpus used' : ''}`
       : previousBatch ? 'Showing the previous batch. Generate again to use your current selections.'
+        : presetBatch && !variation ? datasets.filter(dataset => presetIds.includes(dataset.id)).map(dataset => dataset.name).join(' · ')
         : shown?.settings.method === 'dna' && shown.results.length < shown.settings.count
         ? 'For more names, add examples in the same script, try a more flexible style, or relax a filter.' : syllableSuggestion ?? joinSuggestion}
     items={(busyHere ? generator.preview : undefined) ?? shown?.results ?? []} favorite={studio.collections[0]}
@@ -462,6 +482,7 @@ export function App() {
     busy={busyHere} error={generator.requestView === resultView ? generator.error : ''}
     hasBatch={!!shown} view={layout} setView={setLayout}
     openHistory={() => setOverlay('history')}
+    repeat={presetBatch && !variation && !pastBatch ? () => runPresets(presetIds, presetBatch.settings.seed) : undefined}
     back={variation || pastBatch ? () => {
       if (variation) generator.dismissVariation()
       else setHistorical(undefined)
@@ -559,7 +580,11 @@ export function App() {
               const submitter = (event.nativeEvent as SubmitEvent).submitter
               if (run() && submitter?.classList.contains('generate-mobile') && submitter.getClientRects().length) focusResults()
             }}>
-              {generateButton('mobile')}
+              <div className="studio-quick-actions">
+                {generateButton('mobile')}
+                <button type="button" className="button secondary" disabled={presetDisabled}
+                  onClick={() => setOverlay('presets')}>Browse presets</button>
+              </div>
               <fieldset className="mode-picker" disabled={selectionDisabled}>
                 <legend>What are you naming?</legend>
                 <div className="mode-buttons">
@@ -673,6 +698,7 @@ export function App() {
     {sharing && <ShareDialog close={() => setSharing(undefined)} settings={sharing.batch.settings}
       weights={sharing.batch.weights} copy={copy} names={sharing.kind === 'names' ? sharing.batch.results.map(result => result.name) : undefined} />}
     {overlay === 'workspace' && <WorkspaceBackup close={() => setOverlay(null)} restore={replaceWorkspace} />}
+    {overlay === 'presets' && <PresetPicker initial={presetIds} close={() => setOverlay(null)} generate={runPresets} disabled={presetDisabled} />}
     {overlay === 'history' && <History entries={studio.history} close={() => setOverlay(null)} clear={() => {
       studio.clearHistory()
       setHistorical(undefined)

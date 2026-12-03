@@ -5,7 +5,7 @@ import { localCorpora } from './corpus-library.ts'
 import type { WorkerRequest, WorkerResponse, WorkerTask } from './generation.worker.ts'
 
 // Keep private draft inputs outside the batch used by history, exports, and share links.
-type LiveBatch = { batch: Batch; draftKey: string; kind: WorkerTask['type'] }
+type LiveBatch = { batch: Batch; draftKey: string; kind: WorkerTask['type']; presetRun: boolean }
 
 export function useGeneration() {
   const instance = useRef<Worker | null>(null)
@@ -31,8 +31,9 @@ export function useGeneration() {
 
   useEffect(() => stop, [])
 
-  function run(task: WorkerTask, { automatic = false, onComplete, draftSettings = task.settings, view = task.type === 'wordplay' ? 'wordplay' : 'studio' }:
-    { automatic?: boolean; onComplete?: (batch: Batch) => void; draftSettings?: Settings; view?: ResultView } = {}) {
+  function run(task: WorkerTask, { automatic = false, onComplete, draftSettings = task.settings, presetRun = false,
+    view = task.type === 'wordplay' ? 'wordplay' : 'studio' }:
+    { automatic?: boolean; onComplete?: (batch: Batch) => void; draftSettings?: Settings; presetRun?: boolean; view?: ResultView } = {}) {
     if (active.current) stop()
     setPreview(undefined)
     setError('')
@@ -75,7 +76,7 @@ export function useGeneration() {
             familyNames: task.type === 'generate' ? task.familyNames : undefined,
             nameDna: task.type === 'generate' ? task.nameDna : undefined,
           })
-          setBatches(previous => ({ ...previous, [view]: { batch: completed, draftKey, kind: task.type } }))
+          setBatches(previous => ({ ...previous, [view]: { batch: completed, draftKey, kind: task.type, presetRun } }))
           setVariation(previous => previous?.view === view ? undefined : previous)
         }
         onComplete?.(completed)
