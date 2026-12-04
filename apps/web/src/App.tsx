@@ -98,6 +98,10 @@ function sidebarPreference(key: string, value?: string) {
   } catch { return null }
 }
 
+function samePresetLists(first: readonly string[], second: readonly string[]) {
+  return first.length === second.length && first.every(id => second.includes(id))
+}
+
 function dnaInput(draft: NameDnaDraft, favorites: readonly Result[]): NameDnaInput {
   return { examples: draft.examples, avoid: draft.avoid, adherence: draft.adherence,
     favorites: draft.learn ? favorites.slice(-24).reverse().map(item => item.name) : undefined }
@@ -151,6 +155,8 @@ export function App() {
   const presetBatch = liveBatch?.presetRun ? liveBatch.batch : undefined
   const presetIds = presetBatch ? Object.keys(presetBatch.weights) : []
   const shown = variation ?? pastBatch ?? liveBatch?.batch
+  const presetSelectionPending = resultView === 'studio' && studioPath === 'presets' && !!shown
+    && !pastBatch && !variation && selectedPresets.length > 0 && !samePresetLists(selectedPresets, presetIds)
   const busyHere = generator.runningView === resultView
   const selectionDisabled = !ready || selectionSaving
   const generationDisabled = selectionDisabled || generator.busy
@@ -343,7 +349,7 @@ export function App() {
   }
   function runPresets(ids: string[]) {
     if (presetDisabled || !ids.length) return
-    const repeatSeed = ids.length === presetIds.length && ids.every(id => presetIds.includes(id))
+    const repeatSeed = samePresetLists(ids, presetIds)
       ? presetBatch?.settings.seed : undefined
     const seed = repeatSeed === undefined ? studio.settings.seed : studio.seedLocked ? repeatSeed : nextSeed(repeatSeed)
     const weights = Object.fromEntries(ids.map(id => [id, 100]))
@@ -434,7 +440,7 @@ export function App() {
     generator.dismissVariation()
     chooseStudioPath('brief', true)
     navigate('studio')
-    setStatus(`Markov is ready with ${dataset.name}. Select Generate names.`)
+    setStatus(`Selected ${dataset.name} as the Markov training list. Select Generate names.`)
   }
   async function replaceWorkspace(workspace: Workspace) {
     generator.cancel()
@@ -510,8 +516,9 @@ export function App() {
         : shown?.settings.method === 'family' ? 'Family name ideas' : undefined}
     description={pastBatch && !variation
       ? `${pastBatch.variationOf ? `Variations of ${pastBatch.variationOf} · ` : ''}Seed ${pastBatch.settings.seed || '(empty)'}${pastBatch.usedCustom ? ' · Custom corpus used' : ''}`
+      : presetSelectionPending ? 'Showing the previous batch. Select Generate from presets to use your selection.'
       : previousBatch ? 'Showing the previous batch. Generate again to use your current selections.'
-        : presetBatch && !variation ? datasets.filter(dataset => presetIds.includes(dataset.id)).map(dataset => dataset.name).join(' · ')
+        : presetBatch && !variation ? `Trained only on ${datasets.filter(dataset => presetIds.includes(dataset.id)).map(dataset => dataset.name).join(' · ')}.`
         : shown?.settings.method === 'dna' && shown.results.length < shown.settings.count
         ? 'For more names, add examples in the same script, try a more flexible style, or relax a filter.' : syllableSuggestion ?? joinSuggestion}
     items={(busyHere ? generator.preview : undefined) ?? shown?.results ?? []} favorite={studio.collections[0]}

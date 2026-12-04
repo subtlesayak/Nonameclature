@@ -57,7 +57,7 @@ export function PresetPicker({ initial, close, generate, disabled }: {
       event.preventDefault()
       if (selected.length && !disabled) generate(selected)
     }}>
-      <p>Pick one list or mix several. Your Studio draft stays in place.</p>
+      <p>Generate names using one or more lists selected here.</p>
       <label>Search presets
         <input type="search" value={query} maxLength={80} placeholder="Indian names, birds, Tokyo…"
           onChange={event => setQuery(event.target.value)} />

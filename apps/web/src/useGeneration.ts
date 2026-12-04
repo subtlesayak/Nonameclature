@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { sanitizeSettings, type Result, type Settings } from '../../../packages/core/index.ts'
+import { sanitizeSettings, type Settings } from '../../../packages/core/index.ts'
 import { generationDraftKey, type Batch, type ResultView } from './batches.ts'
 import { localCorpora } from './corpus-library.ts'
 import type { WorkerRequest, WorkerResponse, WorkerTask } from './generation.worker.ts'
+import type { StudioResult } from './name-genealogy.ts'
 
 // Keep private draft inputs outside the batch used by history, exports, and share links.
 type LiveBatch = { batch: Batch; draftKey: string; kind: WorkerTask['type']; presetRun: boolean }
@@ -16,7 +17,7 @@ export function useGeneration() {
   const [error, setError] = useState('')
   const [batches, setBatches] = useState<Partial<Record<ResultView, LiveBatch>>>({})
   const [variation, setVariation] = useState<{ batch: Batch; view: ResultView }>()
-  const [preview, setPreview] = useState<Result[]>()
+  const [preview, setPreview] = useState<StudioResult[]>()
 
   function clearRequest() {
     if (active.current) window.clearTimeout(active.current.timer)
@@ -43,10 +44,11 @@ export function useGeneration() {
       const worker = instance.current ??= new Worker(new URL('./generation.worker.ts', import.meta.url), { type: 'module' })
       const id = ++sequence.current
       const settings = sanitizeSettings(task.type === 'wordplay' ? { ...task.settings, method: 'wordplay' } : task.settings)
+      const trainingLists = task.datasets.map(({ dataset }) => dataset.name)
       const receive = (message: WorkerResponse, stopWorker = false) => {
         if (active.current?.id !== message.id || instance.current !== worker) return
         if (message.type === 'preview') {
-          setPreview(message.results)
+          setPreview(message.results.map(item => item.method === 'markov' ? { ...item, trainingLists } : item))
           return
         }
         if (stopWorker) stop()
@@ -57,7 +59,6 @@ export function useGeneration() {
           setError(message.error)
           return
         }
-        const trainingLists = task.datasets.map(({ dataset }) => dataset.name)
         const completed: Batch = {
           settings,
           weights: Object.fromEntries(task.datasets.map(({ dataset, weight }) => [dataset.id, weight])),

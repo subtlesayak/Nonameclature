@@ -53,8 +53,8 @@ export function Help() {
     </section>
     <section aria-labelledby="help-presets">
       <h2 id="help-presets">Generate names from presets</h2>
-      <p>At the top of <strong>Studio</strong>, tick one or more presets such as <em>Indian given names</em> or <em>Birds</em>, then select <strong>Generate from presets</strong>. Open <strong>All presets</strong> to search the full list. This works offline and keeps your Studio draft. Use <strong>Generate again</strong> above the results for another batch, or <strong>Edit presets</strong> to change the mix.</p>
-      <p>To combine a preset with your inspiration words or use your own filters, open <strong>Corpora → Name data presets</strong> and choose <strong>Use in Markov</strong>. To set up a custom mix, select <strong>Include</strong> on several lists. Use <strong>Included only</strong> to review the mix.</p>
+      <p>At the top of <strong>Studio</strong>, tick one or more presets such as <em>Indian given names</em> or <em>Birds</em>, then select <strong>Generate from presets</strong>. The batch trains only on the checked presets. Use <strong>All presets</strong> to search the full catalog. Use <strong>Generate again</strong> above the results for another batch, or <strong>Edit presets</strong> to change the mix.</p>
+      <p>In <strong>Corpora → Name data presets</strong>, <strong>Include</strong> adds a list to the Name brief’s training mix. <strong>Use in Markov</strong> selects a single training list and keeps the inspiration words already in your brief. Use <strong>Included only</strong> to review the active lists.</p>
     </section>
     <section aria-labelledby="help-corpus">
       <h2 id="help-corpus">Generate from your own corpus</h2>

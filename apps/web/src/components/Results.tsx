@@ -3,6 +3,7 @@ import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { resultMethodName, type Result } from '../../../../packages/core/index.ts'
 import { inCollection, type Collection } from '../store.ts'
 import { exportNames, exportResults } from '../sharing.ts'
+import type { StudioResult } from '../name-genealogy.ts'
 import { Comparison } from './Comparison.tsx'
 import { Dialog } from './Dialog.tsx'
 
@@ -16,7 +17,7 @@ function closeMenu(target: HTMLElement) {
 }
 
 export function NameCard({ item, favorite, toggle, open, disabled = false, selection }: {
-  item: Result; favorite: boolean; toggle: () => void; open: () => void; disabled?: boolean; selection?: ReactNode
+  item: StudioResult; favorite: boolean; toggle: () => void; open: () => void; disabled?: boolean; selection?: ReactNode
 }) {
   return <article className="name-card">
     <div className="name-card-top">
@@ -26,7 +27,7 @@ export function NameCard({ item, favorite, toggle, open, disabled = false, selec
         aria-label={'Favorite ' + item.name} aria-pressed={favorite}><Bookmark size={18} fill={favorite ? 'currentColor' : 'none'} /></button>
     </div>
     <h3><bdi>{item.name}</bdi></h3>
-    <p dir="auto">{item.explanation}</p>
+    {(item.method !== 'markov' || item.sources.length > 0 || !item.trainingLists?.length) && <p dir="auto">{item.explanation}</p>}
     <div className="name-card-bottom">
       <span className="score"><span aria-hidden="true" /> {item.score}<span className="sr-only"> out of 100 heuristic score</span></span>
       <button type="button" className="icon-button quiet detail-button" aria-label={'View details for ' + item.name} onClick={open} disabled={disabled}><ArrowUpRight size={18} /></button>
@@ -69,7 +70,7 @@ export function ExportMenu({ results, exportWorkspace, share, shareNames }: {
 export function Results({ title = 'Suggested names', description, items, favorite, onToggle, onOpen, busy, error, hasBatch,
   view, setView, exportWorkspace, share, shareNames, openHistory, back, repeat, editPresets }: {
   title?: ReactNode; description?: string
-  items: Result[]; favorite: Collection | undefined; onToggle: (item: Result) => void; onOpen: (item: Result) => void
+  items: StudioResult[]; favorite: Collection | undefined; onToggle: (item: StudioResult) => void; onOpen: (item: StudioResult) => void
   busy: boolean; error: string; hasBatch: boolean; view: 'grid' | 'list'; setView: (view: 'grid' | 'list') => void
   exportWorkspace?: () => void; share?: () => void; shareNames?: () => void; openHistory: () => void; back?: () => void
   repeat?: () => void; editPresets?: () => void

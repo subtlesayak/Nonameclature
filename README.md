@@ -78,7 +78,7 @@ For optional meaning-based ranking, download **English Semantic Model** or **Mul
 
 ### Generate from your own corpus
 
-In Studio, pick one or more training lists and select **Generate from presets**. **All presets** lets you search by theme, preset name, or an exact training word. Select **Generate again** for another batch from the same lists or **Edit presets** to change the mix. For weights, custom lists, or inspiration words, use **Corpora → Name data presets** and choose **Use in Markov**.
+In Studio, pick one or more training lists and select **Generate from presets**. The batch uses only the presets checked in that panel. **All presets** lets you search by theme, preset name, or an exact training word. Select **Generate again** for another batch from the same lists or **Edit presets** to change the mix. For weights, custom lists, or inspiration words, use **Corpora → Name data presets** and choose **Use in Markov**.
 
 To mix lists, select **Include** on several presets. Set weights to change their influence, or switch to **Append words** or **Join by position** from Studio’s **Advanced controls**. Use **Included only** to review the mix.
 

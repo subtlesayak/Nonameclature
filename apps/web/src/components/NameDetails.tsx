@@ -30,6 +30,7 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
   const [searching, setSearching] = useState<keyof typeof researchTitles>()
   const references = researchLinks(item.name)
   const matches = [item.evidence, ...(item.contributingEvidence ?? [])].filter(match => !!match)
+  const trainingLists = [...new Set(item.trainingLists ?? [])]
   const evidence = matches.flatMap(match => match.form ? [{ form: match.form, source: match.source }] : [])
   const namedForm = item.evidence?.form
   const exactForm = namedForm && [namedForm.form, namedForm.native].some(form => form && normalize(form) === normalize(item.name))
@@ -64,7 +65,7 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
     <div className="detail-preview">
       <span className={'method method-' + item.method}>{resultMethodName(item)}</span>
       <div className={'type-preview font-' + font} dir="auto">{item.name}</div>
-      <p dir="auto">{item.explanation}</p>
+      {(item.method !== 'markov' || item.sources.length > 0 || !trainingLists.length) && <p dir="auto">{item.explanation}</p>}
       {matches.filter(match => !match.form).map(match => <p key={match.source + ':' + match.word}>
         {match.relation === 'metaphor'
           ? <>Metaphor for <bdi>{match.via}</bdi> · {sourceTitle(match.source)}. {match.gloss}</>
@@ -86,6 +87,10 @@ export function NameDetails({ item, close, mutate, copy, notify, collections, to
       </div>
     </div>
     <div className="detail-body stack">
+      {trainingLists.length > 0 && <section aria-labelledby="training-lists-title">
+        <h3 id="training-lists-title">Training lists used</h3>
+        <p>{trainingLists.map((list, index) => <span key={list}>{index > 0 ? ' · ' : ''}<bdi>{list}</bdi></span>)}</p>
+      </section>}
       {(item.method === 'family' || (item.method === 'markov' && !!item.sources.length)) && <section>
         <h3>{item.method === 'family' ? 'Family names used' : 'Inspiration used'}</h3>
         <p>{item.sources.map((name, index) => <span key={name}>{index > 0 ? ' · ' : ''}<bdi>{name}</bdi></span>)}</p>

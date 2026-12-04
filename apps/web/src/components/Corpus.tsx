@@ -103,7 +103,7 @@ export function Corpus({ notify, usePreset, generationDisabled }: {
     <div className="corpus-layout">
       <section className="panel large-panel" aria-labelledby="mixer-title">
         <div className="section-top"><div><h2 id="mixer-title">Name data presets</h2>
-          <p>Choose Use in Markov to work with one list. Select Include on several lists to mix them.{weighted && ' The percentages show their relative weights.'}</p></div>
+          <p>Include adds a list to the Name brief’s training mix. Use in Markov selects that list on its own.{weighted && ' The percentages show each list’s share of the mix.'}</p></div>
           <div className="button-row">
             <button className="button secondary" type="button" disabled={!total} onClick={disableCorpora}>Disable all</button>
             <button className="button secondary" type="button" onClick={resetWeights}>Reset weights</button>
