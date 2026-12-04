@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { openNameBrief } from './studio-helpers.ts'
 
 test('starts from presets on a small screen without changing the Studio draft', async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 568 })
@@ -29,6 +30,7 @@ test('starts from presets on a small screen without changing the Studio draft', 
   await page.keyboard.press('Escape')
   await expect(browse).toBeFocused()
 
+  await openNameBrief(page)
   const brief = page.getByLabel('Describe it')
   const inspiration = page.getByLabel('Inspiration words')
   await brief.fill('An open-source app for cameras')
@@ -38,6 +40,7 @@ test('starts from presets on a small screen without changing the Studio draft', 
   await page.getByText('Advanced controls', { exact: true }).click()
   const starts = page.getByLabel('Starts with', { exact: true })
   await starts.fill('zzzzzz')
+  await page.getByRole('button', { name: 'Presets', exact: true }).click()
   await page.evaluate(() => window.scrollTo(0, 0))
   await indian.check()
   await expect(quickGenerate).toBeEnabled()
@@ -46,6 +49,7 @@ test('starts from presets on a small screen without changing the Studio draft', 
   await expect(results.getByRole('heading', { name: 'Preset names' })).toBeFocused()
   await expect(results.locator('.name-card')).toHaveCount(12)
   await expect(results.getByText('Indian given names', { exact: true })).toBeVisible()
+  await openNameBrief(page)
   await expect(brief).toHaveValue('An open-source app for cameras')
   await expect(inspiration).toHaveValue('camera, optics')
   await expect(method).toHaveValue('blend')
@@ -153,6 +157,7 @@ test('finds and mixes themed training lists offline and carries the mix through 
   await expect(birds).toBeChecked()
   await expect(japan).toBeChecked()
   await page.getByRole('button', { name: 'Studio', exact: true }).click()
+  await openNameBrief(page)
   await page.getByLabel('Inspiration words').clear()
   await page.getByLabel('Method', { exact: true }).selectOption('markov')
   await page.getByRole('button', { name: 'Generate names', exact: true }).click()

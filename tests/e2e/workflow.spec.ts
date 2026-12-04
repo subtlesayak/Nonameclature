@@ -1,9 +1,11 @@
 import { readFile } from 'node:fs/promises'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { openNameBrief } from './studio-helpers.ts'
 
 test('advances a seed, repeats a locked seed, and opens a past batch after reloading offline', async ({ page, context }) => {
   await page.goto('/')
+  await openNameBrief(page)
   const results = page.getByRole('region', { name: 'Suggested names' })
   const names = page.locator('.name-card h3')
   await expect(results).toHaveAttribute('aria-busy', 'false')
@@ -58,6 +60,7 @@ test('advances a seed, repeats a locked seed, and opens a past batch after reloa
 test('preserves the original generation when viewing variations and compares saved names', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 })
   await page.goto('/')
+  await openNameBrief(page)
   const cards = page.locator('.name-card')
   const names = cards.locator('h3')
   await expect(names).toHaveCount(12)

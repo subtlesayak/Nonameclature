@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test'
+import { openNameBrief } from './studio-helpers.ts'
 
 test('keeps the family draft and the naming brief when switching methods', async ({ page }) => {
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.getByRole('button', { name: 'Generate names', exact: true })).toBeEnabled()
   const family = page.getByRole('button', { name: 'Family Tree', exact: true })
   const method = page.getByLabel('Method', { exact: true })
@@ -59,6 +61,7 @@ test('keeps the family draft and the naming brief when switching methods', async
 
 test('toggles weighted corpora and generates Markov names using only inspiration when disabled', async ({ page }) => {
   await page.goto('/')
+  await openNameBrief(page)
   const corpora = page.getByRole('button', { name: 'Corpora', exact: true })
   await corpora.click()
   const include = page.getByRole('checkbox', { name: 'Include English', exact: true })
@@ -89,8 +92,9 @@ test('toggles weighted corpora and generates Markov names using only inspiration
 test('generates family names offline and shares results without exporting their sources in the link', async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
-  const modes = page.getByRole('group', { name: 'What are you naming?', exact: true }).getByRole('button')
+  const modes = page.getByRole('group', { name: 'Naming purpose', exact: true }).getByRole('button')
   await expect(modes).toHaveText(['Brand', 'Project', 'Username', 'Fantasy', 'Family Tree'])
   const positions = await Promise.all((await modes.all()).map(mode => mode.boundingBox()))
   expect(new Set(positions.map(box => box?.y)).size).toBe(1)

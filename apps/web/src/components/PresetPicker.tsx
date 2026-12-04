@@ -13,12 +13,13 @@ function updateSelection(ids: string[], id: string, include: boolean) {
   return include ? [...ids, id] : ids.filter(value => value !== id)
 }
 
-export function QuickPresets({ selected, select, browse, generate, disabled }: {
+export function QuickPresets({ selected, select, browse, generate, disabled, cancel }: {
   selected: string[]
   select: (ids: string[]) => void
   browse: () => void
   generate: () => void
   disabled: boolean
+  cancel?: () => void
 }) {
   return <section className="quick-start" aria-labelledby="quick-start-title">
     <div className="quick-start-heading">
@@ -34,8 +35,9 @@ export function QuickPresets({ selected, select, browse, generate, disabled }: {
           <bdi>{dataset.name}</bdi>
         </label>)}
     </fieldset>
-    <button type="button" className="button primary quick-start-generate" disabled={!selected.length || disabled}
-      onClick={generate}>Generate from presets</button>
+    {cancel ? <button type="button" className="button primary quick-start-generate" onClick={cancel}>Stop generation</button>
+      : <button type="button" className="button primary quick-start-generate" disabled={!selected.length || disabled}
+        onClick={generate}>Generate from presets</button>}
   </section>
 }
 

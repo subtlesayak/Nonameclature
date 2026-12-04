@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { indicPack } from '../../packages/lexical/indic-catalog.ts'
 import { multilingualModel } from '../../packages/lexical/multilingual-model-catalog.ts'
+import { openNameBrief } from './studio-helpers.ts'
 
 test('compares sourced spellings and uses the multilingual model offline after opt-in', async ({ page, context }) => {
   const requests: string[] = []
@@ -11,6 +12,7 @@ test('compares sourced spellings and uses the multilingual model offline after o
   })
   await page.setViewportSize({ width: 320, height: 720 })
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
   expect(requests).toEqual([])
   await page.getByRole('button', { name: 'Corpora', exact: true }).click()

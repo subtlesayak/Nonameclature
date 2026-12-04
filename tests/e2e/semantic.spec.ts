@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openNameBrief } from './studio-helpers.ts'
 
 test('uses optional English semantic ranking offline after an explicit download and opt-in', async ({ page, context }) => {
   const downloads: string[] = []
@@ -16,6 +17,7 @@ test('uses optional English semantic ranking offline after an explicit download 
   const enable = page.getByRole('checkbox', { name: 'Use local semantic ranking' })
 
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.getByRole('banner').getByText('Offline ready', { exact: true })).toBeVisible()
   await expect(names.first()).toBeVisible()
   expect(downloads).toEqual([])

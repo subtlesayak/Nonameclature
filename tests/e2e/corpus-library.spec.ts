@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
+import { openNameBrief } from './studio-helpers.ts'
 
 const studio = (page: Page) => page.getByRole('button', { name: 'Studio', exact: true })
 const corpora = (page: Page) => page.getByRole('button', { name: 'Corpora', exact: true })
@@ -14,6 +15,7 @@ async function saveCorpus(page: Page, name: string, training: string) {
 
 test('loads multiple private corpora and their saved weights and join method offline', async ({ page, context }) => {
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
   await context.setOffline(true)
   await corpora(page).click()

@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test'
+import { openNameBrief } from './studio-helpers.ts'
 
 test('shows Person and Place guidance without discarding the selected method, family draft, or explicit corpus choices', async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 720 })
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
   await context.setOffline(true)
   const method = page.getByLabel('Method', { exact: true })

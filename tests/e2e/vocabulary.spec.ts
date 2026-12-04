@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openNameBrief } from './studio-helpers.ts'
 
 test('installs language and metaphor packs and keeps their evidence available offline', async ({ page, context }) => {
   const downloads: string[] = []
@@ -6,6 +7,7 @@ test('installs language and metaphor packs and keeps their evidence available of
     if (request.url().endsWith('/pack.bin')) downloads.push(new URL(request.url()).pathname)
   })
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Corpora', exact: true }).click()
   const packs = page.getByRole('region', { name: 'Lexical packs' })

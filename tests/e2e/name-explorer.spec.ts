@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { openNameBrief } from './studio-helpers.ts'
 
 test('explores recorded source words, meanings, metaphors and sound relationships offline', async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 720 })
@@ -57,6 +58,7 @@ test('explores recorded source words, meanings, metaphors and sound relationship
 
 test('keeps distinct genealogies for repeated spellings and restores saved ancestry offline', async ({ page, context, browser }) => {
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
   await context.setOffline(true)
   await page.getByRole('button', { name: 'Family Tree', exact: true }).click()

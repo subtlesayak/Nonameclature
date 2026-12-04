@@ -83,11 +83,20 @@ const mastheads = {
   help: { title: 'How to use Nonameclature', description: 'Generate names, train on your own words, and share a shortlist.' },
 }
 type View = typeof tabs[number]['key']
+type StudioPath = 'presets' | 'brief'
 type Overlay = 'collection' | 'ai' | 'history' | 'workspace' | 'presets' | null
 const helpHref = '?view=help'
 const isHelpLocation = () => new URLSearchParams(window.location.search).get('view') === 'help'
 const isShareHash = (hash: string) => hash.startsWith('#config=') || hash.startsWith('#names=')
 const privateMethod = (method: Settings['method']) => method === 'family' || method === 'dna'
+const sidebarKeys = { path: 'nonameclature:studio-path', customize: 'nonameclature:studio-customize' }
+
+function sidebarPreference(key: string, value?: string) {
+  try {
+    if (value !== undefined) sessionStorage.setItem(key, value)
+    return sessionStorage.getItem(key)
+  } catch { return null }
+}
 
 function dnaInput(draft: NameDnaDraft, favorites: readonly Result[]): NameDnaInput {
   return { examples: draft.examples, avoid: draft.avoid, adherence: draft.adherence,
@@ -109,6 +118,8 @@ export function App() {
   const [helpOpen, setHelpOpen] = useState(isHelpLocation)
   const [layout, setLayout] = useState<'grid' | 'list'>('grid')
   const [overlay, setOverlay] = useState<Overlay>(null)
+  const [studioPath, setStudioPath] = useState<StudioPath>(() => sidebarPreference(sidebarKeys.path) === 'brief' ? 'brief' : 'presets')
+  const [customizing, setCustomizing] = useState(() => sidebarPreference(sidebarKeys.customize) === 'open')
   const [selectedPresets, setSelectedPresets] = useState<string[]>([])
   const [sharing, setSharing] = useState<{ batch: Pick<Batch, 'settings' | 'weights' | 'results'>; kind: 'configuration' | 'names' }>()
   const [details, setDetails] = useState<StudioResult | null>(null)
@@ -174,6 +185,18 @@ export function App() {
   }
   function focusResults() {
     requestAnimationFrame(() => document.getElementById('results-title')?.focus())
+  }
+  function customize(open: boolean) {
+    setCustomizing(open)
+    sidebarPreference(sidebarKeys.customize, open ? 'open' : 'closed')
+  }
+  function chooseStudioPath(path: StudioPath, showOptions = false) {
+    setStudioPath(path)
+    sidebarPreference(sidebarKeys.path, path)
+    if (showOptions) customize(true)
+  }
+  function focusStudioPath(path: StudioPath) {
+    requestAnimationFrame(() => document.getElementById(path === 'brief' ? 'brief-title' : 'quick-start-title')?.focus())
   }
   function generate(settings: Settings, weights: Record<string, number>, custom?: readonly Dataset[],
     { automatic = false, record = false, familyNames, view = 'studio', draftSettings, presetRun = false }:
@@ -346,15 +369,17 @@ export function App() {
     clearShareHash()
     generator.dismissVariation()
     if (apply) {
+      chooseStudioPath('brief', true)
       generate(settings, weights, undefined, { familyNames: studio.familyNames })
     } else if (generator.runningView === 'shared') generator.cancel()
-    requestAnimationFrame(() => document.getElementById('brief-title')?.focus())
+    focusStudioPath(apply ? 'brief' : studioPath)
   }
   async function closeStarter(apply: boolean) {
     if (!starter || selectionDisabled) return
     if (apply && starter.view === 'studio') {
       const { mode, method } = starter
       await saveSelection(() => studio.chooseNaming(mode ? { mode, method } : { method }))
+      chooseStudioPath('brief', true)
     }
     const url = new URL(window.location.href)
     url.searchParams.delete('start')
@@ -364,7 +389,7 @@ export function App() {
       navigate('wordplay')
       return
     }
-    requestAnimationFrame(() => document.getElementById('brief-title')?.focus())
+    focusStudioPath(apply ? 'brief' : studioPath)
   }
   function runWordplay() {
     if (generationDisabled) return
@@ -407,6 +432,7 @@ export function App() {
     setHistorical(undefined)
     clearShareHash()
     generator.dismissVariation()
+    chooseStudioPath('brief', true)
     navigate('studio')
     setStatus(`Markov is ready with ${dataset.name}. Select Generate names.`)
   }
@@ -428,12 +454,13 @@ export function App() {
     const url = new URL(window.location.href)
     url.searchParams.delete('start')
     window.history.replaceState(null, '', url)
+    chooseStudioPath('brief')
     navigate('studio')
     setStatus('Workspace restored.')
     return true
   }
-  function generateButton(placement: 'mobile' | 'desktop') {
-    const className = `button primary generate generate-${placement}`
+  function generateButton() {
+    const className = 'button primary generate'
     return busyHere && !generator.automatic
       ? <button className={className} type="button" onClick={event => {
         event.preventDefault()
@@ -493,7 +520,10 @@ export function App() {
     hasBatch={!!shown} view={layout} setView={setLayout}
     openHistory={() => setOverlay('history')}
     repeat={presetBatch && !variation && !pastBatch ? () => runPresets(presetIds) : undefined}
-    editPresets={presetBatch && !variation && !pastBatch ? () => document.getElementById('quick-start-title')?.focus() : undefined}
+    editPresets={presetBatch && !variation && !pastBatch ? () => {
+      chooseStudioPath('presets')
+      focusStudioPath('presets')
+    } : undefined}
     back={variation || pastBatch ? () => {
       if (variation) generator.dismissVariation()
       else setHistorical(undefined)
@@ -579,109 +609,125 @@ export function App() {
         </section>}
         {tab === 'studio' && !sharedConfiguration && !starter && <div className="studio-layout">
           <div className="panel brief-panel">
-            {!sharedNames && <QuickPresets selected={selectedPresets} select={setSelectedPresets}
-              browse={() => setOverlay('presets')} generate={() => runPresets(selectedPresets)} disabled={presetDisabled} />}
-            <div className="brief-heading"><span className="section-icon"><FlaskConical size={19} aria-hidden="true" /></span>
-              <div><h2 id="brief-title" tabIndex={-1}>Name brief</h2>
-                {needsDnaExamples && <button type="button" className="button quiet brief-input-link"
-                  onClick={() => document.getElementById('dna-examples')?.focus()}>Add two example names</button>}
-              </div>
-            </div>
-            <form className="brief-form" aria-labelledby="brief-title" onSubmit={event => {
-              event.preventDefault()
-              const submitter = (event.nativeEvent as SubmitEvent).submitter
-              if (run() && submitter?.classList.contains('generate-mobile') && submitter.getClientRects().length) focusResults()
-            }}>
-              {generateButton('mobile')}
-              <fieldset className="mode-picker" disabled={selectionDisabled}>
-                <legend>What are you naming?</legend>
-                <div className="mode-buttons">
-                  {primaryModes.map(mode => <button type="button" key={mode} aria-pressed={!familyMethod && studio.settings.mode === mode}
-                    onClick={() => saveSelection(() => studio.chooseNaming({ mode }))}>{mode}</button>)}
-                  <button type="button" aria-pressed={familyMethod}
-                    onClick={() => saveSelection(() => studio.chooseNaming({ method: 'family' }))}>Family Tree</button>
+            {!sharedNames && <div className="studio-path" role="group" aria-label="Start with">
+              <button type="button" className="button" aria-pressed={studioPath === 'presets'} aria-controls="studio-preset-panel"
+                onClick={() => chooseStudioPath('presets')}>Presets</button>
+              <button type="button" className="button" aria-pressed={studioPath === 'brief'} aria-controls="studio-brief-panel"
+                onClick={() => chooseStudioPath('brief')}>Name brief</button>
+            </div>}
+            {!sharedNames && <div id="studio-preset-panel" hidden={studioPath !== 'presets'}><QuickPresets selected={selectedPresets} select={setSelectedPresets}
+              browse={() => setOverlay('presets')} generate={() => runPresets(selectedPresets)} disabled={presetDisabled}
+              cancel={busyHere && !generator.automatic ? cancelGeneration : undefined} /></div>}
+            <div id="studio-brief-panel" hidden={!sharedNames && studioPath !== 'brief'}>
+              <div className="brief-heading"><span className="section-icon"><FlaskConical size={19} aria-hidden="true" /></span>
+                <div><h2 id="brief-title" tabIndex={-1}>Name brief</h2>
+                  {needsDnaExamples && <button type="button" className="button quiet brief-input-link"
+                    onClick={() => document.getElementById('dna-examples')?.focus()}>Add two example names</button>}
                 </div>
-                <details className="mode-more" open={!familyMethod && isAdditionalMode(studio.settings.mode) || undefined}>
-                  <summary>Person or place</summary>
-                  <div className="mode-buttons">
-                    {additionalModes.map(mode => <button type="button" key={mode} aria-pressed={!familyMethod && studio.settings.mode === mode}
-                      onClick={() => saveSelection(() => studio.chooseNaming({ mode }))}>{mode}</button>)}
+              </div>
+              <form className="brief-form" aria-labelledby="brief-title" onSubmit={event => {
+                event.preventDefault()
+                if (run()) focusResults()
+              }}>
+                {!familyMethod && <div className="input-group">
+                  <label htmlFor="studio-brief">Describe it (optional)</label>
+                  <textarea id="studio-brief" rows={2} maxLength={1500} value={studio.settings.brief}
+                    placeholder="A garden planning app" onChange={event => studio.setSettings({ brief: event.target.value })} />
+                </div>}
+                {dnaAnalysis && <NameDna draft={studio.nameDna} analysis={dnaAnalysis} minimumLength={studio.settings.min} update={studio.editNameDna}
+                  load={studio.loadNameProfile} save={studio.saveNameProfile} remove={studio.removeNameProfile} />}
+                {methodPack[studio.settings.method] && <PackSuggestion id={methodPack[studio.settings.method]} openCorpora={() => navigate('corpora')} />}
+                {studio.settings.method === 'meaning' && <MeaningDiscovery settings={studio.settings}
+                  update={studio.setSettings} openCorpora={() => navigate('corpora')} disabled={generationDisabled}
+                  surprise={() => run({ brief: '', words: '' })} />}
+                {!familyMethod && studio.familyNames.trim() && <p className="field-hint">
+                  Your family names are still here. Open <strong>Customize generation</strong> and choose <strong>Family Tree</strong> to edit them.
+                </p>}
+                {familyMethod && <>
+                  <label>Family names<textarea required rows={4} maxLength={familyNamesLimit} value={studio.familyNames}
+                    aria-describedby="family-names-hint" placeholder={'Marta\nElena\nRavi'} autoComplete="off" spellCheck={false}
+                    onChange={event => studio.setFamilyNames(event.target.value)} /></label>
+                  <p className="field-hint" id="family-names-hint">
+                    Enter up to {familyMembersLimit} names, one per line or separated by commas. The source list stays in this browser.
+                  </p>
+                </>}
+                {generateButton()}
+                <details className="disclosure studio-customize" open={customizing}>
+                  <summary onClick={event => {
+                    event.preventDefault()
+                    customize(!customizing)
+                  }}>Customize generation <ChevronDown className="chevron" size={16} aria-hidden="true" /></summary>
+                  <div className="disclosure-content">
+                    <fieldset className="mode-picker" disabled={selectionDisabled} aria-describedby="naming-purpose-hint">
+                      <legend>Naming purpose</legend>
+                      <div className="mode-buttons">
+                        {primaryModes.map(mode => <button type="button" key={mode} aria-pressed={!familyMethod && studio.settings.mode === mode}
+                          onClick={() => saveSelection(() => studio.chooseNaming({ mode }))}>{mode}</button>)}
+                        <button type="button" aria-pressed={familyMethod}
+                          onClick={() => saveSelection(() => studio.chooseNaming({ method: 'family' }))}>Family Tree</button>
+                      </div>
+                      <details className="mode-more" open={!familyMethod && isAdditionalMode(studio.settings.mode) || undefined}>
+                        <summary>Person or place</summary>
+                        <div className="mode-buttons">
+                          {additionalModes.map(mode => <button type="button" key={mode} aria-pressed={!familyMethod && studio.settings.mode === mode}
+                            onClick={() => saveSelection(() => studio.chooseNaming({ mode }))}>{mode}</button>)}
+                        </div>
+                      </details>
+                      <p id="naming-purpose-hint">Changes the starting word lists and preferred name length.</p>
+                    </fieldset>
+                    <div className="field-grid basic-options">
+                      <div className="input-group"><label htmlFor="generation-method">Method</label><span className="select-wrap">
+                        <select id="generation-method" value={studio.settings.method} aria-describedby="generation-method-hint" disabled={selectionDisabled}
+                          onChange={event => {
+                            const method = event.target.value as Settings['method']
+                            void saveSelection(() => studio.chooseNaming({ method }))
+                          }}>
+                          {methods.map(method => <option key={method} value={method}>{methodNames[method]}</option>)}
+                        </select><ChevronDown size={15} aria-hidden="true" />
+                      </span></div>
+                      <div className="input-group"><label htmlFor="generation-tone">Tone</label><span className="select-wrap">
+                        <select id="generation-tone" value={studio.settings.tone} onChange={event => studio.setSettings({ tone: event.target.value as Settings['tone'] })}>
+                          {tones.map(tone => <option key={tone}>{tone}</option>)}
+                        </select><ChevronDown size={15} aria-hidden="true" />
+                      </span></div>
+                    </div>
+                    <p id="generation-method-hint" className="field-hint">{methodHelp[studio.settings.method]}</p>
+                    {!familyMethod && <p className="method-suggestion field-hint">
+                      <button type="button" className="button quiet brief-input-link" disabled={selectionDisabled} onClick={async () => {
+                        await saveSelection(() => studio.chooseNaming({ method: suggestedMethod.method }))
+                        requestAnimationFrame(() => document.getElementById('generation-method')?.focus())
+                      }}>Try {methodNames[suggestedMethod.method]}</button> {suggestedMethod.detail}
+                    </p>}
+                    <details className="method-guide">
+                      <summary>Which method should I use?</summary>
+                      <dl>
+                        {methods.map(method => <div key={method}>
+                          <dt>{methodNames[method]}</dt>
+                          <dd>{methodHelp[method]}</dd>
+                        </div>)}
+                      </dl>
+                    </details>
+                    {!familyMethod && <>
+                      <ExampleBriefs disabled={generationDisabled} apply={async example => {
+                        await saveSelection(() => studio.chooseNaming(example))
+                        setStatus('Example brief loaded.')
+                      }} />
+                      <div className="input-group">
+                        <label htmlFor="studio-inspiration">Inspiration words (optional)</label>
+                        <textarea id="studio-inspiration" className="inspiration" rows={2} maxLength={600} value={studio.settings.words}
+                          placeholder="Fern, moss, bloom" onChange={event => studio.setSettings({ words: event.target.value })} />
+                      </div>
+                    </>}
+                    <Advanced settings={studio.settings} update={studio.setSettings} randomize={randomize}
+                      setRankingWeight={studio.setRankingWeight} seedLocked={studio.seedLocked} lockSeed={studio.setSeedLocked} generationDisabled={generationDisabled} />
+                    <div className="brief-footer">
+                      <button type="button" className="button quiet" onClick={() => navigate('corpora')}><BookOpen size={16} aria-hidden="true" /> Manage corpora</button>
+                      {!familyMethod && <button type="button" className="button quiet" onClick={() => setOverlay('ai')}>AI assist</button>}
+                    </div>
                   </div>
                 </details>
-              </fieldset>
-              <div className="field-grid basic-options">
-                <div className="input-group"><label htmlFor="generation-method">Method</label><span className="select-wrap">
-                  <select id="generation-method" value={studio.settings.method} aria-describedby="generation-method-hint" disabled={selectionDisabled}
-                    onChange={event => {
-                      const method = event.target.value as Settings['method']
-                      void saveSelection(() => studio.chooseNaming({ method }))
-                    }}>
-                    {methods.map(method => <option key={method} value={method}>{methodNames[method]}</option>)}
-                  </select><ChevronDown size={15} aria-hidden="true" />
-                </span></div>
-                <div className="input-group"><label htmlFor="generation-tone">Tone</label><span className="select-wrap">
-                  <select id="generation-tone" value={studio.settings.tone} onChange={event => studio.setSettings({ tone: event.target.value as Settings['tone'] })}>
-                    {tones.map(tone => <option key={tone}>{tone}</option>)}
-                  </select><ChevronDown size={15} aria-hidden="true" />
-                </span></div>
-              </div>
-              <p id="generation-method-hint" className="field-hint">{methodHelp[studio.settings.method]}</p>
-              {!familyMethod && <p className="method-suggestion field-hint">
-                <button type="button" className="button quiet brief-input-link" disabled={selectionDisabled} onClick={async () => {
-                  await saveSelection(() => studio.chooseNaming({ method: suggestedMethod.method }))
-                  requestAnimationFrame(() => document.getElementById('generation-method')?.focus())
-                }}>Try {methodNames[suggestedMethod.method]}</button> {suggestedMethod.detail}
-              </p>}
-              <details className="method-guide">
-                <summary>Which method should I use?</summary>
-                <dl>
-                  {methods.map(method => <div key={method}>
-                    <dt>{methodNames[method]}</dt>
-                    <dd>{methodHelp[method]}</dd>
-                  </div>)}
-                </dl>
-              </details>
-              {dnaAnalysis && <NameDna draft={studio.nameDna} analysis={dnaAnalysis} minimumLength={studio.settings.min} update={studio.editNameDna}
-                load={studio.loadNameProfile} save={studio.saveNameProfile} remove={studio.removeNameProfile} />}
-              {!familyMethod && <>
-                <ExampleBriefs disabled={generationDisabled} apply={async example => {
-                  await saveSelection(() => studio.chooseNaming(example))
-                  setStatus('Example brief loaded.')
-                }} />
-                <div className="input-group">
-                  <label htmlFor="studio-brief">Describe it (optional)</label>
-                  <textarea id="studio-brief" rows={3} maxLength={1500} value={studio.settings.brief}
-                    placeholder="A garden planning app" onChange={event => studio.setSettings({ brief: event.target.value })} />
-                </div>
-                <div className="input-group">
-                  <label htmlFor="studio-inspiration">Inspiration words (optional)</label>
-                  <textarea id="studio-inspiration" className="inspiration" rows={2} maxLength={600} value={studio.settings.words}
-                    placeholder="Fern, moss, bloom" onChange={event => studio.setSettings({ words: event.target.value })} />
-                </div>
-              </>}
-              {methodPack[studio.settings.method] && <PackSuggestion id={methodPack[studio.settings.method]} openCorpora={() => navigate('corpora')} />}
-              {studio.settings.method === 'meaning' && <MeaningDiscovery settings={studio.settings}
-                update={studio.setSettings} openCorpora={() => navigate('corpora')} disabled={generationDisabled}
-                surprise={() => run({ brief: '', words: '' })} />}
-              {!familyMethod && studio.familyNames.trim() && <p className="field-hint">
-                Your family names are still here. Choose <strong>Family Tree</strong> to edit them.
-              </p>}
-              {familyMethod && <>
-                <label>Family names<textarea required rows={4} maxLength={familyNamesLimit} value={studio.familyNames}
-                  aria-describedby="family-names-hint" placeholder={'Marta\nElena\nRavi'} autoComplete="off" spellCheck={false}
-                  onChange={event => studio.setFamilyNames(event.target.value)} /></label>
-                <p className="field-hint" id="family-names-hint">
-                  Enter up to {familyMembersLimit} names, one per line or separated by commas. The source list stays in this browser.
-                </p>
-              </>}
-              {generateButton('desktop')}
-              <Advanced settings={studio.settings} update={studio.setSettings} randomize={randomize}
-                setRankingWeight={studio.setRankingWeight} seedLocked={studio.seedLocked} lockSeed={studio.setSeedLocked} generationDisabled={generationDisabled} />
-              <div className="brief-footer">
-                <button type="button" className="button quiet" onClick={() => navigate('corpora')}><BookOpen size={16} aria-hidden="true" /> Manage corpora</button>
-                {!familyMethod && <button type="button" className="button quiet" onClick={() => setOverlay('ai')}>AI assist</button>}
-              </div>
-            </form>
+              </form>
+            </div>
           </div>
           {sharedNames ? <SharedNames names={sharedNames} /> : resultPanel}
         </div>}

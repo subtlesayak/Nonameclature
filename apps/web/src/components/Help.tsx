@@ -3,18 +3,18 @@ export function Help() {
     <section aria-labelledby="help-generate">
       <h2 id="help-generate">Generate a batch</h2>
       <ol>
-        <li>In <strong>Studio</strong>, choose what you’re naming. Open <strong>Person or place</strong> for given names and locations.</li>
-        <li>Use the suggestion below <strong>Method</strong> for your naming purpose, or open <strong>Which method should I use?</strong> to compare approaches.</li>
-        <li>Add a description or a few comma-separated inspiration words to give the batch a theme. You can leave both blank or load a sample from <strong>Example briefs</strong>. Select <strong>Generate names</strong>.</li>
-        <li>Open <strong>Advanced controls</strong> to refine the batch. Turn on <strong>Lock seed</strong> to rerun the same seed, or relax a filter if no names match.</li>
+        <li>In <strong>Studio</strong>, select <strong>Name brief</strong>. Add a short description if you have one, then select <strong>Generate names</strong>.</li>
+        <li>Open <strong>Customize generation</strong> for naming purposes, inspiration words, example briefs, methods, and tone. Use <strong>Which method should I use?</strong> to compare approaches.</li>
+        <li>Open <strong>Advanced controls</strong> inside that panel to refine the batch. Turn on <strong>Lock seed</strong> to rerun the same seed.</li>
       </ol>
+      <p>A <strong>Naming purpose</strong> changes the default word lists and preferred length. <strong>Username</strong> formats suggestions as handles. <strong>Person or place</strong> opens options for given names and locations.</p>
       <p>Each unlocked run advances the seed if you leave it unchanged. Enter a new seed to start from it. To reproduce a batch, use the same seed, app version, settings, corpora, and lexical packs.</p>
       <p>Choose <strong>History</strong> above the results to reopen one of your last 20 generated batches. History stays on this device.</p>
     </section>
     <section aria-labelledby="help-family">
       <h2 id="help-family">Build a name from family names</h2>
       <ol>
-        <li>In <strong>Studio</strong>, choose <strong>Family Tree</strong> under <strong>What are you naming?</strong>.</li>
+        <li>In Studio, open <strong>Name brief → Customize generation</strong> and choose <strong>Family Tree</strong>.</li>
         <li>Enter up to 12 family names, one per line or separated by commas. Try <em>Marta, Elena</em> for names such as <em>Marlena</em>.</li>
         <li>Select <strong>Generate names</strong> and open a result to see which relatives’ names contributed. The source list stays in this browser.</li>
       </ol>

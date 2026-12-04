@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test'
+import { openNameBrief } from './studio-helpers.ts'
 
 test('discovers meaningful words offline and distinguishes Hindi and related spellings', async ({ page, context }) => {
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
   await page.getByLabel('Method', { exact: true }).selectOption('meaning')
   await page.getByLabel('Describe it').fill('A saved brief')

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openNameBrief } from './studio-helpers.ts'
 
 test('downloads packs only on request and uses their lexical evidence after going offline', async ({ page, context }) => {
   const downloads: string[] = []
@@ -7,6 +8,7 @@ test('downloads packs only on request and uses their lexical evidence after goin
   })
 
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.getByRole('banner').getByText('Offline ready', { exact: true })).toBeVisible()
   await expect(page.locator('.name-card').first()).toBeVisible()
   expect(downloads).toEqual([])

@@ -1,8 +1,10 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
+import { openNameBrief } from './studio-helpers.ts'
 
 test('migrates saved work and merges simultaneous edits from two open tabs', async ({ page, context }) => {
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.locator('.name-card').first()).toBeVisible()
   await page.evaluate(() => new Promise<void>((resolve, reject) => {
     const request = indexedDB.open('nonameclature', 1)
@@ -23,6 +25,7 @@ test('migrates saved work and merges simultaneous edits from two open tabs', asy
   await expect(page.getByLabel('Describe it')).toHaveValue('A legacy workspace')
   const other = await context.newPage()
   await other.goto('/')
+  await openNameBrief(other)
   await expect(other.getByLabel('Describe it')).toHaveValue('A legacy workspace')
 
   await Promise.all([
@@ -42,6 +45,7 @@ test('migrates saved work and merges simultaneous edits from two open tabs', asy
 
 test('keeps an unapplied corpus draft and explicit weights across views, modes, and refresh', async ({ page }) => {
   await page.goto('/')
+  await openNameBrief(page)
   const corpora = page.getByRole('button', { name: 'Corpora', exact: true })
   const studio = page.getByRole('button', { name: 'Studio', exact: true })
   const draft = page.getByLabel('Training words')
@@ -63,6 +67,7 @@ test('keeps an unapplied corpus draft and explicit weights across views, modes, 
 test('shows every Export action at 320px and refreshes repeated completion notices', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 })
   await page.goto('/')
+  await openNameBrief(page)
   const generate = page.getByRole('button', { name: 'Generate names', exact: true })
   const status = page.locator('div[role="status"]')
   await expect(status.filter({ hasText: /^12 names found\.$/ })).toHaveCount(1)
@@ -106,6 +111,7 @@ test('advances the unlocked Wordplay seed after a page refresh', async ({ page }
 
 test('labels the previous batch and exports the method and corpora that produced the Wordplay batch', async ({ page, context }) => {
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
   await context.setOffline(true)
   const studio = page.getByRole('button', { name: 'Studio', exact: true })
@@ -170,6 +176,7 @@ test('stops a pending run without resubmitting either form', async ({ page }) =>
     }
   })
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.locator('.name-card').first()).toBeVisible()
   await page.getByLabel('Inspiration words').fill('hold for cancellation')
   const stop = page.getByRole('button', { name: 'Stop generation', exact: true })

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { openNameBrief } from './studio-helpers.ts'
 
 const site = 'https://subtlesayak.github.io/Nonameclature/'
 
@@ -51,6 +52,7 @@ test('publishes a crawlable directory, distinct metadata, a sitemap, and social 
 test('opens a mobile guide offline and applies settings while keeping private drafts', async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 720 })
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
   const method = page.getByLabel('Method', { exact: true })
   const brief = page.getByLabel('Describe it (optional)')

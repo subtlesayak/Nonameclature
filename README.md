@@ -28,12 +28,11 @@ Choose **Help** in the app to [open the guide in Nonameclature](https://subtlesa
 
 ### First use
 
-To start from a training list, tick **Indian given names**, **Birds**, or **Japanese cities** at the top of Studio, then select **Generate from presets**. Select **All presets** to find another list. This works offline and keeps your Studio draft.
+In Studio, open **Presets** to start from a training list. Tick **Indian given names**, **Birds**, or **Japanese cities**, then select **Generate from presets**. **All presets** opens the full catalog.
 
-1. On **Studio**, choose what you’re naming. Open **Person or place** to use the given-name or place-name presets, or select **Family Tree** to build from relatives’ names.
-2. Add a description or comma-separated inspiration words to give the batch a theme. You can leave both fields blank or fill them from **Example briefs**. The studio suggests relevant optional vocabulary packs as you work.
-3. Use the suggested method for your purpose or pick any method under **Method**. Select **Generate names**.
-4. To refine a batch, open **Advanced controls** and adjust the length, syllables, novelty, or other filters. Enable **Lock seed** to rerun the same seed. If nothing matches, relax a filter and generate again.
+1. Open **Name brief**, add a short description if you have one, then select **Generate names**.
+2. Open **Customize generation** for naming purposes, inspiration words, examples, methods, and tone. **Which method should I use?** explains the available methods.
+3. Open **Advanced controls** inside that panel to refine the batch or lock the seed.
 
 The studio advances an unchanged seed after a completed run, using suffixes such as `~1` and `~2`. A manually entered seed is used for the next run. The seed lock and the CLI use the supplied seed on each run. Reproducing a batch also requires the same app build, settings, corpora, lexical pack versions, and compatible Unicode segmentation. Generation and ranking changes across builds can change the results for a seed.
 
@@ -55,7 +54,7 @@ Download Open English WordNet for dictionary senses and the CMU Pronouncing Dict
 
 ### Build a name from family names
 
-Choose **Family Tree** under **What are you naming?** in Studio and enter up to 12 given names. Try `Marta, Elena` to get blends such as **Marlena** and **Martena**. Use the details panel to see the source names and fragments. Family Tree works offline and uses the Studio’s advanced filters and seed lock.
+Open **Name brief → Customize generation → Family Tree** in Studio and enter up to 12 given names. Try `Marta, Elena` to get blends such as **Marlena** and **Martena**. Use the details panel to see the source names and fragments. Family Tree works offline and uses the Studio’s advanced filters and seed lock.
 
 The Family Tree draft stays in this browser when you switch methods. Return to **Family Tree** to edit it.
 

@@ -1,8 +1,10 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
+import { openNameBrief } from './studio-helpers.ts'
 
 test('keeps Name DNA examples and profiles local when generating offline and sharing results', async ({ page, context }) => {
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
   const method = page.getByLabel('Method', { exact: true })
   const examples = page.getByLabel('Example names', { exact: true })
@@ -76,6 +78,7 @@ test('keeps Name DNA examples and profiles local when generating offline and sha
 
 test('opens an existing Name DNA profile with Balanced style and an empty avoid list', async ({ page }) => {
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.locator('.name-card').first()).toBeVisible()
   await page.evaluate(() => new Promise<void>((resolve, reject) => {
     const request = indexedDB.open('nonameclature', 1)
@@ -112,6 +115,7 @@ test('opens an existing Name DNA profile with Balanced style and an empty avoid 
 test('generates from two short Devanagari examples offline and explains the length setting', async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
   await context.setOffline(true)
   await page.getByLabel('Method', { exact: true }).selectOption('dna')

@@ -1,8 +1,10 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { openCustomization, openNameBrief } from './studio-helpers.ts'
 
 test('loads an example brief and recommends the relevant lexical pack', async ({ page }) => {
   await page.goto('/')
+  await openNameBrief(page)
   const brief = page.getByLabel('Describe it (optional)', { exact: true })
   const words = page.getByLabel('Inspiration words (optional)', { exact: true })
   await expect(brief).toHaveValue('')
@@ -86,6 +88,20 @@ test('puts Generate names in the first mobile screen and explains methods before
     }
   })
   await page.goto('/')
+  const path = page.getByRole('group', { name: 'Start with', exact: true })
+  const presets = path.getByRole('button', { name: 'Presets', exact: true })
+  const brief = path.getByRole('button', { name: 'Name brief', exact: true })
+  await expect(presets).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Generate from presets', exact: true })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('combobox', { name: 'Method', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Generate names', exact: true })).toHaveCount(0)
+  await brief.press('Enter')
+  await expect(brief).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('region', { name: 'Start with a preset' })).toHaveCount(0)
+  const purpose = page.getByRole('group', { name: 'Naming purpose', exact: true })
+  await expect(purpose).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Family Tree', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('combobox', { name: 'Method', exact: true })).toHaveCount(0)
   const generate = page.getByRole('button', { name: 'Generate names', exact: true })
   const results = page.getByRole('region', { name: 'Suggested names' })
   await expect(page.getByLabel('Describe it (optional)', { exact: true })).toHaveValue('')
@@ -103,6 +119,9 @@ test('puts Generate names in the first mobile screen and explains methods before
   await expect(results).toHaveAttribute('aria-busy', 'false')
   await expect(page.locator('.name-card')).toHaveCount(12)
 
+  await openCustomization(page)
+  await expect(purpose).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Family Tree', exact: true })).toBeVisible()
   const guide = page.getByText('Which method should I use?', { exact: true })
   await guide.focus()
   await page.keyboard.press('Enter')
@@ -118,6 +137,7 @@ test('puts Generate names in the first mobile screen and explains methods before
 
 test('generate, inspect, save, organize, export, and restore the workspace', async ({ page }) => {
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.getByRole('heading', { name: 'A name worth keeping.' })).toBeVisible()
   await expect(page.locator('.name-card')).toHaveCount(12)
   await page.getByLabel('Inspiration words').fill('lens, sync, camera, optics')
@@ -156,6 +176,7 @@ test('generate, inspect, save, organize, export, and restore the workspace', asy
 
 test('shares the displayed batch settings while keeping the current draft and custom corpus private', async ({ page, context }) => {
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.locator('.name-card').first()).toBeVisible()
   await page.getByRole('button', { name: 'Corpora', exact: true }).click()
   await page.getByLabel('Training words').fill('lumen, optica, closeness, focala, lensora')
@@ -262,6 +283,7 @@ test('keeps an import usable in the tab and reports when its save fails', async 
 
 test('generates and shares a multipart batch without including the workspace', async ({ page, context }) => {
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.locator('.name-card').first()).toBeVisible()
   await page.getByRole('button', { name: 'Corpora', exact: true }).click()
   await page.getByLabel('Import file').setInputFiles({
@@ -309,6 +331,7 @@ test('generates and shares a multipart batch without including the workspace', a
 
 test('reloads and generates offline after installing the cache', async ({ page, context }) => {
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.getByText('Offline ready')).toBeVisible()
   await expect(page.locator('.name-card').first()).toBeVisible()
   await context.setOffline(true)
@@ -357,6 +380,7 @@ test('sends an optional AI request only after submission and ranks the returned 
     await route.fulfill({ json: { choices: [{ message: { content: '{"names":["Optivella","Camellade"]}' } }] } })
   })
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.locator('.name-card').first()).toBeVisible()
   await page.getByRole('button', { name: 'AI assist' }).click()
   const dialog = page.getByRole('dialog', { name: 'AI-assisted suggestions' })

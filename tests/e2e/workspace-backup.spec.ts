@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { parseWorkspaceBackup } from '../../apps/web/src/workspace-backup.ts'
 import { packCatalog } from '../../packages/lexical/catalog.ts'
+import { openNameBrief } from './studio-helpers.ts'
 
 const open = (page: Page) => page.getByRole('button', { name: 'Workspace backup' }).click()
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Workspace backup' })
@@ -20,6 +21,7 @@ async function backup(page: Page) {
 test('previews a backup and restores drafts, collections, history, and named corpora offline', async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 720 })
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
   await context.setOffline(true)
   await brief(page).fill('An archive of coastal plants')
@@ -89,6 +91,7 @@ test('previews a backup and restores drafts, collections, history, and named cor
 
 test('keeps the current workspace when local storage rejects a restore', async ({ page }) => {
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
   await brief(page).fill('Brief from backup')
   const file = await backup(page)
@@ -115,6 +118,7 @@ test('keeps the current workspace when local storage rejects a restore', async (
 test('restores exact pack versions on request and keeps the checklist across reloads', async ({ page, browser }) => {
   const wordnet = packCatalog.find(pack => pack.id === 'oewn')!
   await page.goto('/')
+  await openNameBrief(page)
   await expect(page.getByText('Offline ready', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Corpora', exact: true }).click()
   await page.getByRole('button', { name: 'Download pack Open English WordNet', exact: true }).click()
