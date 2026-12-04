@@ -65,6 +65,16 @@ describe('Markov model', () => {
     const output = new Set(Array.from({ length: 60 }, () => sample(random, 16)))
     expect(output).toEqual(new Set(['mira voss', 'mira ross', 'noli voss', 'noli ross']))
   })
+  it('uses the requested name format without changing the model’s automatic format', () => {
+    const single = trainMarkov([{ dataset: corpus(['mira', 'noli']), weight: 1 }], { ...markov, order: 5 })
+    const multiple = trainMarkov([{ dataset: corpus(['mira_voss_smith']), weight: 1 }], { ...markov, order: 5 })
+    expect(single.sampleName(() => 0, 12, undefined, 2)?.name).toBe('mira mira')
+    expect(single(() => 0, 12)).toBe('mira')
+    expect(multiple.sampleName(() => 0, 18, undefined, 1)?.name).toBe('mira')
+    expect(multiple.sampleName(() => 0, 18, undefined, 2)?.name).toBe('mira voss')
+    expect(multiple(() => 0, 18)).toBe('mira voss smith')
+    expect(multiple.sampleName(() => 0, 8, undefined, 2)).toBeUndefined()
+  })
   it('allows shorter observed rows for Person and Place without changing legacy and joined models', () => {
     const data = [{ dataset: corpus(['mira', 'noli', 'tavi', 'marta', 'elena_voss']), weight: 100 }]
     const cache = new MarkovModelCache()

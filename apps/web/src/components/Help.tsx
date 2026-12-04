@@ -53,7 +53,9 @@ export function Help() {
     </section>
     <section aria-labelledby="help-presets">
       <h2 id="help-presets">Generate names from presets</h2>
-      <p>At the top of <strong>Studio</strong>, tick one or more presets such as <em>Indian given names</em> or <em>Birds</em>, then select <strong>Generate from presets</strong>. The batch trains only on the checked presets. Use <strong>All presets</strong> to search the full catalog. Use <strong>Generate again</strong> above the results for another batch, or <strong>Edit presets</strong> to change the mix.</p>
+      <p>At the top of <strong>Studio</strong>, tick one or more presets such as <em>Indian given names</em> or <em>Birds</em>, then select <strong>Generate from presets</strong>. Each batch uses only the checked presets. Open <strong>All presets</strong> to search the full catalog.</p>
+      <p><strong>Markov</strong> learns spelling patterns and works with every preset. <strong>Portmanteau</strong> combines pieces of two words, and <strong>Syllable</strong> rearranges syllable-like pieces. Those two methods need usable Latin-letter words in each selected list. Use <strong>Generate again</strong> above the results to repeat the last method and lists, or <strong>Edit presets</strong> to change your selection.</p>
+      <p>With <strong>Markov</strong>, set <strong>Name format</strong> to <strong>One word</strong> or <strong>Two words</strong> for an exact word count. <strong>Automatic</strong> follows how the selected lists are structured, so a list containing entries like <em>pine nut</em> can produce names with spaces.</p>
       <p>In <strong>Corpora → Name data presets</strong>, <strong>Include</strong> adds a list to the Name brief’s training mix. <strong>Use in Markov</strong> selects a single training list and keeps the inspiration words already in your brief. Use <strong>Included only</strong> to review the active lists.</p>
     </section>
     <section aria-labelledby="help-corpus">

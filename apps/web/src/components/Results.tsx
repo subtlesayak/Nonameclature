@@ -67,11 +67,11 @@ export function ExportMenu({ results, exportWorkspace, share, shareNames }: {
   </details>
 }
 
-export function Results({ title = 'Suggested names', description, items, favorite, onToggle, onOpen, busy, error, hasBatch,
+export function Results({ title = 'Suggested names', description, items, favorite, onToggle, onOpen, busy, error, hasBatch, emptyHint,
   view, setView, exportWorkspace, share, shareNames, openHistory, back, repeat, editPresets }: {
   title?: ReactNode; description?: string
   items: StudioResult[]; favorite: Collection | undefined; onToggle: (item: StudioResult) => void; onOpen: (item: StudioResult) => void
-  busy: boolean; error: string; hasBatch: boolean; view: 'grid' | 'list'; setView: (view: 'grid' | 'list') => void
+  busy: boolean; error: string; hasBatch: boolean; emptyHint?: string; view: 'grid' | 'list'; setView: (view: 'grid' | 'list') => void
   exportWorkspace?: () => void; share?: () => void; shareNames?: () => void; openHistory: () => void; back?: () => void
   repeat?: () => void; editPresets?: () => void
 }) {
@@ -98,7 +98,7 @@ export function Results({ title = 'Suggested names', description, items, favorit
     {!items.length && <div className="empty">
       <span className="empty-icon"><Shuffle size={23} aria-hidden="true" /></span>
       <h3>{busy ? 'Finding possibilities' : hasBatch ? 'No names matched' : 'Ready when you are'}</h3>
-      <p>{hasBatch && !busy ? 'Relax a filter, change the method, or add a few inspiration words.' : 'Set a brief and generate a batch to start exploring.'}</p>
+      <p>{hasBatch && !busy ? emptyHint ?? 'Relax a filter, change the method, or add a few inspiration words.' : 'Set a brief and generate a batch to start exploring.'}</p>
     </div>}
     <div className={view === 'grid' ? 'name-grid' : 'name-list'}>
       {items.map(item => <NameCard key={item.name} item={item} favorite={inCollection(favorite, item)} toggle={() => onToggle(item)} open={() => onOpen(item)} disabled={busy} />)}

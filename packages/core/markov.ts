@@ -188,17 +188,17 @@ export function trainMarkov(corpora: readonly WeightedDataset[], settings: Marko
     reserved[i] = requiredTail
     requiredTail += samplers[i].minimum
   }
-  function sampleName(random: Random, max: number, prefix?: readonly string[]) {
+  function sampleName(random: Random, max: number, prefix?: readonly string[], requestedParts?: Settings['markovParts']) {
     if (!Number.isFinite(max) || max < 1 || !samplers.length) return undefined
-    const partsToSample = lengths ? Number(lengths.tokens.length === 1 ? lengths.tokens[0] : sample(lengths, random)) : samplers.length
+    const partsToSample = requestedParts ?? (lengths ? Number(lengths.tokens.length === 1 ? lengths.tokens[0] : sample(lengths, random)) : samplers.length)
     let remaining = Math.min(64, Math.trunc(max)) - (partsToSample - 1)
-    const guided = isGuidedJoin && !!prefix?.length
+    const guided = isGuidedJoin && !!prefix?.length && partsToSample === samplers.length
     const parts: string[] = []
     let englishSupported = true
     for (let index = 0; index < partsToSample; index++) {
       const limit = remaining - (guided ? reserved[index] : partsToSample - index - 1)
       if (limit < 1) return undefined
-      const sampler = samplers[index]
+      const sampler = samplers[index] ?? samplers[0]
       const start = index === 0 ? prefix : undefined
       let part = sampler.sample(random, limit, start)
       if (guided && (!part || part.length < sampler.minimum)) {
@@ -209,7 +209,7 @@ export function trainMarkov(corpora: readonly WeightedDataset[], settings: Marko
           if (source) part = { text: source.letters.slice(0, limit).join(''), length: Math.min(source.length, limit), englishSupported: false }
         }
       }
-      if (!part) return undefined
+      if (!part || requestedParts && /[\s_]/u.test(part.text)) return undefined
       parts.push(part.text)
       englishSupported &&= part.englishSupported
       remaining -= part.length

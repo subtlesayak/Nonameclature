@@ -83,6 +83,14 @@ export function syllableParts(word: string) {
   return normalized.match(/[^aeiouy]*[aeiouy]+(?:[^aeiouy](?=[^aeiouy]|$))?/g) ?? []
 }
 
+export function corpusFragmentWords(words: readonly string[]) {
+  return words.filter(word => /^[a-z]{3,16}$/.test(word))
+}
+
+export function usableSyllableParts(words: readonly string[]) {
+  return unique(words.flatMap(syllableParts)).filter(part => part.length >= 2 && part.length <= 5)
+}
+
 const phonetics = {
   'Clever & playful': { onset: 'b bl c ch f fl l m n p pl r s sh t v z', nucleus: 'a e i o u ai ee oo', coda: 'n m s t x l r' },
   'Clean & direct': { onset: 'b c d f g k l m n p r s t v', nucleus: 'a e i o u', coda: 'n m t k s l' },
@@ -103,8 +111,8 @@ export function phoneticName(tone: Tone, random: Random, syllables = 0) {
 export function createEngines(vocabulary: ReturnType<typeof inspiration>, corpus: readonly string[], tone: Tone, syllables: number) {
   const topicWords = unique([...vocabulary.explicit, ...vocabulary.topical])
   const lexicon = unique([...topicWords, ...vocabulary.associations.map(item => item.text)])
-  const neutral = corpus.filter(word => /^[a-z]{3,16}$/.test(word))
-  const syllableBank = unique([...lexicon, ...neutral].flatMap(syllableParts)).filter(part => part.length >= 2 && part.length <= 5)
+  const neutral = corpusFragmentWords(corpus)
+  const syllableBank = usableSyllableParts([...lexicon, ...neutral])
   const explicitBlend = unique([...vocabulary.explicit, ...vocabulary.associations.map(item => item.text)]).filter(word => !word.includes(' '))
   const blendWords = explicitBlend.length > 1 ? explicitBlend : lexicon.length > 1 ? lexicon : unique([...lexicon, ...neutral])
   const blendEvidence = new Map(vocabulary.matches.map(item => [item.word, item]))

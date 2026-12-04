@@ -31,6 +31,7 @@ export function sanitizeSettings(value: unknown): Settings {
     brief: string(raw.brief, d.brief, 1500), words: string(raw.words, d.words, 600),
     seed: string(raw.seed, d.seed, 120), mode: option(namingModes, raw.mode, d.mode), tone: option(tones, raw.tone, d.tone),
     method: option(methods, raw.method, d.method), mix: option(mixes, raw.mix, d.mix), ranking,
+    ...(raw.markovParts === 1 || raw.markovParts === 2 ? { markovParts: raw.markovParts } : {}),
     vocabularyLanguage: typeof raw.vocabularyLanguage === 'string' && /^[a-z]{2,3}$/u.test(raw.vocabularyLanguage)
       ? raw.vocabularyLanguage : d.vocabularyLanguage,
     vocabularyScript: raw.vocabularyScript === 'native' ? 'native' : d.vocabularyScript,
@@ -149,6 +150,7 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
   const random = seededRandom(settings.seed)
   const engine = createEngines(vocabulary, training, settings.tone, settings.syllables)
   const useMarkov = settings.method === 'markov' || settings.method === 'hybrid'
+  const markovParts = settings.method === 'markov' ? settings.markovParts : undefined
   const guidance = settings.method === 'markov' ? vocabulary.explicit : []
   const prompts: Dataset = { id: 'prompt', name: 'Inspiration words', language: 'und', source: 'Current brief', license: 'User-provided', words: topics }
   const markovInputs = !guidance.length && topics.length && (!active.length || (settings.method === 'hybrid' && settings.mix === 'weighted'))
@@ -196,7 +198,7 @@ export function generate(input: Settings, corpora: readonly WeightedDataset[], s
     let englishSupported = true
     if (method === 'markov') {
       const anchor = preferred.length && attempt % 5 !== 0 ? pick(preferred, random) : undefined
-      const sampled = markov?.sampleName(random, settings.max, anchor?.prefix)
+      const sampled = markov?.sampleName(random, settings.max, anchor?.prefix, markovParts)
       if (sampled) {
         const { name } = sampled
         englishSupported = sampled.englishSupported

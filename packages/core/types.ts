@@ -33,6 +33,7 @@ export type Result = Candidate & {
 }
 export type Settings = {
   brief: string; words: string; mode: Mode; tone: Tone; method: Method; seed: string
+  markovParts?: 1 | 2
   vocabularyLanguage: string; vocabularyScript: VocabularyScript; meaningLanguage: string
   count: number; timeLimit: number; order: number; prior: number; backoff: boolean; mix: Mix
   min: number; max: number; starts: string; ends: string; includes: string; excludes: string

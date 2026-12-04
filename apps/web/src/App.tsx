@@ -12,7 +12,7 @@ import { NameDna } from './components/NameDna.tsx'
 import { NameDetails } from './components/NameDetails.tsx'
 import { AIDialog, CollectionDialog, ShareDialog } from './components/OptionsDialogs.tsx'
 import { methodPack, PackSuggestion } from './components/PackSuggestion.tsx'
-import { PresetPicker, QuickPresets } from './components/PresetPicker.tsx'
+import { PresetPicker, QuickPresets, type PresetMethod } from './components/PresetPicker.tsx'
 import { Results, Saved, SharedNames } from './components/Results.tsx'
 import { WordplayLab } from './components/WordplayLab.tsx'
 import { WorkspaceBackup } from './components/WorkspaceBackup.tsx'
@@ -125,6 +125,8 @@ export function App() {
   const [studioPath, setStudioPath] = useState<StudioPath>(() => sidebarPreference(sidebarKeys.path) === 'brief' ? 'brief' : 'presets')
   const [customizing, setCustomizing] = useState(() => sidebarPreference(sidebarKeys.customize) === 'open')
   const [selectedPresets, setSelectedPresets] = useState<string[]>([])
+  const [presetMethod, setPresetMethod] = useState<PresetMethod>('markov')
+  const [presetParts, setPresetParts] = useState<Settings['markovParts']>()
   const [sharing, setSharing] = useState<{ batch: Pick<Batch, 'settings' | 'weights' | 'results'>; kind: 'configuration' | 'names' }>()
   const [details, setDetails] = useState<StudioResult | null>(null)
   const [sharedNames, setSharedNames] = useState<string[]>()
@@ -156,7 +158,9 @@ export function App() {
   const presetIds = presetBatch ? Object.keys(presetBatch.weights) : []
   const shown = variation ?? pastBatch ?? liveBatch?.batch
   const presetSelectionPending = resultView === 'studio' && studioPath === 'presets' && !!shown
-    && !pastBatch && !variation && selectedPresets.length > 0 && !samePresetLists(selectedPresets, presetIds)
+    && !pastBatch && !variation && selectedPresets.length > 0
+    && (presetMethod !== presetBatch?.settings.method || (presetMethod === 'markov' && presetParts !== presetBatch.settings.markovParts)
+      || !samePresetLists(selectedPresets, presetIds))
   const busyHere = generator.runningView === resultView
   const selectionDisabled = !ready || selectionSaving
   const generationDisabled = selectionDisabled || generator.busy
@@ -347,17 +351,18 @@ export function App() {
     })
     return true
   }
-  function runPresets(ids: string[]) {
+  function runPresets(ids: string[], method: Settings['method'], parts?: Settings['markovParts']) {
     if (presetDisabled || !ids.length) return
-    const repeatSeed = samePresetLists(ids, presetIds)
-      ? presetBatch?.settings.seed : undefined
+    const markovParts = method === 'markov' ? parts : undefined
+    const repeatSeed = presetBatch?.settings.method === method && presetBatch.settings.markovParts === markovParts && samePresetLists(ids, presetIds)
+      ? presetBatch.settings.seed : undefined
     const seed = repeatSeed === undefined ? studio.settings.seed : studio.seedLocked ? repeatSeed : nextSeed(repeatSeed)
     const weights = Object.fromEntries(ids.map(id => [id, 100]))
     setOverlay(null)
     setSharedNames(undefined)
     clearShareHash()
     generator.dismissVariation()
-    generate({ ...defaultSettings, method: 'markov', seed }, weights, undefined, { record: true, presetRun: true })
+    generate({ ...defaultSettings, method, seed, markovParts }, weights, undefined, { record: true, presetRun: true })
     focusResults()
   }
   async function saveSelection(save: () => Promise<boolean>) {
@@ -510,6 +515,7 @@ export function App() {
     })
   }
 
+  const presetListNames = presetBatch && datasets.filter(dataset => presetIds.includes(dataset.id)).map(dataset => dataset.name).join(' · ')
   const resultPanel = <Results
     title={variation ? <>Variations of <bdi>{variation.variationOf}</bdi></> : pastBatch ? 'Past results'
       : resultView === 'wordplay' ? 'Wordplay results' : presetBatch ? 'Preset names'
@@ -518,15 +524,17 @@ export function App() {
       ? `${pastBatch.variationOf ? `Variations of ${pastBatch.variationOf} · ` : ''}Seed ${pastBatch.settings.seed || '(empty)'}${pastBatch.usedCustom ? ' · Custom corpus used' : ''}`
       : presetSelectionPending ? 'Showing the previous batch. Select Generate from presets to use your selection.'
       : previousBatch ? 'Showing the previous batch. Generate again to use your current selections.'
-        : presetBatch && !variation ? `Trained only on ${datasets.filter(dataset => presetIds.includes(dataset.id)).map(dataset => dataset.name).join(' · ')}.`
+        : presetBatch && !variation ? `${presetBatch.settings.method === 'markov' ? 'Trained only on' : 'Built only from'} ${presetListNames}.`
         : shown?.settings.method === 'dna' && shown.results.length < shown.settings.count
         ? 'For more names, add examples in the same script, try a more flexible style, or relax a filter.' : syllableSuggestion ?? joinSuggestion}
     items={(busyHere ? generator.preview : undefined) ?? shown?.results ?? []} favorite={studio.collections[0]}
     onToggle={item => save('favorites', item)} onOpen={setDetails}
     busy={busyHere} error={generator.requestView === resultView ? generator.error : ''}
     hasBatch={!!shown} view={layout} setView={setLayout}
+    emptyHint={presetBatch && !variation && !pastBatch ? 'Try another method or add a preset to your selection.' : undefined}
     openHistory={() => setOverlay('history')}
-    repeat={presetBatch && !variation && !pastBatch ? () => runPresets(presetIds) : undefined}
+    repeat={presetBatch && !variation && !pastBatch
+      ? () => runPresets(presetIds, presetBatch.settings.method, presetBatch.settings.markovParts) : undefined}
     editPresets={presetBatch && !variation && !pastBatch ? () => {
       chooseStudioPath('presets')
       focusStudioPath('presets')
@@ -623,7 +631,9 @@ export function App() {
                 onClick={() => chooseStudioPath('brief')}>Name brief</button>
             </div>}
             {!sharedNames && <div id="studio-preset-panel" hidden={studioPath !== 'presets'}><QuickPresets selected={selectedPresets} select={setSelectedPresets}
-              browse={() => setOverlay('presets')} generate={() => runPresets(selectedPresets)} disabled={presetDisabled}
+              method={presetMethod} changeMethod={setPresetMethod}
+              parts={presetParts} changeParts={setPresetParts}
+              browse={() => setOverlay('presets')} generate={() => runPresets(selectedPresets, presetMethod, presetParts)} disabled={presetDisabled}
               cancel={busyHere && !generator.automatic ? cancelGeneration : undefined} /></div>}
             <div id="studio-brief-panel" hidden={!sharedNames && studioPath !== 'brief'}>
               <div className="brief-heading"><span className="section-icon"><FlaskConical size={19} aria-hidden="true" /></span>
@@ -759,10 +769,13 @@ export function App() {
     {sharing && <ShareDialog close={() => setSharing(undefined)} settings={sharing.batch.settings}
       weights={sharing.batch.weights} copy={copy} names={sharing.kind === 'names' ? sharing.batch.results.map(result => result.name) : undefined} />}
     {overlay === 'workspace' && <WorkspaceBackup close={() => setOverlay(null)} restore={replaceWorkspace} />}
-    {overlay === 'presets' && <PresetPicker initial={selectedPresets} close={() => setOverlay(null)} disabled={presetDisabled}
-      generate={ids => {
+    {overlay === 'presets' && <PresetPicker initial={selectedPresets} initialMethod={presetMethod} initialParts={presetParts}
+      close={() => setOverlay(null)} disabled={presetDisabled}
+      generate={(ids, method, parts) => {
         setSelectedPresets(ids)
-        runPresets(ids)
+        setPresetMethod(method)
+        setPresetParts(parts)
+        runPresets(ids, method, parts)
       }} />}
     {overlay === 'history' && <History entries={studio.history} close={() => setOverlay(null)} clear={() => {
       studio.clearHistory()

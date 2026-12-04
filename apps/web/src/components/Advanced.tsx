@@ -1,5 +1,6 @@
 import { ChevronDown, Dices, SlidersHorizontal } from 'lucide-react'
 import type { Scores, Settings } from '../../../../packages/core/index.ts'
+import { NameFormat } from './NameFormat.tsx'
 import { scoreLabels } from './scoreLabels.ts'
 
 const numberFields = [
@@ -28,6 +29,7 @@ export function Advanced({ settings, update, setRankingWeight, randomize, seedLo
       <label className="check"><input type="checkbox" checked={seedLocked} onChange={event => lockSeed(event.target.checked)} /> Lock seed</label>
       <button type="button" className="button secondary align-start" onClick={() => update({ seed: crypto.randomUUID().slice(0, 8) })}><Dices size={17} aria-hidden="true" /> Randomize seed</button>
       <div className="field-grid">
+        {settings.method === 'markov' && <NameFormat parts={settings.markovParts} change={markovParts => update({ markovParts })} />}
         {numberFields.map(([key, label, min, max, step]) => <label key={key}>{label}
           <input type="number" min={min} max={max} step={step} value={Number.isFinite(settings[key]) ? settings[key] : ''}
             aria-describedby={key === 'syllables' ? 'syllable-filter-hint' : undefined}

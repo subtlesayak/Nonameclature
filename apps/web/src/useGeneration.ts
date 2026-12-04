@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { sanitizeSettings, type Settings } from '../../../packages/core/index.ts'
+import { sanitizeSettings, type Result, type Settings } from '../../../packages/core/index.ts'
 import { generationDraftKey, type Batch, type ResultView } from './batches.ts'
 import { localCorpora } from './corpus-library.ts'
 import type { WorkerRequest, WorkerResponse, WorkerTask } from './generation.worker.ts'
@@ -45,10 +45,11 @@ export function useGeneration() {
       const id = ++sequence.current
       const settings = sanitizeSettings(task.type === 'wordplay' ? { ...task.settings, method: 'wordplay' } : task.settings)
       const trainingLists = task.datasets.map(({ dataset }) => dataset.name)
+      const addTrainingLists = (item: Result): StudioResult => presetRun || item.method === 'markov' ? { ...item, trainingLists } : item
       const receive = (message: WorkerResponse, stopWorker = false) => {
         if (active.current?.id !== message.id || instance.current !== worker) return
         if (message.type === 'preview') {
-          setPreview(message.results.map(item => item.method === 'markov' ? { ...item, trainingLists } : item))
+          setPreview(message.results.map(addTrainingLists))
           return
         }
         if (stopWorker) stop()
@@ -63,10 +64,7 @@ export function useGeneration() {
           settings,
           weights: Object.fromEntries(task.datasets.map(({ dataset, weight }) => [dataset.id, weight])),
           customCorpora: localCorpora(task.datasets.map(({ dataset }) => dataset)),
-          results: message.results.map(item => ({
-            ...item, originId: crypto.randomUUID(),
-            trainingLists: item.method === 'markov' ? trainingLists : undefined,
-          })),
+          results: message.results.map(item => ({ ...addTrainingLists(item), originId: crypto.randomUUID() })),
           lexicalPacks: message.lexicalPacks,
           semanticModel: message.semanticModel,
           variationOf: task.type === 'mutate' ? task.name : undefined,

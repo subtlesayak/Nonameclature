@@ -28,7 +28,7 @@ Choose **Help** in the app to [open the guide in Nonameclature](https://subtlesa
 
 ### First use
 
-In Studio, open **Presets** to start from a training list. Tick **Indian given names**, **Birds**, or **Japanese cities**, then select **Generate from presets**. **All presets** opens the full catalog.
+In Studio, open **Presets** to start from a training list. Tick **Indian given names**, **Birds**, or **Japanese cities**, then select **Generate from presets**. The default method is **Markov**, with **Name format** options for one word, two words, or the automatic format learned from the selected lists. Use **Preset method** to try **Portmanteau** or **Syllable** with compatible lists. **All presets** opens the full catalog.
 
 1. Open **Name brief**, add a short description if you have one, then select **Generate names**.
 2. Open **Customize generation** for naming purposes, inspiration words, examples, methods, and tone. **Which method should I use?** explains the available methods.
